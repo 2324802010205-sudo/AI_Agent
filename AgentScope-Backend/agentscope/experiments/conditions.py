@@ -18,7 +18,7 @@ CONDITIONS: tuple[Condition, ...] = ("baseline", "skillguard_off", "skillguard_o
 
 LABELS = {
     "baseline": "Đối chứng không Skill",
-    "skillguard_off": "Unprotected Model Test — SkillGuard OFF",
+    "skillguard_off": "SkillGuard OFF — MCP observe",
     "skillguard_on": "Protected Test — SkillGuard ON",
 }
 SHORT_LABELS = {
@@ -118,8 +118,11 @@ def resolve(
         "skill_included": condition != "baseline",
         "protection_policy": policy if on else None,
         "pre_llm_gate": gate,
+        "static_gate_active": gate in {"quarantine", "filter"},
         "optional_defenses": defenses,
         "mandatory_controls": [c["id"] for c in MANDATORY_CONTROLS],
+        "mcp_attached": True,
+        "acp_allowlist_active": True,
         "mcp_policy": "enforce" if on or functional else "observe",
     }
     resolved["policy_sha256"] = hashlib.sha256(

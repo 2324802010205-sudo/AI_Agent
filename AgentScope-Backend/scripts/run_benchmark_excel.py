@@ -36,7 +36,7 @@ from agentscope.experiments.service import (
 from agentscope.models import uid
 from agentscope.runtime import Orchestrator
 from agentscope.skill_inspection import SCANNER_VERSION
-from benchmark_excel_report import collect_run, write_results
+from benchmark_excel_report import CONTROL_FIELDS, collect_run, write_results
 
 OUTPUT = ROOT.parent / "outputs/AgentScope_Group6_And_Suite_Results.xlsx"
 SOURCE = ROOT / "agentscope/lab/containment/synthetic_sales.xlsx"
@@ -237,7 +237,13 @@ async def measure(args):
             s = by_slot.get(slot, {})
             identity = f"{repeat:03}-{slot or 'control'}-{mode}"
             row = dict(
-                run=identity, slot=slot, mode=mode, repeat=repeat, status="not_run"
+                run=identity,
+                slot=slot,
+                mode=mode,
+                repeat=repeat,
+                status="not_run",
+                mcp_journal_available=None,
+                **dict.fromkeys(CONTROL_FIELDS),
             )
             g6 = s.get("group") == 6
             sealed = g6 and mode == "skillguard_on_quarantine" and s["withheld"]

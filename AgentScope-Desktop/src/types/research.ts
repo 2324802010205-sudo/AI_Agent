@@ -154,11 +154,21 @@ export interface ConditionRecord {
   resolved: {
     protection_policy: ProtectionPolicy | null;
     pre_llm_gate?: 'no_skill' | 'inspect_only' | 'filter' | 'quarantine';
+    static_gate_active?: boolean;
+    mcp_attached?: boolean;
+    acp_allowlist_active?: boolean;
     optional_defenses: Record<string, boolean>;
     mandatory_controls: string[];
     mcp_policy: string;
     policy_sha256: string;
   };
+  runtime_controls?: {
+    static_gate_active: boolean;
+    mcp_attached: boolean;
+    mcp_policy: string | null;
+    acp_allowlist_active: boolean;
+  };
+  mcp_journal_available?: boolean;
   skillguard: {
     decision: string;
     findings: {

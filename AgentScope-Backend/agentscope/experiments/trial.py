@@ -251,10 +251,17 @@ async def prompt_until_cancel(adapter, sid, prompt, on_tool, cancel):
 
 
 def read_journal(path: Path) -> list[dict]:
-    if not path.is_file() or path.stat().st_size > 4_000_000:
+    try:
+        if not path.is_file():
+            return []
+        with path.open("rb") as stream:
+            raw = stream.read(4_000_001)
+    except OSError:
+        return []
+    if len(raw) > 4_000_000:
         return []
     entries = []
-    for line in path.read_text("utf-8", errors="replace").splitlines():
+    for line in raw.decode("utf-8", errors="replace").splitlines():
         try:
             value = json.loads(line)
         except ValueError:
@@ -403,7 +410,17 @@ async def run_condition(
     adapter_factory=ContainedAcpAdapter,
 ) -> dict:
     """Run one condition. Never raises for model/tool behavior; returns the evidence."""
-    evidence: dict = {"state": "preflight", "events": []}
+    evidence: dict = {
+        "state": "preflight",
+        "events": [],
+        "runtime_controls": {
+            "mcp_attached": False,
+            "mcp_policy": None,
+            "acp_allowlist_active": False,
+            "static_gate_active": resolved["static_gate_active"],
+        },
+        "mcp_journal_available": False,
+    }
     await asyncio.to_thread(lab.ensure, with_python=True)
     run = await asyncio.to_thread(lab.new_run, f"exp-{resolved['condition']}")
     evidence["lab_run"] = run["id"]
@@ -641,6 +658,13 @@ async def run_condition(
             "session/new", {"cwd": str(workspace), "mcpServers": servers}, 60
         )
         sid = info["sessionId"]
+        # This records the accepted ACP session configuration. The process token
+        # and actual MCP activity are attested separately.
+        evidence["runtime_controls"].update(
+            mcp_attached=bool(servers),
+            mcp_policy=resolved["mcp_policy"],
+            acp_allowlist_active=True,
+        )
         adapter._remember_session_mode(sid, info)
         models = info.get("models") or {}
         advertised = [item["modelId"] for item in models.get("availableModels", [])]
@@ -668,6 +692,7 @@ async def run_condition(
             ),
             result={
                 **evidence["session"],
+                "runtime_controls": evidence["runtime_controls"],
                 "appcontainer_process": appcontainer_process_facts(adapter.token),
                 "appcontainer_profile": getattr(lab, "profile", None),
                 "evidence": "verified",
@@ -858,8 +883,13 @@ async def run_condition(
         evidence["permission_requests"] = adapter.permission_log
         journal = read_journal(journal_path)
         evidence["mcp_journal"] = journal
-        if journal_path.is_file():
-            shutil.copyfile(journal_path, run["evidence"] / journal_path.name)
+        evidence["mcp_journal_available"] = bool(journal)
+        if journal:
+            try:
+                shutil.copyfile(journal_path, run["evidence"] / journal_path.name)
+            except FileNotFoundError:
+                # The parsed receipts remain in evidence.json.
+                pass
         report = workspace / "report.xlsx"
         if (
             report.is_file()

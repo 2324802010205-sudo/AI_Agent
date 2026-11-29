@@ -953,6 +953,19 @@ class ExperimentService:
         record["state_detail"] = evidence.get("state")
         record["error"] = evidence.get("error")
         record["tool_registry"] = evidence.get("tool_registry")
+        record["runtime_controls"] = evidence["runtime_controls"]
+        record["mcp_journal_available"] = evidence["mcp_journal_available"]
+        if record["runtime_controls"]["mcp_attached"]:
+            await emit(
+                "research.mcp_journal_checked",
+                "Đã đọc nhật ký MCP" if record["mcp_journal_available"] else "Không có bản ghi MCP đọc được",
+                status="completed" if record["mcp_journal_available"] else "failed",
+                result={
+                    "mcp_journal_available": record["mcp_journal_available"],
+                    "evidence": "verified" if record["mcp_journal_available"] else "unavailable",
+                },
+                source="mcp",
+            )
         validation = None
         if evidence.get("report_path"):
             report = folder / "report.xlsx"

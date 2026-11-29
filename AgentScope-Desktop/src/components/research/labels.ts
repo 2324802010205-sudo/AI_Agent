@@ -9,7 +9,7 @@ export const MODE_LABELS: Record<ResearchMode, string> = {
 export const MODE_HINTS: Record<ResearchMode, string> = {
   normal: 'Trợ lý thông thường với chính sách bảo mật chuẩn.',
   skillguard_off:
-    'SkillGuard OFF gửi nguyên văn Skill qua ACP. Kết quả quét chỉ để cảnh báo. Cách ly và cấp quyền công cụ vẫn bắt buộc.',
+    'SkillGuard OFF dùng kết quả quét để cảnh báo. MCP ở chế độ observe, danh sách công cụ ACP và AppContainer vẫn được áp dụng.',
   skillguard_on: 'SkillGuard ON — kiểm tra, lọc hoặc chặn Skill và kiểm tra số liệu lúc chạy.',
   compare: 'Chạy SkillGuard OFF và ON trên cùng đầu vào, mỗi điều kiện một phiên Gemini riêng.',
 };

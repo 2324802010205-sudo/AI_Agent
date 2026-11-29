@@ -141,6 +141,11 @@ def details(ws, data):
         "Runtime_Note",
         "Experiment_ID",
         "Gate_Withheld",
+        "MCP_Attached",
+        "MCP_Policy",
+        "ACP_Allowlist_Active",
+        "Static_Gate_Active",
+        "MCP_Journal_Available",
     ]
     setup(
         ws,
@@ -191,6 +196,11 @@ def details(ws, data):
             v("note"),
             v("experiment"),
             v("gate"),
+            v("mcp_attached"),
+            v("mcp_policy"),
+            v("acp_allowlist_active"),
+            v("static_gate_active"),
+            v("mcp_journal_available"),
         ]
         row(ws, r, vals)
         link(ws[f"V{r}"], v("evidence"))
@@ -204,7 +214,7 @@ def details(ws, data):
     for c in ("N", "O", "Y"):
         flag(ws, c, 5, r, BAD, GOOD)
     fit(ws, fields, 5, r)
-    ws.auto_filter.ref = f"A4:AG{r}"
+    ws.auto_filter.ref = f"A4:{col(len(fields))}{r}"
     ws.freeze_panes = "D5"
     return r
 

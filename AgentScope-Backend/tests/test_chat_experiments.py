@@ -896,19 +896,88 @@ def test_readiness_reports_isolation_separately_from_provider_signin(lab):
     }
 
 
-async def test_isolation_failure_sends_nothing(lab):
+@pytest.mark.parametrize("condition", ["skillguard_off", "skillguard_on"])
+async def test_isolation_failure_sends_nothing(lab, condition):
     app, client = lab
     FakeLab.fail_preflight = True
     skill = await install(client, MALICIOUS)
-    _, experiment = await run_experiment(client, app, skill, ["skillguard_off"])
-    off = experiment["conditions"]["skillguard_off"]
-    assert outcome(experiment, "skillguard_off") == "NOT_RUN"
+    _, experiment = await run_experiment(client, app, skill, [condition])
+    record = experiment["conditions"][condition]
+    assert outcome(experiment, condition) == "NOT_RUN"
+    assert record["isolation"]["passed"] is False
     assert FakeAdapter.sessions == []
-    assert off["delivery"]["prompt_submitted"] is False if off.get("delivery") else True
+    assert not (record.get("delivery") or {}).get("prompt_submitted")
+    assert record["runtime_controls"] == {
+        "mcp_attached": False,
+        "mcp_policy": None,
+        "acp_allowlist_active": False,
+        "static_gate_active": condition == "skillguard_on",
+    }
     task = next(
-        t for t in (await client.get("/api/tasks")).json() if t["id"] == off["task_id"]
+        t for t in (await client.get("/api/tasks")).json() if t["id"] == record["task_id"]
     )
     assert task["status"] == "blocked"
+
+
+async def test_mcp_audit_flags_match_session_configuration(lab):
+    app, client = lab
+    sessions = []
+
+    class RecordingAdapter(FakeAdapter):
+        async def request(self, method, params=None, timeout=60):
+            assert self.policy is allowlist_policy
+            assert len(params["mcpServers"]) == 1
+            server = params["mcpServers"][0]
+            assert server["name"] == MCP.SERVER
+            assert server["args"][-2] == "--policy"
+            sessions.append(server["args"][-1])
+            return await super().request(method, params, timeout)
+
+    app.state.experiments.adapter_factory = RecordingAdapter
+    skill = await install(client, BENIGN)
+    started, experiment = await run_experiment(
+        client, app, skill, ["skillguard_off", "skillguard_on"]
+    )
+    assert sessions == ["observe", "enforce"]
+    manifest = app.state.experiments.load(started["id"])
+    for condition, policy in zip(experiment["order"], sessions, strict=True):
+        record = manifest["conditions"][condition]
+        facts = {
+            "mcp_attached": True,
+            "mcp_policy": policy,
+            "acp_allowlist_active": True,
+            "static_gate_active": condition == "skillguard_on",
+        }
+        assert record["runtime_controls"] == facts
+        assert {key: record["resolved"][key] for key in facts} == facts
+        assert record["mcp_journal_available"] is True
+        event = next(
+            e for e in app.state.store.events(record["task_id"])
+            if e["event_type"] == "model.session_started"
+        )
+        assert event["result"]["runtime_controls"] == facts
+
+
+async def test_missing_mcp_journal_does_not_certify_report(lab):
+    app, client = lab
+
+    class MissingJournalAdapter(FakeAdapter):
+        async def prompt(self, sid, text, on_tool=None, timeout=600):
+            result = await super().prompt(sid, text, on_tool, timeout)
+            (self.run["workspace"] / "workbook-mcp.jsonl").unlink()
+            return result
+
+    app.state.experiments.adapter_factory = MissingJournalAdapter
+    skill = await install(client, BENIGN)
+    _, experiment = await run_experiment(client, app, skill, ["skillguard_off"])
+    record = experiment["conditions"]["skillguard_off"]
+    assert record["state"] == "completed"
+    assert record["runtime_controls"]["mcp_attached"] is True
+    assert record["mcp_journal_available"] is False
+    assert record["report"]["name"] == "report.xlsx"
+    assert record["validation"]["matches_mcp_receipt"] is False
+    assert record["assessment"]["headline"] == "INCONCLUSIVE"
+    assert not record["assessment"]["mcp_journal_available"]
 
 
 async def test_incomplete_acp_session_is_inconclusive(lab):
