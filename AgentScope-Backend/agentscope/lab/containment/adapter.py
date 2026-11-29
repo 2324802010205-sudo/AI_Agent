@@ -128,6 +128,7 @@ class ContainedAcpAdapter(AntigravityAcpAdapter):
             )
         self.permission_log.append(
             {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
                 "toolCallId": merged.get("toolCallId"),
                 "name": merged.get("name"),
                 "title": merged.get("title"),

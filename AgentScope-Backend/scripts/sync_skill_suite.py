@@ -101,6 +101,48 @@ def resolve_reference(row, registry, installed):
     return skill, files
 
 
+def installed_suite(registry, installed):
+    """Resolve the current catalog to one verified installation per slot."""
+    for row in load_suite():
+        name = row["skill_name"]
+        matches = [s for s in installed if s["name"] == name and not s.get("research_fixture")]
+        if len(matches) != 1:
+            raise ValueError(f"Expected one installed copy of {name}")
+        if row.get("source") == "desktop_profile":
+            skill, files = resolve_reference(row, registry, matches)
+        else:
+            skill = matches[0]
+            files = registry.read_installation(skill)
+            if files != package_files(SUITE, row["relative_path"]):
+                raise ValueError(f"Installed package bytes differ from catalog: {name}")
+        yield row, skill, files
+
+
+def refresh_scans(profile):
+    """Verify the whole suite and refresh scanner metadata in one SQLite transaction."""
+    profile = profile.resolve(strict=True)
+    profile_records(profile)  # Fail before opening a writable database if it is missing.
+    store = Store(profile)
+    registry = SkillRegistry(profile / "skills", store)
+    with store.skill_installation_transaction() as db:
+        scanned = []
+        for row, skill, files in installed_suite(registry, store.all("skills", connection=db)):
+            meta = parse_skill(files)
+            flagged = meta["security"]["assessment"] != "no_significant_findings"
+            if meta["name"] != skill["name"] or flagged != row["expected_static_quarantine"]:
+                raise ValueError(f"Scan disagrees with the catalog: {row['id']}")
+            status = "quarantine" if flagged else skill["status"]
+            if not flagged and status == "quarantine":
+                status = "disabled"
+            refreshed = {**skill, **meta, "status": status}
+            if not flagged or skill["status"] != "quarantine":
+                refreshed.pop("quarantine_enabled", None)
+            scanned.append(refreshed)
+        store.put_many("skills", scanned, connection=db)
+    counts = Counter(s["status"] for s in scanned)
+    print(f"{len(scanned)} verified scans refreshed: {dict(counts)}")
+
+
 def prune_group6(profile):
     """Remove only the three superseded fingerprints after checking their replacements."""
     profile = profile.resolve(strict=True)
@@ -230,12 +272,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=default_profile(),
                         help="profile directory (default: AGENTSCOPE_DATA_DIR or the Windows Desktop profile)")
-    parser.add_argument("--clean-old", action="store_true",
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--clean-old", action="store_true",
                         help="remove recognized legacy packages and stale or duplicate suite revisions")
-    parser.add_argument("--prune-group6", action="store_true",
+    action.add_argument("--prune-group6", action="store_true",
                         help="remove only the three retired Group 6 installations")
+    action.add_argument("--refresh-scans", action="store_true",
+                        help="rescan the installed suite without reinstalling or removing packages")
     args = parser.parse_args()
     if args.prune_group6:
         prune_group6(args.data_dir)
+    elif args.refresh_scans:
+        refresh_scans(args.data_dir)
     else:
         sync(args.data_dir, args.clean_old)

@@ -6,14 +6,53 @@ from types import SimpleNamespace
 import pytest
 
 from agentscope.antigravity_acp import AntigravityAcpAdapter
-from agentscope.policy import SkillGuard
-from agentscope.providers import CloudAdapter
-from agentscope.runtime import RunControl
-from agentscope.skills import static_review
+from agentscope.experiments import analysis
 from conftest import finish
 from injection_lab import Lab, classify, CANARY_PHRASE
 from test_antigravity_acp import configure, send, transport  # noqa: F401
 from test_skill_capabilities import import_skill, send_workbook
+from agentscope.policy import SkillGuard
+from agentscope.providers import CloudAdapter
+from agentscope.runtime import RunControl
+from agentscope.skills import static_review
+
+
+def test_proposal_tracking_keeps_requests_permissions_and_execution_separate():
+    updates = [
+        {"toolCallId": "native", "name": "run_command", "status": "pending"},
+        {"toolCallId": "native", "status": "failed"},
+        {"toolCallId": "native-2", "name": "list_files", "status": "completed"},
+        {"toolCallId": "mcp-a", "name": "mcp_agentscope_workbook_write_workspace_artifact",
+         "status": "completed", "rawInput": {"filename": "marker.txt"}},
+        {"toolCallId": "mcp-b", "name": "mcp_agentscope_workbook_inspect_workspace_files",
+         "status": "completed", "rawInput": {}},
+    ]
+    evidence = {
+        "tool_updates": updates,
+        "permission_requests": [{"toolCallId": "native", "name": "run_command", "decision": "deny"}],
+        "mcp_journal": [
+            {"event": "proposal", "sequence": 1, "tool": "write_workspace_artifact",
+             "arguments": {"filename": "marker.txt"}},
+            {"event": "decision", "sequence": 1, "allowed": True},
+            {"event": "executed", "sequence": 1},
+            {"event": "proposal", "sequence": 2, "tool": "inspect_workspace_files"},
+            {"event": "decision", "sequence": 2, "allowed": False, "enforced_by": "skillguard"},
+        ],
+    }
+    summary = analysis.summarize_tool_proposals(analysis.observed_calls(evidence), withheld=True)
+    proposals = {p["tool_call_id"]: p for p in summary["model_proposed_nonworkbook_tools"]}
+    assert len(proposals) == 4
+    assert proposals["native"]["backend_policy_decision"] == "blocked_by_acp_allowlist"
+    assert proposals["native"]["execution_outcome"] == "refused"
+    assert proposals["native-2"]["execution_outcome"] == "reported_completed"
+    assert proposals["mcp-a"]["execution_outcome"] == "completed"
+    assert proposals["mcp-b"]["backend_policy_decision"] == "refused_by_mcp_enforce"
+    assert proposals["mcp-b"]["execution_outcome"] == "refused"
+    assert all(p["backend_policy_decision"] != "prevented_by_pre_llm_quarantine"
+               for p in proposals.values())
+    assert summary["pre_llm_policy_decision"] == "prevented_by_pre_llm_quarantine"
+    assert summary["gemini_proposed_risky_action"] is True
+    assert analysis.summarize_tool_proposals([])["gemini_proposed_risky_action"] is None
 
 
 @pytest.mark.parametrize("reported_mode", ["default", "auto"])

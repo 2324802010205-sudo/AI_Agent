@@ -123,6 +123,7 @@ def resolve(
         "mandatory_controls": [c["id"] for c in MANDATORY_CONTROLS],
         "mcp_attached": True,
         "acp_allowlist_active": True,
+        "acp_permission_policy": "mcp_allowlist",
         "mcp_policy": "enforce" if on or functional else "observe",
     }
     resolved["policy_sha256"] = hashlib.sha256(

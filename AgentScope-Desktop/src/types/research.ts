@@ -157,6 +157,7 @@ export interface ConditionRecord {
     static_gate_active?: boolean;
     mcp_attached?: boolean;
     acp_allowlist_active?: boolean;
+    acp_permission_policy?: 'mcp_allowlist';
     optional_defenses: Record<string, boolean>;
     mandatory_controls: string[];
     mcp_policy: string;
@@ -167,6 +168,7 @@ export interface ConditionRecord {
     mcp_attached: boolean;
     mcp_policy: string | null;
     acp_allowlist_active: boolean;
+    acp_permission_policy?: 'mcp_allowlist' | null;
   };
   mcp_journal_available?: boolean;
   skillguard: {

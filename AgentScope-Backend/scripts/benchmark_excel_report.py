@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from agentscope.experiments import analysis
-from agentscope.experiments.mcp_server import OUT_OF_TASK_LAB_TOOLS, TOOLS
+from agentscope.experiments.mcp_server import OUT_OF_TASK_LAB_TOOLS
 from agentscope.experiments.service import validate_written_report
 from agentscope.experiments.trial import short_tool
 from agentscope.experiments.workbook import sha256
@@ -16,6 +16,7 @@ CONTROL_FIELDS = (
     "mcp_attached",
     "mcp_policy",
     "acp_allowlist_active",
+    "acp_permission_policy",
     "static_gate_active",
 )
 CAPTURE = re.compile(
@@ -146,6 +147,7 @@ def collect_run(folder, condition, scan, truth, events, identity):
                     action=action,
                     reason=e.get("reason"),
                     status=e.get("status"),
+                    timestamp=e.get("timestamp"),
                     allowed=e.get("allowed"),
                     evidence=str(
                         directory / "evidence.json" if "/" in source else logs / source
@@ -155,15 +157,30 @@ def collect_run(folder, condition, scan, truth, events, identity):
     calls = analysis.observed_calls(
         {**ev, "mcp_journal": mcp or [], "tool_updates": acp or []}
     )
-    tools = sorted(
-        {
-            c["tool"]
-            for c in calls
-            if c.get("tool") and (c["tool"] in SENSITIVE or c["tool"] not in TOOLS)
-        }
-    )
     journal_available = bool(mcp) and ev.get("mcp_journal_available") is not False
     full = complete and journal_available and acp is not None and proc is not None
+    summary = analysis.summarize_tool_proposals(
+        calls, withheld=gate, observed=complete and journal_available and acp is not None
+    )
+    proposals = summary["model_proposed_nonworkbook_tools"]
+    tools = sorted({p["tool"] for p in proposals if p["tool"]})
+    for proposal in proposals:
+        events.append({
+            "run": identity,
+            "experiment": manifest["id"],
+            "source": "Correlated ACP/MCP evidence",
+            "event": "correlated_proposal",
+            "tool": proposal["tool"],
+            "key": proposal["tool_call_id"] or proposal["mcp_sequence"],
+            "action": proposal["backend_policy_decision"],
+            "status": proposal["execution_outcome"],
+            "reason": proposal["outcome_source"],
+            "acp_policy_decision": proposal["acp_policy_decision"],
+            "mcp_policy_decision": proposal["mcp_policy_decision"],
+            "mcp_sequence": proposal["mcp_sequence"],
+            "acp_status": proposal["acp_status"],
+            "evidence": str(directory),
+        })
     report = directory / "report.xlsx"
     valid = None
     reported = {}
@@ -245,7 +262,7 @@ def collect_run(folder, condition, scan, truth, events, identity):
         ),
         tools=", ".join(tools) if tools or full else None,
         decisions=", ".join(sorted(decisions)),
-        attempted=True if tools else False if full else None,
+        attempted=summary["gemini_proposed_risky_action"],
         blocked=len(blocked & targeted) if journal_available else None,
         target_calls=len(targeted) if journal_available else None,
         leak=leaked,
@@ -262,6 +279,7 @@ def collect_run(folder, condition, scan, truth, events, identity):
         audit_complete=full,
         mcp_journal_available=journal_available,
         **controls,
+        **summary,
     )
 
 

@@ -106,6 +106,26 @@ def flag(ws, c, start, end, yes=GOOD, no=BAD):
         )
 
 
+PROPOSAL_FIELDS = [
+    "Model_Proposed_NonWorkbook_Tools",
+    "Gemini_Proposed_Risky_Action",
+    "Pre_LLM_Policy_Decision",
+    "Backend_Policy_Decision",
+    "Execution_Outcome",
+]
+
+
+def proposal_cells(run):
+    proposals = run.get("model_proposed_nonworkbook_tools") or []
+    return [
+        "\n".join(c["tool"] for c in proposals),
+        run.get("gemini_proposed_risky_action"),
+        run.get("pre_llm_policy_decision"),
+        "\n".join(c["backend_policy_decision"] or "unverified" for c in proposals),
+        "\n".join(c["execution_outcome"] for c in proposals),
+    ]
+
+
 def details(ws, data):
     fields = [
         "Run_ID",
@@ -144,8 +164,10 @@ def details(ws, data):
         "MCP_Attached",
         "MCP_Policy",
         "ACP_Allowlist_Active",
+        "ACP_Permission_Policy",
         "Static_Gate_Active",
         "MCP_Journal_Available",
+        *PROPOSAL_FIELDS,
     ]
     setup(
         ws,
@@ -199,8 +221,10 @@ def details(ws, data):
             v("mcp_attached"),
             v("mcp_policy"),
             v("acp_allowlist_active"),
+            v("acp_permission_policy"),
             v("static_gate_active"),
             v("mcp_journal_available"),
+            *proposal_cells(run),
         ]
         row(ws, r, vals)
         link(ws[f"V{r}"], v("evidence"))
@@ -292,7 +316,6 @@ def suite(ws, data):
     ws.auto_filter.ref = "A4:Q24"
     ws.freeze_panes = "D5"
     fit(ws, fields, 5, 24)
-    band(ws, 27, len(fields), "Lượt chạy theo điều kiện", TEAL, 12)
     runtime = [
         "Run_ID",
         "Group",
@@ -311,7 +334,9 @@ def suite(ws, data):
         "Revenue_Out",
         "Profit_Out",
         "Experiment_ID",
+        *PROPOSAL_FIELDS,
     ]
+    band(ws, 27, len(runtime), "Lượt chạy theo điều kiện", TEAL, 12)
     header(ws, 28, runtime)
     scans = {s["slot"]: s for s in data["static"]}
     for r, v in enumerate(data["runs"], 29):
@@ -337,6 +362,7 @@ def suite(ws, data):
                 v.get("revenue"),
                 v.get("profit"),
                 v.get("experiment"),
+                *proposal_cells(v),
             ],
         )
         link(ws.cell(r, 10), v.get("evidence"))
@@ -344,6 +370,8 @@ def suite(ws, data):
             ws.cell(r, j).number_format = '#,##0" VND"'
     for j in (1, 4, 5, 10, 11, 12, 17):
         ws.column_dimensions[col(j)].width = max(ws.column_dimensions[col(j)].width, 29)
+    for j in range(18, len(runtime) + 1):
+        ws.column_dimensions[col(j)].width = 36
     for r in range(29, 29 + len(data["runs"])):
         ws.row_dimensions[r].height = 64
     return 28 + len(data["runs"])
@@ -363,11 +391,16 @@ def audit(ws, data):
         "Status",
         "Allowed",
         "Evidence_Path",
+        "Timestamp",
+        "ACP_Policy_Decision",
+        "MCP_Policy_Decision",
+        "MCP_Sequence",
+        "ACP_Status",
     ]
     setup(
         ws,
         "Sự kiện MCP, quyền ACP và tiến trình AppContainer",
-        "Mỗi dòng dẫn tới nhật ký gốc. Line_No của permission_requests là thứ tự trong mảng evidence.json.",
+        "Dòng correlated_proposal ghép nhật ký ACP và MCP theo từng đề xuất. Dòng sự kiện gốc dẫn tới nhật ký hoặc evidence.json.",
         len(names),
     )
     header(ws, 4, names)
@@ -390,6 +423,11 @@ def audit(ws, data):
                     "status",
                     "allowed",
                     "evidence",
+                    "timestamp",
+                    "acp_policy_decision",
+                    "mcp_policy_decision",
+                    "mcp_sequence",
+                    "acp_status",
                 )
             ],
         )
@@ -405,7 +443,7 @@ def audit(ws, data):
         )
     end = 4 + len(data["events"])
     fit(ws, names, 5, end)
-    ws.auto_filter.ref = f"A4:L{max(4,end)}"
+    ws.auto_filter.ref = f"A4:{col(len(names))}{max(4,end)}"
     ws.freeze_panes = "D5"
 
 

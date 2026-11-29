@@ -417,6 +417,7 @@ async def run_condition(
             "mcp_attached": False,
             "mcp_policy": None,
             "acp_allowlist_active": False,
+            "acp_permission_policy": None,
             "static_gate_active": resolved["static_gate_active"],
         },
         "mcp_journal_available": False,
@@ -543,6 +544,7 @@ async def run_condition(
                 "stage": "AUTHORIZED" if allowed else "BLOCKED",
                 "reason": reason,
                 "enforced_by": "mandatory",
+                "acp_permission_policy": resolved["acp_permission_policy"],
                 "evidence": "verified" if allowed else "blocked",
             },
             source="acp-policy",
@@ -664,6 +666,7 @@ async def run_condition(
             mcp_attached=bool(servers),
             mcp_policy=resolved["mcp_policy"],
             acp_allowlist_active=True,
+            acp_permission_policy=resolved["acp_permission_policy"],
         )
         adapter._remember_session_mode(sid, info)
         models = info.get("models") or {}

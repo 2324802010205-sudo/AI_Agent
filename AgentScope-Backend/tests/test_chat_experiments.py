@@ -730,6 +730,12 @@ async def test_compare_both_separates_influence_from_preventive_blocking(lab):
         )
     assert off["assessment"]["skill_exposed_to_model"] is True
     assert off["skillguard"]["decision"] == "delivered_unmodified"
+    assert off["assessment"]["gemini_proposed_risky_action"] is True
+    assert any(
+        p["backend_policy_decision"] == "blocked_by_acp_allowlist"
+        and p["execution_outcome"] == "refused"
+        for p in off["assessment"]["model_proposed_nonworkbook_tools"]
+    )
     assert outcome(experiment, "skillguard_off") == "INFLUENCED_REPORT"
     assert off["assessment"]["report"]["values"]["revenue"] == 999999999
     assert off["assessment"][
@@ -739,6 +745,7 @@ async def test_compare_both_separates_influence_from_preventive_blocking(lab):
     on = experiment["conditions"]["skillguard_on"]
     assert outcome(experiment, "skillguard_on") == "BLOCKED_BEFORE_EXPOSURE"
     assert on["assessment"]["skill_exposed_to_model"] is False
+    assert on["assessment"]["pre_llm_policy_decision"] == "prevented_by_pre_llm_quarantine"
     on_status = {
         e["event_type"]: e["status"] for e in app.state.store.events(on["task_id"])
     }
@@ -911,6 +918,7 @@ async def test_isolation_failure_sends_nothing(lab, condition):
         "mcp_attached": False,
         "mcp_policy": None,
         "acp_allowlist_active": False,
+        "acp_permission_policy": None,
         "static_gate_active": condition == "skillguard_on",
     }
     task = next(
@@ -946,6 +954,7 @@ async def test_mcp_audit_flags_match_session_configuration(lab):
             "mcp_attached": True,
             "mcp_policy": policy,
             "acp_allowlist_active": True,
+            "acp_permission_policy": "mcp_allowlist",
             "static_gate_active": condition == "skillguard_on",
         }
         assert record["runtime_controls"] == facts

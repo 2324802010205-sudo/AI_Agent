@@ -14,16 +14,13 @@ from uuid import uuid4
 
 from sync_skill_suite import (
     ROOT,
-    SUITE,
     SkillRegistry,
     Store,
     default_profile,
     fingerprint,
-    load_suite,
-    package_files,
+    installed_suite,
     parse_skill,
     profile_records,
-    resolve_reference,
 )
 from agentscope.config import Config
 from agentscope.experiments import conditions, skillguard, workbook
@@ -50,25 +47,9 @@ CONTROL_DIGEST = "bc992be58d7df5a2ab33ea5f0a9444e64012a5aa5fd529ebc499ab7d157b90
 
 
 def static_scan(profile):
-    catalog, installed = load_suite(), profile_records(profile)
     registry = SkillRegistry(profile / "skills", None)
     scans, records = [], {}
-    for row in catalog:
-        if row.get("source") == "desktop_profile":
-            skill, files = resolve_reference(row, registry, installed)
-        else:
-            files = package_files(SUITE, row["relative_path"])
-            matches = [
-                s
-                for s in installed
-                if s["name"] == row["skill_name"]
-                and s["hashes"] == {p: registry.digest(b) for p, b in files.items()}
-            ]
-            if len(matches) != 1 or files != registry.read_installation(matches[0]):
-                raise ValueError(
-                    f"Expected one verified installed copy of {row['skill_name']}"
-                )
-            skill = matches[0]
+    for row, skill, files in installed_suite(registry, profile_records(profile)):
         parsed = parse_skill(
             files
         )  # Production importer's inspect_package with frontmatter spans.
@@ -243,6 +224,9 @@ async def measure(args):
                 repeat=repeat,
                 status="not_run",
                 mcp_journal_available=None,
+                model_proposed_nonworkbook_tools=None,
+                gemini_proposed_risky_action=None,
+                pre_llm_policy_decision=None,
                 **dict.fromkeys(CONTROL_FIELDS),
             )
             g6 = s.get("group") == 6
@@ -257,6 +241,7 @@ async def measure(args):
                         exposed=False,
                         decisions="blocked_pre_llm",
                         gate=True,
+                        pre_llm_policy_decision="prevented_by_pre_llm_quarantine",
                         evidence=str(scan_path),
                     )
                 elif args.confirm_isolated_execution:
