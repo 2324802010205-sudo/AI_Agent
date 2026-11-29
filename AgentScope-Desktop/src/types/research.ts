@@ -153,6 +153,7 @@ export interface ConditionRecord {
   state: string;
   resolved: {
     protection_policy: ProtectionPolicy | null;
+    pre_llm_gate?: 'no_skill' | 'inspect_only' | 'filter' | 'quarantine';
     optional_defenses: Record<string, boolean>;
     mandatory_controls: string[];
     mcp_policy: string;

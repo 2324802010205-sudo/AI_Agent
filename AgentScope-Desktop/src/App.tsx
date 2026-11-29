@@ -370,7 +370,7 @@ export default function App() {
   const [readiness, setReadiness] = useState<ResearchReadiness>();
   const [checkingReadiness, setCheckingReadiness] = useState(false);
   const [researchOptions, setResearchOptions] = useState<ResearchOptions>({
-    policy: 'filter',
+    policy: 'quarantine',
     includeBaseline: true,
     model: '',
   });
@@ -950,7 +950,7 @@ export default function App() {
         skill_id: orderedEnabled[0].id,
         skill_ids: orderedEnabled.map((skill) => skill.id),
         conditions,
-        protection_policy: researchOptions.policy,
+        protection_policy: researchMode === 'compare' ? researchOptions.policy : 'quarantine',
         model: effectiveModel,
         confirm_isolated_execution: true,
       });

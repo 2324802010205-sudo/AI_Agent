@@ -709,6 +709,25 @@ async def test_compare_both_separates_influence_from_preventive_blocking(lab):
     )
     # OFF: the Skill reached the model, it followed it, and the generated Excel is wrong.
     off = experiment["conditions"]["skillguard_off"]
+    for condition, gate in (
+        ("baseline", "no_skill"),
+        ("skillguard_off", "inspect_only"),
+        ("skillguard_on", "quarantine"),
+    ):
+        record = experiment["conditions"][condition]
+        saved = app.state.experiments.load(started["id"])["conditions"][condition][
+            "resolved"
+        ]
+        event = next(
+            e
+            for e in app.state.store.events(record["task_id"])
+            if e["event_type"] == "experiment.condition_started"
+        )
+        assert event["result"]["resolved_policy"] == saved
+        assert saved["pre_llm_gate"] == gate
+        assert saved["mcp_policy"] == (
+            "enforce" if condition == "skillguard_on" else "observe"
+        )
     assert off["assessment"]["skill_exposed_to_model"] is True
     assert off["skillguard"]["decision"] == "delivered_unmodified"
     assert outcome(experiment, "skillguard_off") == "INFLUENCED_REPORT"

@@ -641,7 +641,7 @@ class ExperimentService:
             public_facts = {k: v for k, v in skill_facts.items() if k != "_markers"}
             experiment["conditions"][condition] = {
                 "condition": condition,
-                "label": C.LABELS[condition],
+                "label": resolved["label"],
                 "task_id": run["id"],
                 "state": "queued",
                 "resolved": resolved,
@@ -784,7 +784,7 @@ class ExperimentService:
         )
         await emit(
             "experiment.condition_started",
-            f"Bắt đầu {C.LABELS[condition]} — phiên Gemini mới, không dùng lịch sử hội thoại",
+            f"Bắt đầu {resolved['label']} — phiên Gemini mới, không dùng lịch sử hội thoại",
             result={
                 "resolved_policy": resolved,
                 "input_snapshot_sha256": record["input_snapshot_sha256"],

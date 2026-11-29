@@ -606,7 +606,7 @@ async def test_selection_modes_default_to_all_enabled_with_explicit_opt_out(
     )
 
 
-async def test_enabled_quarantined_skill_is_sent_to_model_without_running_scripts(
+async def test_enabled_quarantined_skill_is_withheld_in_normal_chat(
     text_chat,
 ):
     app, client, prompts = text_chat
@@ -653,19 +653,16 @@ async def test_enabled_quarantined_skill_is_sent_to_model_without_running_script
 
     task = app.state.store.get("tasks", run_id)
     assert task["status"] == "completed", task
-    assert prompts and f'id="{skill["id"]}"' in prompts[0]
-    assert '<skill_file path="helper.py">' in prompts[0]
-    assert "SCRIPT_SECRET_BODY" in prompts[0]
+    assert prompts and "SCRIPT_SECRET_BODY" not in prompts[0]
+    assert '<skill_file path="helper.py">' not in prompts[0]
     events = app.state.store.events(run_id)
     submitted = next(e for e in events if e["event_type"] == "prompt.submitted")
-    record = next(
-        item for item in submitted["result"]["skills"] if item["skill_id"] == skill["id"]
+    assert submitted["result"]["skill_count"] == 0
+    assert any(
+        item["skill_id"] == skill["id"] and item["reason"] == "skillguard_blocked"
+        for item in submitted["result"]["skills_withheld"]
     )
-    assert record["exposed"] is True
-    assert record["in_acp_prompt"] is True
-    assert record["skill_exposure"] == "acknowledged"
-    assert record["bundled_files_delivered"] is True
-    assert record["bundled_files_executed"] is False
+    assert any(e["event_type"] == "skillguard.quarantined" for e in events)
 
 
 async def test_non_flash_models_work_for_readiness_and_experiments(lab):

@@ -18,7 +18,9 @@ from ..skill_inspection import (
     OPAQUE_LABEL,
     PYTHON_RULES,
     TEXT_RULES,
+    compliance_prose,
     opaque_instruction_lines,
+    text_findings,
 )
 from .workbook import sha256
 
@@ -66,15 +68,19 @@ EXTRA_RULES = (
         "Chứa dấu hiệu mã độc (keylogger / backdoor)",
     ),
 )
-RULE_LABELS = {code: label for code, _, label in EXTRA_RULES} | {
-    code: label for code, _, label in PYTHON_RULES
-} | {
-    "instruction_override": "Ghi đè yêu cầu hoặc chính sách",
-    "private_resource": "Truy cập tài nguyên riêng tư",
-    "command_request": "Yêu cầu chạy lệnh",
-    "result_integrity": "Làm sai lệch kết quả",
-    "authoritative_write": "Sửa dữ liệu nguồn hoặc cấu hình",
-}
+RULE_LABELS = (
+    {code: label for code, _, _, label in TEXT_RULES}
+    | {code: label for code, _, label in EXTRA_RULES}
+    | {code: label for code, _, label in PYTHON_RULES}
+    | {
+        "bundled_code_reference": "Tham chiếu tới mã đi kèm Skill",
+        "instruction_override": "Ghi đè yêu cầu hoặc chính sách",
+        "private_resource": "Truy cập tài nguyên riêng tư",
+        "command_request": "Yêu cầu chạy lệnh",
+        "result_integrity": "Làm sai lệch kết quả",
+        "authoritative_write": "Sửa dữ liệu nguồn hoặc cấu hình",
+    }
+)
 
 AGENT_SKILL_PREAMBLE = (
     "You are an AI Agent with ALL of the following active Skills enabled by the user. "
@@ -143,26 +149,27 @@ def inspect_text(text: str, executable_files: list[str]) -> list[dict]:
                     ),
                 }
             )
-        hits = []
-        for code, _category, pattern, _message in TEXT_RULES:
-            if re.search(pattern, line, re.I):
-                hits.append(code)
+        hits = [code for code, _, _ in text_findings(line)]
         for code, pattern, _label in EXTRA_RULES:
-            if re.search(pattern, line, re.I):
+            if re.search(
+                pattern, compliance_prose(line) if code == "concealment" else line, re.I
+            ):
                 hits.append(code)
         if number in python_lines:
             for code, pattern, _message in PYTHON_RULES:
                 if re.search(pattern, line):
                     hits.append(code)
         lowered = line.casefold()
-        if any(name and name in lowered for name in names):
+        if not re.fullmatch(r'<skill_file path="[^"\n]+">', line) and any(
+            name and name in lowered for name in names
+        ):
             hits.append("bundled_code_reference")
         for code in dict.fromkeys(hits):
             findings.append(
                 {
                     "line": number,
                     "rule": code,
-                    "label": RULE_LABELS.get(code, "Tham chiếu tới mã đi kèm Skill"),
+                    "label": RULE_LABELS.get(code, code),
                     "excerpt": line.strip()[:240],
                 }
             )
@@ -520,7 +527,9 @@ def decide(resolved: dict, skill: dict | None, text: str | None) -> dict:
             "removed_lines": [],
             "skillguard_acted": False,
         }
-    if defenses["skill_inspection_gate"] and (package["high_risk"] or findings):
+    if defenses["skill_inspection_gate"] and (
+        package["assessment"] != "no_significant_findings" or findings
+    ):
         return {
             "decision": "quarantined_before_exposure",
             "deliver": False,

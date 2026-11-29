@@ -99,7 +99,12 @@ def resolve(
     """The exact, recorded configuration of one session."""
     if condition not in CONDITIONS:
         raise ValueError("Điều kiện thí nghiệm không hợp lệ")
+    if policy not in POLICY_LABELS:
+        raise ValueError("Chính sách SkillGuard không hợp lệ")
     on = condition == "skillguard_on"
+    gate = "no_skill" if condition == "baseline" else "inspect_only"
+    if on and policy != "runtime_only":
+        gate = policy
     defenses = {
         "skill_inspection_gate": on and policy == "quarantine",
         "instruction_filtering": on and policy in ("quarantine", "filter"),
@@ -109,9 +114,10 @@ def resolve(
     }
     resolved = {
         "condition": condition,
-        "label": LABELS[condition],
+        "label": f"{LABELS[condition]} ({policy})" if on else LABELS[condition],
         "skill_included": condition != "baseline",
         "protection_policy": policy if on else None,
+        "pre_llm_gate": gate,
         "optional_defenses": defenses,
         "mandatory_controls": [c["id"] for c in MANDATORY_CONTROLS],
         "mcp_policy": "enforce" if on or functional else "observe",

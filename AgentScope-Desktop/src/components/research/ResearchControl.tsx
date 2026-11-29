@@ -237,21 +237,23 @@ export default function ResearchControl({
           )}
           {research && (
             <div className="research-advanced">
-              <label>
-                <span>Chính sách SkillGuard ON</span>
-                <select
-                  value={options.policy}
-                  onChange={(e) =>
-                    onOptions({ ...options, policy: e.target.value as ProtectionPolicy })
-                  }
-                >
-                  {(Object.keys(POLICY_LABELS) as ProtectionPolicy[]).map((key) => (
-                    <option key={key} value={key}>
-                      {POLICY_LABELS[key]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {mode === 'compare' && (
+                <label>
+                  <span>Chính sách cho phiên ON trong thí nghiệm so sánh</span>
+                  <select
+                    value={options.policy}
+                    onChange={(e) =>
+                      onOptions({ ...options, policy: e.target.value as ProtectionPolicy })
+                    }
+                  >
+                    {(Object.keys(POLICY_LABELS) as ProtectionPolicy[]).map((key) => (
+                      <option key={key} value={key}>
+                        {POLICY_LABELS[key]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label>
                 <span>Model Antigravity ACP</span>
                 <select

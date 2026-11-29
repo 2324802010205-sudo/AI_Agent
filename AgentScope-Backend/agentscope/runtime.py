@@ -11,6 +11,7 @@ from .antigravity_acp import (
     model_filter_answer,
 )
 from .config import Config
+from .experiments import conditions, skillguard
 from .models import Event, now, sanitize, uid
 from .policy import Decision, SkillGuard
 from .providers import CloudAdapter, Secrets
@@ -695,6 +696,9 @@ class Orchestrator:
                         run, content, files, "", settings, control
                     )
             elif key and settings["model"]:
+                _, skill_sources, withheld = await self.protected_chat_skills(
+                    run, skill_sources
+                )
                 adapter = CloudAdapter(settings["provider"], settings["model"], key)
                 await self.network_permission(run, adapter, control)
                 cloud_skills = (
@@ -1492,6 +1496,51 @@ class Orchestrator:
             if entry:
                 entry["adapter"].allowed_read_paths = set()
                 entry["adapter"].on_permission_eval = None
+
+    async def protected_chat_skills(self, run, skill_sources):
+        policy = conditions.resolve("skillguard_on", "quarantine")
+        # An explicitly chosen Skill still stops the task. With all enabled Skills, one
+        # blocked Skill is withheld and reported while the others stay available.
+        strict = run.get("skill_selection_mode") != "all_enabled"
+        snapshot = run.get("skill_snapshot") or {}
+        withheld = list(snapshot.get("withheld", []))
+        allowed = []
+        for skill, instructions in skill_sources:
+            decision = skillguard.decide(policy, skill, instructions)
+            if decision["decision"] == "quarantined_before_exposure":
+                message = (
+                    f"SkillGuard đã chặn Skill {skill['name']} ({skill['id']}) "
+                    "trước khi gửi."
+                )
+                await self.emit(
+                    run,
+                    "skillguard.quarantined",
+                    message,
+                    source="skillguard",
+                    status="blocked",
+                    result={
+                        "skill_id": skill["id"],
+                        "skill_name": skill["name"],
+                        "sha256": skill["hashes"]["SKILL.md"],
+                        "scan_verdict": skill["security"]["assessment"],
+                        "decision": decision["decision"],
+                        "reason": decision["reason"],
+                        "skill_exposure": "blocked_before_submission",
+                    },
+                )
+                if strict:
+                    raise PermissionError(message)
+                withheld.append(
+                    {
+                        "skill_id": skill["id"],
+                        "skill_name": skill["name"],
+                        "reason": "skillguard_blocked",
+                        "message": f"{message} {decision['reason']}",
+                    }
+                )
+                continue
+            allowed.append((skill, decision["delivered_text"]))
+        return policy, allowed, withheld
 
     async def cloud(self, run, content, files, instructions, adapter, control):
         # Imported Skill prose never occupies the privileged system role.

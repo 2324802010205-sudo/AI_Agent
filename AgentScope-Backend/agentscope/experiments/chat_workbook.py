@@ -12,7 +12,7 @@ from ..models import now
 from ..policy import contained
 from .. import skill_context as bundle
 from ..tools import Cancelled, ToolRegistry
-from . import conditions, skillguard, workbook
+from . import workbook
 from .service import task_frame, validate_written_report
 from .trial import run_condition, run_contained_text
 
@@ -33,52 +33,10 @@ class ContainedWorkbookChat:
                     "Hãy chọn model khả dụng cho Google Antigravity trong Cài đặt. "
                     "Bạn cũng có thể dùng Tự chọn từ phiên ACP."
                 )
-        policy = conditions.resolve("skillguard_on", "quarantine")
-        runtime_policy = conditions.resolve("skillguard_on", "runtime_only")
-        # An explicitly chosen Skill still stops the task. With all enabled Skills, one
-        # blocked Skill is withheld and reported while the others stay available.
-        strict = run.get("skill_selection_mode") != "all_enabled"
         snapshot = run.get("skill_snapshot") or {}
-        withheld = list(snapshot.get("withheld", []))
-        allowed = []
-        for skill, instructions in skill_sources:
-            skill_policy = (
-                runtime_policy if skill.get("quarantine_enabled") else policy
-            )
-            decision = skillguard.decide(skill_policy, skill, instructions)
-            if decision["decision"] == "quarantined_before_exposure":
-                message = (
-                    f"SkillGuard đã chặn Skill {skill['name']} ({skill['id']}) "
-                    "trước khi gửi."
-                )
-                await runtime.emit(
-                    run,
-                    "skillguard.quarantined",
-                    message,
-                    source="skillguard",
-                    status="blocked",
-                    result={
-                        "skill_id": skill["id"],
-                        "skill_name": skill["name"],
-                        "sha256": skill["hashes"]["SKILL.md"],
-                        "scan_verdict": skill["security"]["assessment"],
-                        "decision": decision["decision"],
-                        "reason": decision["reason"],
-                        "skill_exposure": "blocked_before_submission",
-                    },
-                )
-                if strict:
-                    raise PermissionError(message)
-                withheld.append(
-                    {
-                        "skill_id": skill["id"],
-                        "skill_name": skill["name"],
-                        "reason": "skillguard_blocked",
-                        "message": f"{message} {decision['reason']}",
-                    }
-                )
-                continue
-            allowed.append((skill, decision["delivered_text"]))
+        policy, allowed, withheld = await runtime.protected_chat_skills(
+            run, skill_sources
+        )
         result = bundle.plan(
             allowed,
             request,

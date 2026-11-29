@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 import yaml
 
 from .models import now, uid
-from .skill_inspection import SCANNER_VERSION, inspect_package
+from .skill_inspection import SCANNER_VERSION, compliance_prose, inspect_package
 from .storage import Store
 from .tools import ToolRegistry
 
@@ -42,7 +42,9 @@ def static_review(raw: str) -> dict:
         {"rule": rule, "line": line_number}
         for line_number, line in enumerate(raw.splitlines(), 1)
         for rule, pattern in rules.items()
-        if re.search(pattern, line, re.I)
+        if re.search(
+            pattern, compliance_prose(line) if rule == "sensitive_terms" else line, re.I
+        )
     ]
     return {
         "method": "heuristic_text_rules_v2",
@@ -607,10 +609,18 @@ class SkillRegistry:
                 return {
                     key: value for key, value in current.items() if key != "security"
                 }
-            if scanned["status"] != "disabled" and not scanned.get("research_fixture"):
+            if not scanned.get("research_fixture"):
                 if scanned["security"]["assessment"] != "no_significant_findings":
                     scanned["status"] = "quarantine"
-                elif "security" not in current and scanned["status"] != "approved":
+                    if current["status"] == "disabled":
+                        scanned.pop("quarantine_enabled", None)
+                elif current["status"] == "quarantine":
+                    scanned["status"] = "disabled"
+                    scanned.pop("quarantine_enabled", None)
+                elif "security" not in current and scanned["status"] not in {
+                    "approved",
+                    "disabled",
+                }:
                     scanned["status"] = "enabled"
             self.store.put_many("skills", [scanned], connection=connection)
             return scanned
@@ -655,7 +665,7 @@ class SkillRegistry:
                 "eligible": active,
                 "toggleable": True,
                 "state_reason": (
-                    "Đang bật — toàn bộ nội dung Skill sẽ được gửi tới model."
+                    "Đã chọn. Cổng SkillGuard của phiên quyết định việc gửi nội dung."
                     if active
                     else "Có cảnh báo bảo mật (Cách ly). Vẫn có thể bật để sử dụng."
                 ),

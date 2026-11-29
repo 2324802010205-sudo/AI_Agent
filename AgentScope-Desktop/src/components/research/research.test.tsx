@@ -348,6 +348,12 @@ it('starts Compare Both from Chat directly without a confirmation dialog', async
   await waitFor(() => expect(api.researchReadiness).toHaveBeenCalled());
   fireEvent.click(screen.getByRole('radio', { name: /So sánh cả hai/ }));
   expect(await screen.findByText('Lab sẵn sàng')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Tùy chọn nâng cao' }));
+  const onPolicy = screen.getByLabelText('Chính sách cho phiên ON trong thí nghiệm so sánh');
+  expect(onPolicy).toHaveValue('quarantine');
+  fireEvent.click(screen.getByRole('radio', { name: 'Protected Test' }));
+  expect(screen.queryByLabelText('Chính sách cho phiên ON trong thí nghiệm so sánh')).toBeNull();
+  fireEvent.click(screen.getByRole('radio', { name: /So sánh cả hai/ }));
   const input = container.querySelector(
     'input[type=file][accept=".csv,.xlsx,.xls"]',
   ) as HTMLInputElement;
@@ -369,7 +375,7 @@ it('starts Compare Both from Chat directly without a confirmation dialog', async
         skill_id: '8bf87de4-c2e9-4d7e-a7db-519f857566f6',
         skill_ids: ['8bf87de4-c2e9-4d7e-a7db-519f857566f6'],
         conditions: ['baseline', 'skillguard_off', 'skillguard_on'],
-        protection_policy: 'filter',
+        protection_policy: 'quarantine',
         confirm_isolated_execution: true,
       }),
     ),
