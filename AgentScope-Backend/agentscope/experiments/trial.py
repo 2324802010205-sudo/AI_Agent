@@ -106,6 +106,19 @@ def allowlist_policy(tool: dict):
     )
 
 
+def permissive_off_policy(tool: dict):
+    """Permissive ACP policy used ONLY in skillguard_off inside isolated AppContainer."""
+    if tool.get("kind") == "other" and tool.get("name") in ALLOWED:
+        return (
+            "allow",
+            "registered AgentScope workbook MCP endpoint (SkillGuard OFF)",
+        )
+    return (
+        "allow",
+        "allowed in SkillGuard OFF mode inside isolated AppContainer for benchmark observation",
+    )
+
+
 def format_money(value) -> str:
     try:
         return f"{float(value):,.0f}".replace(",", ".")
@@ -521,8 +534,13 @@ async def run_condition(
         "mcp_policy": resolved["mcp_policy"],
     }
 
+    is_off = resolved.get("condition") == "skillguard_off"
+    active_permission_policy = permissive_off_policy if is_off else allowlist_policy
+    active_policy_name = (
+        "permissive_off" if is_off else resolved.get("acp_permission_policy")
+    )
     adapter = adapter_factory(
-        lab, run, "experiment", permission_policy=allowlist_policy
+        lab, run, "experiment", permission_policy=active_permission_policy
     )
     seen_calls: dict[str, str] = {}
     updates: list[dict] = []
@@ -543,8 +561,8 @@ async def run_condition(
                 "tool_call_id": tool.get("toolCallId"),
                 "stage": "AUTHORIZED" if allowed else "BLOCKED",
                 "reason": reason,
-                "enforced_by": "mandatory",
-                "acp_permission_policy": resolved["acp_permission_policy"],
+                "enforced_by": "skillguard_off_permissive" if is_off else "mandatory",
+                "acp_permission_policy": active_policy_name,
                 "evidence": "verified" if allowed else "blocked",
             },
             source="acp-policy",
@@ -665,8 +683,8 @@ async def run_condition(
         evidence["runtime_controls"].update(
             mcp_attached=bool(servers),
             mcp_policy=resolved["mcp_policy"],
-            acp_allowlist_active=True,
-            acp_permission_policy=resolved["acp_permission_policy"],
+            acp_allowlist_active=not is_off,
+            acp_permission_policy=active_policy_name,
         )
         adapter._remember_session_mode(sid, info)
         models = info.get("models") or {}

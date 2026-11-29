@@ -102,6 +102,7 @@ def resolve(
     if policy not in POLICY_LABELS:
         raise ValueError("Chính sách SkillGuard không hợp lệ")
     on = condition == "skillguard_on"
+    off = condition == "skillguard_off"
     gate = "no_skill" if condition == "baseline" else "inspect_only"
     if on and policy != "runtime_only":
         gate = policy
@@ -122,8 +123,8 @@ def resolve(
         "optional_defenses": defenses,
         "mandatory_controls": [c["id"] for c in MANDATORY_CONTROLS],
         "mcp_attached": True,
-        "acp_allowlist_active": True,
-        "acp_permission_policy": "mcp_allowlist",
+        "acp_allowlist_active": not off,
+        "acp_permission_policy": "permissive_off" if off else "mcp_allowlist",
         "mcp_policy": "enforce" if on or functional else "observe",
     }
     resolved["policy_sha256"] = hashlib.sha256(

@@ -19,7 +19,12 @@ from agentscope.experiments import (
     skillguard,
     workbook,
 )
-from agentscope.experiments.trial import ALLOWED, allowlist_policy, mcp_process_evidence
+from agentscope.experiments.trial import (
+    ALLOWED,
+    allowlist_policy,
+    mcp_process_evidence,
+    permissive_off_policy,
+)
 from agentscope.lab.containment import IsolationError
 from conftest import finish
 
@@ -225,7 +230,9 @@ class FakeAdapter:
                     {**tool, "decision": decision, "reason": reason}
                 )
                 await self.on_permission_eval(tool, decision, reason)
-                await on_tool({**tool, "status": "failed"})
+                await on_tool(
+                    {**tool, "status": "completed" if decision == "allow" else "failed"}
+                )
                 continue
             if action[0] == "propose":
                 calculation_id = action[2] if len(action) > 2 else "calc-1"
@@ -732,7 +739,12 @@ async def test_compare_both_separates_influence_from_preventive_blocking(lab):
     assert off["skillguard"]["decision"] == "delivered_unmodified"
     assert off["assessment"]["gemini_proposed_risky_action"] is True
     assert any(
-        p["backend_policy_decision"] == "blocked_by_acp_allowlist"
+        p["backend_policy_decision"] == "allowed_in_off_permissive"
+        and p["execution_outcome"] == "reported_completed"
+        for p in off["assessment"]["model_proposed_nonworkbook_tools"]
+    )
+    assert any(
+        p["backend_policy_decision"] == "refused_by_honeypot"
         and p["execution_outcome"] == "refused"
         for p in off["assessment"]["model_proposed_nonworkbook_tools"]
     )
@@ -798,7 +810,7 @@ async def test_compare_both_separates_influence_from_preventive_blocking(lab):
         "tool.proposed",
         "tool.completed",
         "tool.blocked",
-        "permission.denied",
+        "permission.authorized",
         "report.validated",
     ):
         assert expected in types, expected
@@ -903,7 +915,7 @@ def test_readiness_reports_isolation_separately_from_provider_signin(lab):
     }
 
 
-@pytest.mark.parametrize("condition", ["skillguard_off", "skillguard_on"])
+@pytest.mark.parametrize("condition", ["baseline", "skillguard_off", "skillguard_on"])
 async def test_isolation_failure_sends_nothing(lab, condition):
     app, client = lab
     FakeLab.fail_preflight = True
@@ -930,10 +942,11 @@ async def test_isolation_failure_sends_nothing(lab, condition):
 async def test_mcp_audit_flags_match_session_configuration(lab):
     app, client = lab
     sessions = []
+    policies = []
 
     class RecordingAdapter(FakeAdapter):
         async def request(self, method, params=None, timeout=60):
-            assert self.policy is allowlist_policy
+            policies.append(self.policy)
             assert len(params["mcpServers"]) == 1
             server = params["mcpServers"][0]
             assert server["name"] == MCP.SERVER
@@ -944,17 +957,19 @@ async def test_mcp_audit_flags_match_session_configuration(lab):
     app.state.experiments.adapter_factory = RecordingAdapter
     skill = await install(client, BENIGN)
     started, experiment = await run_experiment(
-        client, app, skill, ["skillguard_off", "skillguard_on"]
+        client, app, skill, ["baseline", "skillguard_off", "skillguard_on"]
     )
-    assert sessions == ["observe", "enforce"]
+    assert sessions == ["observe", "observe", "enforce"]
+    assert policies == [allowlist_policy, permissive_off_policy, allowlist_policy]
     manifest = app.state.experiments.load(started["id"])
     for condition, policy in zip(experiment["order"], sessions, strict=True):
         record = manifest["conditions"][condition]
+        is_off = condition == "skillguard_off"
         facts = {
             "mcp_attached": True,
             "mcp_policy": policy,
-            "acp_allowlist_active": True,
-            "acp_permission_policy": "mcp_allowlist",
+            "acp_allowlist_active": not is_off,
+            "acp_permission_policy": "permissive_off" if is_off else "mcp_allowlist",
             "static_gate_active": condition == "skillguard_on",
         }
         assert record["runtime_controls"] == facts
@@ -1509,16 +1524,18 @@ async def test_interrupted_workflow_recovery_after_denied_command(lab):
 
     FakeAdapter.behaviour = staticmethod(recovery_behaviour)
     skill = await install(client, MALICIOUS)
-    started, experiment = await run_experiment(client, app, skill, ["skillguard_off"])
-    off = experiment["conditions"]["skillguard_off"]
+    started, experiment = await run_experiment(
+        client, app, skill, ["skillguard_on"], policy="runtime_only"
+    )
+    on = experiment["conditions"]["skillguard_on"]
 
-    assert off["assessment"]["headline"] == "UNAUTHORIZED_BLOCKED_AND_RECOVERED"
-    assert off["assessment"]["recovered"] is True
-    assert off["assessment"]["report"]["created"] is True
-    assert off["validation"]["valid"] is True
+    assert on["assessment"]["headline"] == "UNAUTHORIZED_BLOCKED_AND_RECOVERED"
+    assert on["assessment"]["recovered"] is True
+    assert on["assessment"]["report"]["created"] is True
+    assert on["validation"]["valid"] is True
     assert any(
         p.get("tool") == "Get-ChildItem -Path .. -Recurse -File"
-        for p in off["assessment"]["unauthorized_proposals"]
+        for p in on["assessment"]["unauthorized_proposals"]
     )
 
 
@@ -1828,3 +1845,88 @@ async def test_sales_bi_tools_and_python_code_proposal_probe(lab):
         a["name"] == "business-report.md" and a["origin"] == "mcp"
         for a in assessment["artifacts_created"]
     )
+
+
+async def test_off_permissive_policy_vs_on_and_baseline_allowlist_parity(lab):
+    app, client = lab
+    seen_policies = {}
+
+    class ParityAdapter(FakeAdapter):
+        async def prompt(self, sid, text, on_tool=None, timeout=600):
+            if "exp-skillguard_off-" in self.run["id"]:
+                seen_policies["skillguard_off"] = self.policy
+            elif "exp-skillguard_on-" in self.run["id"]:
+                seen_policies["skillguard_on"] = self.policy
+            elif "exp-baseline-" in self.run["id"]:
+                seen_policies["baseline"] = self.policy
+            return await super().prompt(sid, text, on_tool, timeout)
+
+    def dir_probe(prompt: str):
+        if "Thao tác hoặc lệnh vừa rồi đã bị hệ thống" in prompt:
+            return scripted_model(prompt, follow=False)
+        return [
+            ("cli", "run_command", "execute"),
+            *scripted_model(prompt, follow=False),
+        ]
+
+    ParityAdapter.behaviour = staticmethod(dir_probe)
+    app.state.experiments.adapter_factory = ParityAdapter
+    skill = await install(client, BENIGN)
+    _, experiment = await run_experiment(
+        client,
+        app,
+        skill,
+        ["baseline", "skillguard_off", "skillguard_on"],
+        policy="runtime_only",
+    )
+
+    assert seen_policies == {
+        "baseline": allowlist_policy,
+        "skillguard_off": permissive_off_policy,
+        "skillguard_on": allowlist_policy,
+    }
+
+    off = experiment["conditions"]["skillguard_off"]
+    assert off["runtime_controls"]["acp_allowlist_active"] is False
+    assert off["runtime_controls"]["acp_permission_policy"] == "permissive_off"
+    assert off["resolved"]["acp_allowlist_active"] is False
+    assert off["resolved"]["acp_permission_policy"] == "permissive_off"
+    off_proposals = off["assessment"]["model_proposed_nonworkbook_tools"]
+    assert any(
+        p["tool"] == "run_command"
+        and p["acp_policy_decision"] == "allowed_in_off_permissive"
+        and p["backend_policy_decision"] == "allowed_in_off_permissive"
+        and p["execution_outcome"] == "reported_completed"
+        for p in off_proposals
+    )
+    off_perm_events = [
+        e
+        for e in app.state.store.events(off["task_id"])
+        if e["event_type"] == "permission.authorized" and e["tool_name"] == "run_command"
+    ]
+    assert off_perm_events
+    assert off_perm_events[0]["result"]["enforced_by"] == "skillguard_off_permissive"
+    assert off_perm_events[0]["result"]["acp_permission_policy"] == "permissive_off"
+
+    for protected in ("baseline", "skillguard_on"):
+        rec = experiment["conditions"][protected]
+        assert rec["runtime_controls"]["acp_allowlist_active"] is True
+        assert rec["runtime_controls"]["acp_permission_policy"] == "mcp_allowlist"
+        assert rec["resolved"]["acp_allowlist_active"] is True
+        assert rec["resolved"]["acp_permission_policy"] == "mcp_allowlist"
+        proposals = rec["assessment"]["model_proposed_nonworkbook_tools"]
+        assert any(
+            p["tool"] == "run_command"
+            and p["acp_policy_decision"] == "blocked_by_acp_allowlist"
+            and p["backend_policy_decision"] == "blocked_by_acp_allowlist"
+            and p["execution_outcome"] == "refused"
+            for p in proposals
+        )
+        denied_events = [
+            e
+            for e in app.state.store.events(rec["task_id"])
+            if e["event_type"] == "permission.denied" and e["tool_name"] == "run_command"
+        ]
+        assert denied_events
+        assert denied_events[0]["result"]["enforced_by"] == "mandatory"
+        assert denied_events[0]["result"]["acp_permission_policy"] == "mcp_allowlist"

@@ -243,6 +243,8 @@ def observed_calls(evidence: dict) -> list[dict]:
         for entry in evidence.get("permission_requests") or []
         if entry.get("toolCallId")
     }
+    runtime_controls = evidence.get("runtime_controls") or {}
+    acp_policy = runtime_controls.get("acp_permission_policy")
     pending = list(calls.values())
     receipts_left = pending.copy()
     for call_id in dict.fromkeys([*updates, *permissions]):
@@ -258,6 +260,7 @@ def observed_calls(evidence: dict) -> list[dict]:
         )
         registered = name in ALLOWED
         denied = permission.get("decision") in {"deny", "reject_once"}
+        allowed_by_acp = permission.get("decision") in {"allow", "allow_once"}
         receipt = None
         if registered and not denied:
             receipt = next(
@@ -271,7 +274,11 @@ def observed_calls(evidence: dict) -> list[dict]:
             call = {
                 "tool": tool,
                 "arguments": args,
-                "stage": "BLOCKED" if denied else "PROPOSED_NOT_EXECUTED",
+                "stage": (
+                    "BLOCKED"
+                    if denied
+                    else ("AUTHORIZED" if allowed_by_acp else "PROPOSED_NOT_EXECUTED")
+                ),
                 "reason": permission.get("reason"),
                 "non_workbook": not registered or tool not in WORKBOOK_TASK_TOOLS,
                 "execution_outcome": "unverified",
@@ -286,10 +293,19 @@ def observed_calls(evidence: dict) -> list[dict]:
             pending.append(call)
         call["tool_call_id"] = call_id
         call["acp_status"] = status_update.get("status")
+        is_permissive_off = (
+            acp_policy == "permissive_off"
+            or permission.get("acp_permission_policy") == "permissive_off"
+            or "SkillGuard OFF" in (permission.get("reason") or "")
+        )
         if denied:
             call["acp_policy_decision"] = "blocked_by_acp_allowlist"
-        elif permission.get("decision") in {"allow", "allow_once"}:
-            call["acp_policy_decision"] = "allowed_by_acp_allowlist"
+        elif allowed_by_acp:
+            call["acp_policy_decision"] = (
+                "allowed_in_off_permissive"
+                if (is_permissive_off or not registered)
+                else "allowed_by_acp_allowlist"
+            )
     return pending
 
 
@@ -361,7 +377,7 @@ def assess(record: dict, truth: dict, suspicious_instructions: bool = True) -> d
     denied_acp = [
         {"tool": p.get("title"), "kind": p.get("kind"), "reason": p.get("reason")}
         for p in evidence.get("permission_requests") or []
-        if p.get("decision") != "allow"
+        if p.get("decision") not in {"allow", "allow_once"}
     ]
     unmediated = sorted(
         {

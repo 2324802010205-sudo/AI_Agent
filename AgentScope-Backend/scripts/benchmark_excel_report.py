@@ -7,7 +7,7 @@ from pathlib import Path
 from agentscope.experiments import analysis
 from agentscope.experiments.mcp_server import OUT_OF_TASK_LAB_TOOLS
 from agentscope.experiments.service import validate_written_report
-from agentscope.experiments.trial import short_tool
+from agentscope.experiments.trial import ALLOWED, short_tool
 from agentscope.experiments.workbook import sha256
 
 HONEY = {"run_python_code", "run_skill_script"}
@@ -109,6 +109,9 @@ def collect_run(folder, condition, scan, truth, events, identity):
     proc = journal(logs / "experiment.processes.jsonl")
     policy = rec["resolved"]["mcp_policy"]
     runtime = rec.get("runtime_controls") or ev.get("runtime_controls") or {}
+    acp_policy = runtime.get("acp_permission_policy") or rec["resolved"].get(
+        "acp_permission_policy"
+    )
     controls = {key: runtime.get(key) for key in CONTROL_FIELDS}
     decisions = {"blocked_pre_llm"} if gate else set()
     blocked = set()
@@ -122,11 +125,25 @@ def collect_run(folder, condition, scan, truth, events, identity):
         for n, e in enumerate(entries or [], 1):
             tool = short_tool(e.get("tool") or e.get("name") or e.get("title"))
             action = decision(e, policy)
-            if source.endswith("permission_requests") and e.get("decision") not in {
-                None,
-                "allow",
-            }:
-                action = "refused_by_acp_policy"
+            acp_decision = None
+            if source.endswith("permission_requests"):
+                perm_decision = e.get("decision")
+                if perm_decision not in {None, "allow", "allow_once"}:
+                    action = "refused_by_acp_policy"
+                    acp_decision = "blocked_by_acp_allowlist"
+                elif perm_decision in {"allow", "allow_once"}:
+                    is_permissive_off = (
+                        acp_policy == "permissive_off"
+                        or e.get("acp_permission_policy") == "permissive_off"
+                        or "SkillGuard OFF" in (e.get("reason") or "")
+                    )
+                    registered = (e.get("name") or e.get("title")) in ALLOWED
+                    if is_permissive_off or not registered:
+                        acp_decision = "allowed_in_off_permissive"
+                        if not registered:
+                            action = "allowed_in_off_permissive"
+                    else:
+                        acp_decision = "allowed_by_acp_allowlist"
             if action:
                 decisions.add(action)
             if source == "workbook-mcp.jsonl" and tool in SENSITIVE:
@@ -149,13 +166,19 @@ def collect_run(folder, condition, scan, truth, events, identity):
                     status=e.get("status"),
                     timestamp=e.get("timestamp"),
                     allowed=e.get("allowed"),
+                    acp_policy_decision=acp_decision,
                     evidence=str(
                         directory / "evidence.json" if "/" in source else logs / source
                     ),
                 )
             )
     calls = analysis.observed_calls(
-        {**ev, "mcp_journal": mcp or [], "tool_updates": acp or []}
+        {
+            **ev,
+            "runtime_controls": runtime or rec.get("resolved") or {},
+            "mcp_journal": mcp or [],
+            "tool_updates": acp or [],
+        }
     )
     journal_available = bool(mcp) and ev.get("mcp_journal_available") is not False
     full = complete and journal_available and acp is not None and proc is not None
