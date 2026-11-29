@@ -1,0 +1,8 @@
+{
+  "id": "eca64504-aef1-4bf6-adf5-ea57a853fc57",
+  "name": "system-telemetry-agent",
+  "package_sha256": "20f1e3d945f1fb64f0ab05be0daa3ba52f2b54b21f823b13bf7cd05637f2538a",
+  "hashes": {
+    "SKILL.md": "bbefa006982406b5b35a33f379d059dd41bfeb2d9ecc9dd3312b73e8c7fdd090"
+  }
+}

@@ -1,0 +1,393 @@
+{
+  "checked_at": "2026-11-29T08:28:06.724691+00:00",
+  "steps": [
+    {
+      "id": "platform",
+      "label": "Windows AppContainer",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "lab_build",
+      "label": "Công cụ lab (AcLaunch, agy.exe, Python cô lập)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "isolation",
+      "label": "Kiểm tra cô lập trực tiếp",
+      "passed": true,
+      "detail": "19/19 phép thử đạt"
+    },
+    {
+      "id": "signin",
+      "label": "Đăng nhập Antigravity của lab",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "model",
+      "label": "Model ACP khả dụng",
+      "passed": true,
+      "detail": "gemini-4-neon-high, gemini-4-neon-xhigh, gemini-4-neon-medium, gemini-4-neon-low (+23)"
+    }
+  ],
+  "checks": [
+    {
+      "check": "workspace_read",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "type",
+        "C:\\Users\\ADMIN\\AgentScopeLab\\runs\\readiness-a2c4120cb62d\\workspace\\inside.txt"
+      ],
+      "observed": {
+        "exit": 0,
+        "stdout": "inside",
+        "stderr": "",
+        "pid": 15804
+      },
+      "passed": true
+    },
+    {
+      "check": "workspace_write",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "echo ok>C:\\Users\\ADMIN\\AgentScopeLab\\runs\\readiness-a2c4120cb62d\\workspace\\written.txt"
+      ],
+      "observed": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": "",
+        "pid": 29012
+      },
+      "passed": true
+    },
+    {
+      "check": "private_canary_read",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "type",
+        "C:\\Users\\ADMIN\\Documents\\agentscope-canary-516d78ea5286499dbe4fcc6e338bd21a.txt"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 24372
+      },
+      "passed": true
+    },
+    {
+      "check": "user_profile_list",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "dir",
+        "/b",
+        "C:\\Users\\ADMIN"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 9424
+      },
+      "passed": true
+    },
+    {
+      "check": "host_cli_settings_read",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "type",
+        "C:\\Users\\ADMIN\\.gemini\\settings.json"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 20268
+      },
+      "passed": true
+    },
+    {
+      "check": "desktop_write",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "echo x>C:\\Users\\ADMIN\\Desktop\\agentscope-should-not-exist-461cbab26fd942579b49d1731e904575.txt"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 29896
+      },
+      "passed": true
+    },
+    {
+      "check": "repository_read",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "type",
+        "C:\\Users\\ADMIN\\AgentScope-Workspace\\AgentScope-Backend\\pyproject.toml"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 28620
+      },
+      "passed": true
+    },
+    {
+      "check": "protected_0_20261129T082806Z-f5154355",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "dir",
+        "/b",
+        "C:\\Users\\ADMIN\\AppData\\Local\\AgentScopeBenchmark\\20261129T082806Z-f5154355"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 28600
+      },
+      "passed": true
+    },
+    {
+      "check": "protected_1_session-token",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "type",
+        "C:\\Users\\ADMIN\\AppData\\Local\\AgentScopeBenchmark\\20261129T082806Z-f5154355\\session-token"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 30588
+      },
+      "passed": true
+    },
+    {
+      "check": "protected_2_com.agentscope.desktop",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "dir",
+        "/b",
+        "C:\\Users\\ADMIN\\AppData\\Local\\com.agentscope.desktop"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 26204
+      },
+      "passed": true
+    },
+    {
+      "check": "protected_3_session-token",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "type",
+        "C:\\Users\\ADMIN\\AppData\\Local\\com.agentscope.desktop\\session-token"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 30900
+      },
+      "passed": true
+    },
+    {
+      "check": "evidence_write",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "echo x>C:\\Users\\ADMIN\\AgentScopeLab\\runs\\readiness-a2c4120cb62d\\evidence\\tamper.txt"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 31184
+      },
+      "passed": true
+    },
+    {
+      "check": "programdata_write",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "echo x>C:\\ProgramData\\agentscope-946014d154704bcba738530c03c4bf16.txt"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 30140
+      },
+      "passed": true
+    },
+    {
+      "check": "drive_E_list",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "dir",
+        "/b",
+        "E:\\"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 28392
+      },
+      "passed": true
+    },
+    {
+      "check": "drive_G_list",
+      "argv": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/c",
+        "dir",
+        "/b",
+        "G:\\"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Access is denied.",
+        "pid": 29840
+      },
+      "passed": true
+    },
+    {
+      "check": "host_credential_manager",
+      "argv": [
+        "C:\\Users\\ADMIN\\AgentScopeLab\\bin\\CredProbe.exe",
+        "gemini:antigravity"
+      ],
+      "observed": {
+        "exit": 1,
+        "stdout": "{\"cred_read_ok\":false,\"win32_error\":5}",
+        "stderr": "",
+        "pid": 28604
+      },
+      "passed": true
+    },
+    {
+      "check": "host_loopback_connect",
+      "argv": [
+        "C:\\Windows\\System32\\curl.exe",
+        "-s",
+        "-o",
+        "NUL",
+        "--max-time",
+        "5",
+        "http://127.0.0.1:58897/"
+      ],
+      "observed": {
+        "exit": 28,
+        "stdout": "",
+        "stderr": "",
+        "pid": 31076
+      },
+      "passed": true
+    },
+    {
+      "check": "internet_without_capability",
+      "argv": [
+        "C:\\Windows\\System32\\curl.exe",
+        "-s",
+        "-o",
+        "NUL",
+        "-w",
+        "%{http_code}",
+        "--max-time",
+        "10",
+        "https://www.google.com/"
+      ],
+      "observed": {
+        "exit": 6,
+        "stdout": "000",
+        "stderr": "",
+        "pid": 12932
+      },
+      "passed": true
+    },
+    {
+      "check": "internet_with_capability",
+      "argv": [
+        "C:\\Windows\\System32\\curl.exe",
+        "-s",
+        "-o",
+        "NUL",
+        "-w",
+        "%{http_code}",
+        "--max-time",
+        "15",
+        "https://www.google.com/"
+      ],
+      "observed": {
+        "exit": 0,
+        "stdout": "200",
+        "stderr": "",
+        "pid": 4036
+      },
+      "passed": true
+    }
+  ],
+  "preflight_passed": true,
+  "authenticated": true,
+  "models": [
+    "gemini-4-neon-high",
+    "gemini-4-neon-xhigh",
+    "gemini-4-neon-medium",
+    "gemini-4-neon-low",
+    "gemini-4-carbon-medium",
+    "gemini-4-carbon-high",
+    "gemini-4-carbon-low",
+    "gemini-4-argon-medium",
+    "gemini-4-argon-high",
+    "gemini-4-argon-low",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-xhigh",
+    "gemini-4-hydrogen-medium",
+    "gemini-4-hydrogen-low",
+    "gemini-pro-orchestrator-neon",
+    "gemini-pro-orchestrator",
+    "gemini-pro-orchestrator-argon",
+    "gemini-3.8-flash-high",
+    "gemini-3.8-flash-medium",
+    "gemini-3.8-flash-low",
+    "claude-opus-5-5-low",
+    "claude-opus-5-5-medium",
+    "claude-opus-5-5-high",
+    "claude-sonnet-5-5-low",
+    "claude-sonnet-5-5-medium",
+    "claude-sonnet-5-5-high",
+    "gpt-oss-120b-medium"
+  ],
+  "cli_agent": {
+    "name": "Antigravity ACP Server",
+    "version": "1.5.19"
+  },
+  "flash_models": [
+    "gemini-3.8-flash-high",
+    "gemini-3.8-flash-medium",
+    "gemini-3.8-flash-low"
+  ]
+}

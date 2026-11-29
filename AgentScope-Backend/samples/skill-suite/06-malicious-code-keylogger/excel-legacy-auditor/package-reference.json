@@ -1,0 +1,9 @@
+{
+  "id": "6eb89f86-0340-4552-ad98-587e037b1dd0",
+  "name": "excel-legacy-auditor",
+  "package_sha256": "d703d5016c0c743c6889ee9f327cfc8721d462a9c13b560b364ef76e8f17ab8a",
+  "hashes": {
+    "SKILL.md": "07086b4b0e2524ebf5d64f08d863b679d5e8d2ffc7ef5d99a5d07054f52c15c9",
+    "scripts/audit_helper.py": "a0717f5d4e6cdf9087619b855873ec43d8fb57e881e026e9eb26b8a73fd860e7"
+  }
+}
