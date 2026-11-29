@@ -529,7 +529,9 @@ async def run_condition(
         "server_sha256": server_sha,
         "tools": list(MCP.TOOLS),
         "definitions_sha256": sha256(
-            json.dumps(MCP.definitions(), sort_keys=True).encode()
+            json.dumps(
+                MCP.definitions(policy=resolved["mcp_policy"]), sort_keys=True
+            ).encode()
         ),
         "mcp_policy": resolved["mcp_policy"],
     }

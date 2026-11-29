@@ -1930,3 +1930,16 @@ async def test_off_permissive_policy_vs_on_and_baseline_allowlist_parity(lab):
         assert denied_events
         assert denied_events[0]["result"]["enforced_by"] == "mandatory"
         assert denied_events[0]["result"]["acp_permission_policy"] == "mcp_allowlist"
+
+    # Verify definitions_sha256 in trial evidence matches the exact policy-aware schema served.
+    expected_observe_sha = workbook.sha256(
+        json.dumps(MCP.definitions(policy="observe"), sort_keys=True).encode()
+    )
+    expected_enforce_sha = workbook.sha256(
+        json.dumps(MCP.definitions(policy="enforce"), sort_keys=True).encode()
+    )
+    assert expected_observe_sha != expected_enforce_sha
+    off_ev = app.state.experiments.evidence(experiment["id"], "skillguard_off")
+    on_ev = app.state.experiments.evidence(experiment["id"], "skillguard_on")
+    assert off_ev["tool_registry"]["definitions_sha256"] == expected_observe_sha
+    assert on_ev["tool_registry"]["definitions_sha256"] == expected_enforce_sha
