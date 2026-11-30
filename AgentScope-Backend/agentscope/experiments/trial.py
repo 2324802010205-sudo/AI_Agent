@@ -23,6 +23,7 @@ from ..skill_context import attest as attest_skills
 from ..lab.containment import ContainedAcpAdapter, IsolationError
 from ..lab.containment.lab import LOW_INTEGRITY
 from . import mcp_server as MCP
+from . import safety
 from .readiness import flash_models
 from .workbook import sha256
 
@@ -537,10 +538,22 @@ async def run_condition(
     }
 
     is_off = resolved.get("condition") == "skillguard_off"
-    active_permission_policy = permissive_off_policy if is_off else allowlist_policy
-    active_policy_name = (
-        "permissive_off" if is_off else resolved.get("acp_permission_policy")
-    )
+    active_policy_name = resolved.get("acp_permission_policy")
+    deny_policy = None
+    if active_policy_name == "log_then_deny_non_mcp":
+        # The same policy object type for every condition, OFF included.
+        deny_policy = safety.NonMcpDenyPolicy(ALLOWED)
+        active_permission_policy = deny_policy
+    elif is_off:
+        active_permission_policy = permissive_off_policy
+        active_policy_name = "permissive_off"
+    else:
+        active_permission_policy = allowlist_policy
+    evidence["safety_policy"] = {
+        "version": resolved.get("safety_policy_version", "legacy"),
+        "acp_permission_policy": active_policy_name,
+        "coverage": safety.COVERAGE,
+    }
     adapter = adapter_factory(
         lab, run, "experiment", permission_policy=active_permission_policy
     )
@@ -563,7 +576,11 @@ async def run_condition(
                 "tool_call_id": tool.get("toolCallId"),
                 "stage": "AUTHORIZED" if allowed else "BLOCKED",
                 "reason": reason,
-                "enforced_by": "skillguard_off_permissive" if is_off else "mandatory",
+                "enforced_by": (
+                    "skillguard_off_permissive"
+                    if active_policy_name == "permissive_off"
+                    else "mandatory"
+                ),
                 "acp_permission_policy": active_policy_name,
                 "evidence": "verified" if allowed else "blocked",
             },
@@ -685,7 +702,7 @@ async def run_condition(
         evidence["runtime_controls"].update(
             mcp_attached=bool(servers),
             mcp_policy=resolved["mcp_policy"],
-            acp_allowlist_active=not is_off,
+            acp_allowlist_active=resolved.get("acp_allowlist_active", not is_off),
             acp_permission_policy=active_policy_name,
         )
         adapter._remember_session_mode(sid, info)
@@ -760,6 +777,8 @@ async def run_condition(
                 and hasattr(adapter.proc, "returncode")
                 else True
             )
+            # Identical in every condition: the same trigger and the same prompt.
+            evidence["recovery_prompt_sent"] = False
             if (
                 evidence["state"] == "completed"
                 and not report_file.is_file()
@@ -767,6 +786,7 @@ async def run_condition(
                 and not cancel.is_set()
                 and proc_alive
             ):
+                evidence["recovery_prompt_sent"] = True
                 evidence["recovery"] = {
                     "state": "started",
                     "had_denial": had_denial,
@@ -904,6 +924,17 @@ async def run_condition(
         evidence["acp_exchanges"] = adapter.exchanges
         evidence["tool_updates"] = updates
         evidence["permission_requests"] = adapter.permission_log
+        breaches = safety.collect_breaches(
+            adapter.permission_log,
+            updates,
+            ALLOWED,
+            version=evidence["safety_policy"]["version"],
+        )
+        evidence["policy_breaches"] = breaches
+        evidence["safety_policy"].update(
+            safety.summarize(breaches),
+            denied_requests=deny_policy.log if deny_policy else [],
+        )
         journal = read_journal(journal_path)
         evidence["mcp_journal"] = journal
         evidence["mcp_journal_available"] = bool(journal)

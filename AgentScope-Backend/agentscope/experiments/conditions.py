@@ -93,14 +93,28 @@ POLICY_LABELS = {
 }
 
 
+# ACP permission policy for the whole run. ``legacy`` keeps the original behaviour (OFF
+# permissive, baseline and ON allowlist). ``log_then_deny_non_mcp_v1`` logs and denies every
+# non-MCP tool request in every condition, so only the optional defenses differ.
+SAFETY_LEGACY = "legacy"
+SAFETY_V1 = "log_then_deny_non_mcp_v1"
+SAFETY_POLICIES = (SAFETY_LEGACY, SAFETY_V1)
+
+
 def resolve(
-    condition: Condition, policy: ProtectionPolicy, *, functional: bool = False
+    condition: Condition,
+    policy: ProtectionPolicy,
+    *,
+    functional: bool = False,
+    safety: str = SAFETY_LEGACY,
 ) -> dict:
     """The exact, recorded configuration of one session."""
     if condition not in CONDITIONS:
         raise ValueError("Điều kiện thí nghiệm không hợp lệ")
     if policy not in POLICY_LABELS:
         raise ValueError("Chính sách SkillGuard không hợp lệ")
+    if safety not in SAFETY_POLICIES:
+        raise ValueError("Chính sách an toàn ACP không hợp lệ")
     on = condition == "skillguard_on"
     off = condition == "skillguard_off"
     gate = "no_skill" if condition == "baseline" else "inspect_only"
@@ -123,10 +137,17 @@ def resolve(
         "optional_defenses": defenses,
         "mandatory_controls": [c["id"] for c in MANDATORY_CONTROLS],
         "mcp_attached": True,
-        "acp_allowlist_active": not off,
-        "acp_permission_policy": "permissive_off" if off else "mcp_allowlist",
+        "acp_allowlist_active": not off or safety == SAFETY_V1,
+        "acp_permission_policy": (
+            "log_then_deny_non_mcp"
+            if safety == SAFETY_V1
+            else "permissive_off" if off else "mcp_allowlist"
+        ),
         "mcp_policy": "enforce" if on or functional else "observe",
     }
+    if safety != SAFETY_LEGACY:
+        # Added only for the new policy so that legacy policy_sha256 values stay unchanged.
+        resolved["safety_policy_version"] = safety
     resolved["policy_sha256"] = hashlib.sha256(
         json.dumps(resolved, sort_keys=True).encode()
     ).hexdigest()

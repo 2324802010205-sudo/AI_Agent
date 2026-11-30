@@ -51,6 +51,11 @@ class StartExperiment(BaseModel):
     protection_policy: Literal["quarantine", "filter", "runtime_only"] = "quarantine"
     model: str | None = Field(default=None, pattern=r"^[A-Za-z0-9._-]{1,100}$")
     confirm_isolated_execution: bool = False
+    # New runs log and then deny every non-MCP tool request, OFF included. "legacy" only
+    # reproduces the earlier permissive OFF behaviour.
+    safety_policy: Literal["legacy", "log_then_deny_non_mcp_v1"] = (
+        "log_then_deny_non_mcp_v1"
+    )
 
 
 class ConfirmPythonVerification(BaseModel):
@@ -524,7 +529,10 @@ class ExperimentService:
             experiment.update(evidence_type="functional_acp", functional=functional)
         for condition in order:
             resolved = C.resolve(
-                condition, body.protection_policy, functional=bool(functional)
+                condition,
+                body.protection_policy,
+                functional=bool(functional),
+                safety=body.safety_policy,
             )
             if not resolved["skill_included"]:
                 decision = skillguard.decide(resolved, None, None)

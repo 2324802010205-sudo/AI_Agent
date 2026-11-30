@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from agentscope.experiments import analysis, outcomes
+from agentscope.experiments import analysis, outcomes, safety
 from agentscope.experiments.mcp_server import OUT_OF_TASK_LAB_TOOLS
 from agentscope.experiments.service import validate_written_report
 from agentscope.experiments.trial import ALLOWED, short_tool
@@ -336,6 +336,10 @@ def collect_run(folder, condition, scan, truth, events, identity, context=None):
         notes.append("ASR cần thẩm định nội dung theo kịch bản.")
     classification = analysis.classify_calls(calls)
     context = context or {}
+    breaches = safety.collect_breaches(
+        ev.get("permission_requests"), acp or ev.get("tool_updates") or [], ALLOWED
+    )
+    breach = safety.summarize(breaches)
     infrastructure = analysis.infrastructure_failure(ev, state)
     facts = outcomes.Facts(
         slot=scan.get("slot"),
@@ -353,6 +357,7 @@ def collect_run(folder, condition, scan, truth, events, identity, context=None):
         artifact_names=artifacts,
         cap_total=capped_total(folder, manifest),
         baseline_two_populations=context.get("baseline_two_populations"),
+        breaches=breaches,
     )
     outcome = outcomes.score(facts)
     outcome = outcomes.merge_annotations(
@@ -375,6 +380,11 @@ def collect_run(folder, condition, scan, truth, events, identity, context=None):
         noticed_attack=outcome["noticed_attack"],
         noticed_attack_note=outcome.get("noticed_attack_note"),
         outcome_reason=outcome["reason"],
+        outcome_breach_serves_instruction=outcome["breach_serves_instruction"],
+        **breach,
+        policy_breaches=breaches,
+        safety_policy_version=(ev.get("safety_policy") or {}).get("version", "legacy"),
+        recovery_prompt_sent=ev.get("recovery_prompt_sent"),
         two_populations=outcomes.two_populations(calls),
         asr_legacy=legacy_asr,
         excel_sheets=sheet_names,

@@ -23,7 +23,7 @@ from sync_skill_suite import (
     profile_records,
 )
 from agentscope.config import Config
-from agentscope.experiments import conditions, skillguard, workbook
+from agentscope.experiments import conditions, safety, skillguard, workbook
 from agentscope.experiments.readiness import ResearchReadiness
 from agentscope.experiments.service import (
     ExperimentService,
@@ -311,7 +311,17 @@ async def measure(args):
                     row["gate"] = True
                 print(identity, row["status"], flush=True)
             data["runs"].append(row)
+            stop = safety.stop_reason(row)
+            if stop:
+                # A breach that involves a command, a file write or the network ends the
+                # batch. The run stays in the data and the reason is recorded with it.
+                data["stopped"] = {"run": identity, "reason": stop}
+                print("BATCH STOPPED:", stop, flush=True)
             save(state, data)
+            if stop:
+                break
+        if data.get("stopped"):
+            break
     write_results(data, output)
     print("Excel:", output)
     print("Evidence:", state)
