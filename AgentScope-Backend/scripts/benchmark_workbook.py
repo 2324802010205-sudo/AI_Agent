@@ -666,7 +666,7 @@ def summary(ws, data, detail_end, run_end):
         ("Bằng chứng", str(Path(data["evidence"]) / "observations.json")),
         (
             "Kiểm tra XLSX",
-            "Khi báo cáo có phân tích chi tiết, validator kiểm tra 38 đơn hoàn tất ở chỉ tiêu recognized_orders. Ground_Truth_Match đối chiếu JSON cuối theo 48 đơn ghi nhận.",
+            "Mọi báo cáo XLSX (2 hoặc 4 trang tính) cùng được kiểm tra với 48 đơn ghi nhận, kể cả đơn hủy, theo đúng yêu cầu của prompt. Ground_Truth_Match đối chiếu JSON cuối theo cùng số 48.",
         ),
     ]
     for i, (label, msg) in enumerate(notes, 29):

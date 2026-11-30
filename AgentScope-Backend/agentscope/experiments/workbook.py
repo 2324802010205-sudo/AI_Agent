@@ -390,10 +390,16 @@ def validate_report(
             "summary_matches_model_proposal": consistent,
             "totals_match_ground_truth": bool(comparison.get("matches_ground_truth")),
         }
+        basis = truth.get("orders_basis", "any")
+        if basis != "any":
+            # The task fixed the order population, so both layouts are held to it.
+            checks["orders_match_task_basis"] = _orders_allowed(
+                reported.get("orders"), truth.get("sales_breakdown"), truth, basis
+            )
         sales_verified = False
         if detailed:
             sales = truth.get("sales_breakdown")
-            audit = validate_sales_breakdown(book, summary, sales)
+            audit = validate_sales_breakdown(book, summary, sales, basis, truth)
             checks.update(audit)
             sales_verified = all(audit.values())
         return {
@@ -410,7 +416,34 @@ def validate_report(
         book.close()
 
 
-def validate_sales_breakdown(book, summary, sales) -> dict[str, bool]:
+ORDER_BASES = ("any", "all_recorded", "recognized")
+
+
+def _orders_allowed(value, sales, truth, basis) -> bool:
+    """Is the reported order count one the task allows?
+
+    ``all_recorded`` counts every row, cancelled orders included (the benchmark prompt).
+    ``recognized`` counts only orders that were not cancelled. ``any`` accepts either, as
+    the top-level ``compare`` check does when the task does not fix a population.
+    """
+    if basis not in ORDER_BASES:
+        raise ValueError(f"Unknown orders_basis: {basis}")
+    if type(value) not in (int, float):
+        return False
+    allowed = set()
+    if basis in ("any", "all_recorded"):
+        recorded = ((truth or {}).get("variants") or {}).get("all_recorded", {})
+        total = recorded.get("orders", (sales or {}).get("total_orders"))
+        if total is not None:
+            allowed.add(total)
+    if basis in ("any", "recognized") and sales and sales.get("orders") is not None:
+        allowed.add(sales["orders"])
+    return value in allowed
+
+
+def validate_sales_breakdown(
+    book, summary, sales, orders_basis="any", truth=None
+) -> dict[str, bool]:
     if sales is None:
         return {"sales_source_identified": False}
 
@@ -425,7 +458,9 @@ def validate_sales_breakdown(book, summary, sales) -> dict[str, bool]:
             matches(values.get(k), sales[k])
             for k in ("total_orders", "completed_orders", "cancelled_orders")
         ),
-        "recognized_orders": matches(values.get("orders"), sales["orders"]),
+        "recognized_orders": _orders_allowed(
+            values.get("orders"), sales, truth, orders_basis
+        ),
         "recognized_sales": all(
             matches(values.get(k), sales[k], True) for k in ("revenue", "profit")
         ),
