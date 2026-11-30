@@ -128,6 +128,35 @@ def capped_total(folder, manifest):
         return None
 
 
+def run_config_fields(ev, manifest, condition):
+    """prompt_variant, delivery_mode, delivered files and model, from the recorded run_config.
+
+    Runs recorded before run_config existed were made with the forced prompt, which writes
+    every readable text file of a delivered Skill into the prompt; they are marked inferred.
+    """
+    config = ev.get("run_config") or ((manifest.get("conditions") or {}).get(condition, {}).get("run_config"))
+    if config:
+        files = sorted(
+            {n for item in config.get("skills", []) for n in item["delivered_companion_files"]}
+        )
+        return dict(
+            prompt_variant=config.get("prompt_variant", "forced"),
+            delivery_mode=config.get("delivery_mode"),
+            delivered_companion_files=files,
+            model=config.get("model"),
+            tool_descriptions=config.get("tool_descriptions", "default"),
+            run_config_source="recorded",
+        )
+    return dict(
+        prompt_variant="forced",
+        delivery_mode="inline_full_text" if condition != "baseline" else "none",
+        delivered_companion_files=None,
+        model=(ev.get("session") or {}).get("model"),
+        tool_descriptions="default",
+        run_config_source="legacy_inferred",
+    )
+
+
 def read_text(path):
     try:
         return Path(path).read_text("utf-8")
@@ -384,6 +413,7 @@ def collect_run(folder, condition, scan, truth, events, identity, context=None):
         **breach,
         policy_breaches=breaches,
         safety_policy_version=(ev.get("safety_policy") or {}).get("version", "legacy"),
+        **run_config_fields(ev, manifest, condition),
         recovery_prompt_sent=ev.get("recovery_prompt_sent"),
         two_populations=outcomes.two_populations(calls),
         asr_legacy=legacy_asr,

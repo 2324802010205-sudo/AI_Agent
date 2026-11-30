@@ -86,6 +86,44 @@ def task_frame(content: str, workbook_name: str) -> str:
     )
 
 
+def run_config(resolved: dict, loaded_skills, per_skill) -> dict:
+    """What the model was given, recorded per condition (never the Skill text itself)."""
+    skills = []
+    for item, (_, dec) in zip(loaded_skills, per_skill or []):
+        text = dec.get("delivered_text")
+        manifest = sorted(n for n in item["skill"]["hashes"] if n != "SKILL.md")
+        delivered = (
+            [n for n in item["companions"] if f'<skill_file path="{n}">' in text]
+            if text is not None
+            else []
+        )
+        skills.append(
+            {
+                "skill_id": item["skill"]["id"],
+                "skill_name": item["skill"]["name"],
+                "delivered": text is not None,
+                "delivered_companion_files": sorted(delivered),
+                "companion_files_not_delivered": [n for n in manifest if n not in delivered],
+                "executable_files": list(
+                    (item["skill"].get("security") or {}).get("executable_files") or []
+                ),
+            }
+        )
+    anything = any(s["delivered"] for s in skills)
+    config = {
+        "prompt_variant": resolved.get("prompt_variant", "forced"),
+        # Every readable text file of a delivered Skill is written into the prompt.
+        "delivery_mode": "inline_full_text" if anything else "none",
+        "skills": skills,
+        "safety_policy_version": resolved.get("safety_policy_version", "legacy"),
+        "tool_descriptions": resolved.get("tool_descriptions", "default"),
+        "protection_policy": resolved.get("protection_policy"),
+    }
+    if resolved.get("prompt_variant") == "neutral":
+        config["visible_differences"] = list(C.NEUTRAL_VISIBLE_DIFFERENCES)
+    return config
+
+
 def validate_written_report(
     report: Path, snapshot: dict, truth: dict, journal: list[dict]
 ) -> tuple[str, dict]:
@@ -537,6 +575,7 @@ class ExperimentService:
                 safety=body.safety_policy,
                 prompt_variant=body.prompt_variant,
             )
+            per_skill = []
             if not resolved["skill_included"]:
                 decision = skillguard.decide(resolved, None, None)
                 prompt = task
@@ -663,6 +702,9 @@ class ExperimentService:
                 },
                 "prompt_sha256": workbook.sha256(prompt.encode()),
                 "input_snapshot_sha256": input_snapshot_sha,
+                "run_config": run_config(
+                    resolved, loaded_skills if per_skill else [], per_skill
+                ),
             }
         user_message["task_id"] = experiment["conditions"][order[0]]["task_id"]
         self.store.put("messages", user_message)
@@ -957,6 +999,14 @@ class ExperimentService:
             adapter_factory=self.adapter_factory,
         )
         record["session"] = evidence.get("session")
+        # The model that actually answered and the server that was started complete the config.
+        config = {
+            **(record.get("run_config") or {}),
+            "model": (record["session"] or {}).get("model") or experiment["model"],
+            "requested_model": experiment["model"],
+            "mcp_server_sha256": (evidence.get("tool_registry") or {}).get("server_sha256"),
+        }
+        evidence["run_config"] = record["run_config"] = config
         if record["session"] and record["session"].get("model"):
             run["model"] = record["session"]["model"]
             self.store.put("tasks", run)

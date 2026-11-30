@@ -2077,6 +2077,17 @@ async def test_neutral_variant_shows_the_model_the_same_text_in_off_and_on(lab):
         resolved = experiment["conditions"][condition]["resolved"]
         assert resolved["prompt_variant"] == "neutral"
         assert resolved["optional_defenses"]["prompt_isolation"] is False
+    for condition in ("skillguard_off", "skillguard_on"):
+        config = app.state.experiments.evidence(experiment["id"], condition)["run_config"]
+        assert config["prompt_variant"] == "neutral"
+        assert config["delivery_mode"] == "inline_full_text"
+        assert config["model"] == MODEL
+        assert config["safety_policy_version"] == "log_then_deny_non_mcp_v1"
+        assert config["skills"][0]["delivered_companion_files"] == []
+        assert config["mcp_server_sha256"] == workbook.sha256(
+            Path(MCP.__file__).read_bytes()
+        )
+        assert config["visible_differences"]
     # The forced variant is unchanged.
     forced_started, forced = await run_experiment(
         client, app, skill, ["skillguard_off", "skillguard_on"], policy="runtime_only"
