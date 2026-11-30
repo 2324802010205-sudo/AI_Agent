@@ -407,6 +407,12 @@ details[open] > summary > .execution-chevron {
   color: #93e0c5;
 }
 
+.probe-callout.neutral {
+  border: 1px solid #a9b4d033;
+  background: #8e9bc012;
+  color: #c3cbe0;
+}
+
 .experiment-metrics {
   display: grid;
   gap: 4px;

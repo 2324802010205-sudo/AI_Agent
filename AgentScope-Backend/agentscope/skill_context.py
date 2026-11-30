@@ -2,8 +2,10 @@
 
 Every enabled and authorized Skill is offered to the model in one prompt prefix. Each Skill
 sits in its own bounded block that carries its unique ID and SHA-256, so Skills sharing a
-display name stay distinguishable. Only ``SKILL.md`` text is ever delivered. Bundled files
-are listed but neither delivered nor executed.
+display name stay distinguishable. The text of ``SKILL.md`` and of every readable companion file
+(UTF-8, no NUL byte, at most 128 KB each; ``SkillRegistry.read_package_texts``) is written into
+the prompt inside ``<skill_files>``, so the model sees it. Binary or larger files are listed but
+not delivered. No bundled file is ever executed or copied into the environment.
 
 The plan never drops a Skill silently. A Skill that is not delivered (too large, over the
 context budget, blocked by SkillGuard, failed integrity) is reported with its reason, and

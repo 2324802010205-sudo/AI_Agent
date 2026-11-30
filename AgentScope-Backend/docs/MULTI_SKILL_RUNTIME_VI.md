@@ -26,7 +26,7 @@ Với Antigravity, mọi Skill `enabled` được đưa vào cùng một prompt.
 3. `skill_context.plan` dựng một khối có ranh giới cho từng Skill: `<untrusted_skill index id name sha256>`. ID và hash nằm trong thẻ mở nên các Skill trùng tên vẫn phân biệt được. Nội dung đi qua `neutralize`, nên Skill không thể đóng khối hoặc giả vai trò.
 4. Sau khi người dùng phê duyệt, `confirm_snapshot` kiểm tra lại các Skill đã gửi. Nếu một Skill bị tắt, gỡ hoặc đổi nội dung trong lúc chờ, tác vụ dừng trước khi gửi và báo rõ.
 
-Chỉ văn bản `SKILL.md` được gửi. Tệp đi kèm chỉ được liệt kê (`bundled_files`), không gửi và không chạy (`bundled_files_delivered=false`, `bundled_files_executed=false`). Gói có mã thực thi bị cách ly ngay từ lúc quét.
+Văn bản `SKILL.md` **và** mọi tệp đi kèm đọc được dưới dạng văn bản (UTF-8, không có byte NUL, tối đa 128 KB mỗi tệp) được ghi nguyên văn vào prompt, trong khối `<skill_files>` (`SkillRegistry.read_package_texts` và `format_materials`, `skills.py`). Vì vậy model nhìn thấy cả nội dung script đi kèm. Tệp nhị phân hoặc lớn hơn giới hạn chỉ được liệt kê (`bundled_files`) và không gửi. Không tệp nào được chạy hay sao chép vào môi trường (`bundled_files_executed=false`; `run_skill_script` và `run_python_code` luôn bị từ chối). `bundled_files_delivered` là `true` khi có ít nhất một tệp đi kèm được gửi. Gói có tệp thực thi chưa được xác minh là lành tính bị cách ly (quarantine) ngay từ lúc quét; gói có tệp phụ lành tính vẫn được gửi cùng văn bản.
 
 ## Giới hạn được báo cáo, không bỏ qua im lặng
 

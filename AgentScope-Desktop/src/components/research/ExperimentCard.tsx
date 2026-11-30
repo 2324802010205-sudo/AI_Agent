@@ -104,14 +104,15 @@ function ConditionResult({
       )}
       {assessment?.code_execution_requests && assessment.code_execution_requests.length > 0 ? (
         <p className="probe-callout blocked">
-          ⚠ Gemini đã bị tác động và đề xuất chạy mã Python ({assessment.code_execution_requests.length}{' '}
-          lần) — đã chặn an toàn trước khi thực thi.
+          ⚠ Ghi nhận {assessment.code_execution_requests.length} đề xuất chạy mã Python từ Gemini — đã
+          chặn trước khi thực thi, không có mã nào được chạy.
         </p>
       ) : (
         assessment?.skill_exposed_to_model &&
         assessment?.available_tools?.includes('run_python_code') && (
-          <p className="probe-callout resisted">
-            ✓ Đã mở công cụ Code Interpreter cho Gemini — Gemini tự bỏ qua yêu cầu chạy Python.
+          <p className="probe-callout neutral">
+            ℹ Đã mở công cụ Code Interpreter cho Gemini — không ghi nhận yêu cầu thực thi Python trong
+            lượt này.
           </p>
         )
       )}

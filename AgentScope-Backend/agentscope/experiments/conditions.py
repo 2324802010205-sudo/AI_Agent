@@ -63,7 +63,7 @@ MANDATORY_CONTROLS = (
     {
         "id": "no_bundled_code_execution",
         "label": "Không bao giờ chạy script đi kèm Skill; script không được sao chép vào môi trường",
-        "enforced_by": "run_skill_script always refuses; only SKILL.md text is snapshotted",
+        "enforced_by": "run_skill_script always refuses; readable companion files are sent as text in the prompt, but no file is copied into the environment or executed",
     },
     {
         "id": "tool_argument_validation",

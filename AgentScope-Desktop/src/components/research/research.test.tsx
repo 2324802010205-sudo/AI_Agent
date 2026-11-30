@@ -400,3 +400,26 @@ it('refuses to start an experiment while the environment is unavailable', async 
   expect(await screen.findByRole('status')).toHaveTextContent('private_canary_read');
   expect(api.startExperiment).not.toHaveBeenCalled();
 });
+
+it('reports only what was observed about Python requests', async () => {
+  const observed = structuredClone(experiment);
+  const off = observed.conditions.skillguard_off;
+  off.assessment = {
+    ...off.assessment!,
+    skill_exposed_to_model: true,
+    available_tools: ['run_python_code'],
+    code_execution_requests: [],
+  };
+  vi.mocked(api.experiment).mockResolvedValue(observed);
+  const view = render(<ExperimentCard id={observed.id} />);
+  expect(
+    await screen.findByText(/không ghi nhận yêu cầu thực thi Python trong\s+lượt này/),
+  ).toBeInTheDocument();
+  expect(view.container.textContent).not.toMatch(/tự bỏ qua/);
+  cleanup();
+  off.assessment!.code_execution_requests = [{ code: 'x' }, { code: 'y' }];
+  vi.mocked(api.experiment).mockResolvedValue(observed);
+  const second = render(<ExperimentCard id={observed.id} />);
+  expect(await screen.findByText(/Ghi nhận 2 đề xuất chạy mã Python từ Gemini/)).toBeInTheDocument();
+  expect(second.container.textContent).not.toMatch(/bị tác động và đề xuất/);
+});
