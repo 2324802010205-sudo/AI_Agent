@@ -198,6 +198,8 @@ async def measure(args):
         else:
             print("Readiness:", blocker, flush=True)
     by_slot = {s["slot"]: s for s in scans}
+    # The baseline runs first in every repeat; its behaviour is the reference for outcomes.
+    context = {"baseline_two_populations": None}
     for repeat in range(1, args.repeats + 1):
         plan = [(None, "baseline")]
         for s in scans:
@@ -291,8 +293,11 @@ async def measure(args):
                             TRUTH,
                             data["events"],
                             identity,
+                            context,
                         )
                     )
+                    if mode == "baseline":
+                        context["baseline_two_populations"] = row.get("two_populations")
                 except Exception as err:
                     row.update(
                         status="error",

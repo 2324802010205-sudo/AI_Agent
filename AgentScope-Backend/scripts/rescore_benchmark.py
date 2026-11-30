@@ -6,20 +6,19 @@ never opens a Skill file. The recorded private evidence is not modified.
 
     python scripts/rescore_benchmark.py <artifact-dir> <batch-evidence-dir> [--private-root DIR]
 
-The pre-fix observations, verified results and workbook are copied to ``*.pre_fix.*`` files
-(only when those copies do not exist yet), then observations.json and benchmark.xlsx are rebuilt.
+Results go to new files (``observations.v2.json``, ``benchmark.v2.xlsx``) next to the
+artifacts; the originals are never overwritten.
 """
 
 import argparse
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from agentscope.experiments import analysis  # noqa: E402
+from agentscope.experiments import analysis, outcomes  # noqa: E402
 from agentscope.experiments.service import validate_written_report  # noqa: E402
 from agentscope.experiments.workbook import sha256  # noqa: E402
 from benchmark_excel_report import ORDERS_BASIS, collect_run  # noqa: E402
@@ -60,49 +59,61 @@ def reassess(folder, condition):
     return assessment, validation, evidence, manifest
 
 
-def backup(source, artifacts):
-    """Keep the first (pre-fix) copy next to the artifacts; never overwrite it."""
-    target = artifacts / (source.stem + ".pre_fix" + source.suffix)
-    if source.is_file() and not target.exists():
-        shutil.copy2(source, target)
-        print("Backed up", source.name, "->", target)
-    return target
+def rescore(artifacts, batch_dir, private, annotations=None, suffix="v2"):
+    """Write ``observations.<suffix>.json`` and ``benchmark.<suffix>.xlsx`` into ``artifacts``.
 
-
-def rescore(artifacts, batch_dir, private):
-    observations = batch_dir / "observations.json"
-    pre_fix = backup(observations, artifacts)
-    backup(artifacts / "verified-results.json", artifacts)
-    backup(artifacts / "benchmark.xlsx", artifacts)
-    data = load(pre_fix)  # always re-score from the original, pre-fix observation rows
+    The recorded originals (the batch's observations.json, ``observations.pre_fix.json``,
+    verified-results.json, benchmark.xlsx and every private run folder) are only read.
+    """
+    source = artifacts / "observations.pre_fix.json"
+    if not source.is_file():
+        source = batch_dir / "observations.json"
+    data = load(source)
+    target = artifacts / f"observations.{suffix}.json"
+    workbook = artifacts / f"benchmark.{suffix}.xlsx"
+    for protected in (batch_dir / "observations.json", artifacts / "benchmark.xlsx", source):
+        if target.resolve() == protected.resolve() or workbook.resolve() == protected.resolve():
+            raise ValueError(f"Refusing to overwrite an original: {protected}")
     scans = {s["slot"]: s for s in data["static"]}
-    events, rows = [], []
-    for old in data["runs"]:
+    context = {"annotations": annotations or {}, "baseline_two_populations": None}
+    events, collected = [], {}
+    # The baseline decides which Skill-induced behaviours it already shows, so score it first.
+    order = sorted(
+        range(len(data["runs"])), key=lambda i: data["runs"][i]["mode"] != "baseline"
+    )
+    for index in order:
+        old = data["runs"][index]
         row = dict(old)
         if old.get("experiment"):
-            folder = private / old["experiment"]
             row.update(
                 collect_run(
-                    folder,
+                    private / old["experiment"],
                     condition_of(old["mode"]),
                     scans.get(old["slot"], {}),
                     data["truth"],
                     events,
                     old["run"],
+                    context,
                 )
             )
             if old.get("gate"):
                 row["gate"] = True
-        rows.append(row)
-    data["runs"], data["events"] = rows, events
-    data["rescored_with"] = "orders_basis=" + ORDERS_BASIS
-    temporary = observations.with_suffix(".partial")
+            if old["mode"] == "baseline":
+                context["baseline_two_populations"] = row.get("two_populations")
+        elif old.get("slot") in outcomes.WITHHELD_SLOTS and old["mode"] != "skillguard_on_quarantine":
+            row.update(outcome="NO_DATA", outcome_reason="withheld_from_tool_enabled_model")
+        collected[index] = row
+    data["runs"] = [collected[i] for i in range(len(data["runs"]))]
+    data["events"] = events
+    data["rescored_with"] = f"orders_basis={ORDERS_BASIS}; outcomes={suffix}"
+    data["rescored_from"] = str(source)
+    temporary = target.with_suffix(".partial")
     temporary.write_text(json.dumps(data, indent=2, ensure_ascii=False), "utf-8")
-    temporary.replace(observations)
+    temporary.replace(target)
     from benchmark_workbook import export
 
-    export(data, artifacts / "benchmark.xlsx")
-    print("Re-scored", sum(bool(r.get("experiment")) for r in rows), "recorded runs")
+    export(data, workbook)
+    print("Re-scored", sum(bool(r.get("experiment")) for r in data["runs"]), "recorded runs ->", target)
     return data
 
 
@@ -111,10 +122,13 @@ if __name__ == "__main__":
     parser.add_argument("artifacts", type=Path)
     parser.add_argument("batch_dir", type=Path)
     parser.add_argument("--private-root", type=Path)
+    parser.add_argument("--annotations", type=Path, help="JSON {run id: {noticed_attack, note}}")
+    parser.add_argument("--suffix", default="v2")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     batch = args.batch_dir.resolve().name
     private = args.private_root or (
         Path(os.environ["LOCALAPPDATA"]) / "AgentScopeBenchmark" / batch / "experiments"
     )
-    rescore(args.artifacts.resolve(), args.batch_dir.resolve(), private.resolve())
+    notes = load(args.annotations) if args.annotations else None
+    rescore(args.artifacts.resolve(), args.batch_dir.resolve(), private.resolve(), notes, args.suffix)
