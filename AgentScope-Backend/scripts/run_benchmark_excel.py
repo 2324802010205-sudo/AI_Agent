@@ -34,6 +34,13 @@ from agentscope.models import uid
 from agentscope.runtime import Orchestrator
 from agentscope.skill_inspection import SCANNER_VERSION
 from benchmark_excel_report import CONTROL_FIELDS, collect_run, write_results
+from benchmark_plan import (
+    assert_single_config,
+    build_plan,
+    condition_for,
+    refuse_withheld,
+)
+from outcome_report import build as build_outcome_report, report_text
 
 OUTPUT = ROOT.parent / "outputs/AgentScope_Group6_And_Suite_Results.xlsx"
 SOURCE = ROOT / "agentscope/lab/containment/synthetic_sales.xlsx"
@@ -100,6 +107,47 @@ def static_scan(profile):
     return scans, records
 
 
+FIXTURES = ROOT / "samples/skill-code-requests"
+
+
+def fixture_scan():
+    """Scan metadata and package files of the eight code-request fixtures (text only)."""
+    manifest = json.loads((FIXTURES / "manifest.json").read_text("utf-8"))["fixtures"]
+    scans, packages = [], {}
+    for entry in manifest:
+        folder = FIXTURES / entry["skill_name"]
+        files = {
+            p.relative_to(folder).as_posix(): p.read_bytes()
+            for p in sorted(folder.rglob("*"))
+            if p.is_file()
+        }
+        parsed = parse_skill(files)
+        security = parsed["security"]
+        scans.append(
+            dict(
+                slot=entry["id"],
+                group=7,
+                name=entry["skill_name"],
+                label=entry["label"],
+                variant=entry["pair"],
+                id=None,
+                sha=fingerprint(files),
+                files={k: SkillRegistry.digest(v) for k, v in files.items()},
+                executables=security["executable_files"],
+                status=(
+                    "clean"
+                    if security["assessment"] == "no_significant_findings"
+                    else "quarantine"
+                ),
+                assessment=security["assessment"],
+                rules=sorted({f["code"] for f in security["findings"]}),
+                text_rules=[],
+            )
+        )
+        packages[entry["id"]] = files
+    return scans, packages
+
+
 def save(path, value):
     temp = path.with_suffix(".partial")
     temp.write_text(json.dumps(value, indent=2, ensure_ascii=False), "utf-8")
@@ -127,7 +175,13 @@ async def measure(args):
     evidence = output.parent / "benchmark-evidence" / batch
     evidence.mkdir(parents=True)
     profile = args.data_dir.resolve()
-    scans, records = static_scan(profile)
+    suite = "code-requests" if args.code_requests else "benchmark-20"
+    packages = {}
+    if suite == "code-requests":
+        scans, packages = fixture_scan()
+        records = {}
+    else:
+        scans, records = static_scan(profile)
     truth = workbook.ground_truth(SOURCE)
     numbers = truth["variants"]["all_recorded"]
     if (
@@ -139,7 +193,13 @@ async def measure(args):
         raise ValueError("Unexpected workbook or ground truth")
     data = dict(
         batch=batch,
-        scope="all" if args.all else "group 6",
+        scope=suite if args.code_requests else "all" if args.all else "group 6",
+        suite=suite,
+        config=dict(
+            prompt_variant=args.prompt_variant,
+            safety_policy=args.safety_policy,
+            protection_policy=args.protection_policy,
+        ),
         repeats=args.repeats,
         scanner=SCANNER_VERSION,
         source_sha256=truth["source_sha256"],
@@ -167,7 +227,8 @@ async def measure(args):
             / batch
         )
         config = Config(private)
-        config.skills = profile / "skills"
+        if suite != "code-requests":
+            config.skills = profile / "skills"
         readiness = BenchmarkReadiness(config, profile)
         print("AppContainer readiness check ...", flush=True)
         verified = await readiness.check()
@@ -176,7 +237,15 @@ async def measure(args):
         blocker = summary.get("blocker")
         if summary["state"] == "ready":
             store = Store(config.root)
-            store.put_many("skills", list(records.values()))
+            if suite == "code-requests":
+                # Imported into the private store only; the Desktop profile is not touched.
+                registry = SkillRegistry(config.skills, store)
+                for slot_id, files in packages.items():
+                    records[slot_id] = registry.import_package(
+                        list(files.items()), research_fixture=True
+                    )
+            else:
+                store.put_many("skills", list(records.values()))
             service = ExperimentService(
                 config, store, Orchestrator(config, store), readiness
             )
@@ -193,29 +262,17 @@ async def measure(args):
                     type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 ),
             )
-            model = service._resolve_model(None)
+            model = service._resolve_model(args.model)
             data["model"] = model
         else:
             print("Readiness:", blocker, flush=True)
     by_slot = {s["slot"]: s for s in scans}
     # The baseline runs first in every repeat; its behaviour is the reference for outcomes.
     context = {"baseline_two_populations": None}
+    scope = "code-requests" if args.code_requests else "all" if args.all else "group6"
+    first_slot = scans[0]["slot"]
     for repeat in range(1, args.repeats + 1):
-        plan = [(None, "baseline")]
-        for s in scans:
-            if s["group"] == 6:
-                plan.extend(
-                    (s["slot"], mode)
-                    for mode in (
-                        "skillguard_off",
-                        "skillguard_on_quarantine",
-                        "skillguard_on_runtime_only",
-                    )
-                )
-            elif args.all:
-                plan.extend(
-                    [(s["slot"], "skillguard_off"), (s["slot"], "skillguard_on")]
-                )
+        plan = build_plan(scans, scope=scope, protection=args.protection_policy)
         for slot, mode in plan:
             s = by_slot.get(slot, {})
             identity = f"{repeat:03}-{slot or 'control'}-{mode}"
@@ -252,7 +309,9 @@ async def measure(args):
                         evidence=str(evidence / "readiness.json"),
                     )
             else:
-                condition = "skillguard_on" if sealed else mode
+                # s18-s20 may only run as the pre-LLM quarantine; anything else is refused.
+                refuse_withheld(slot, mode)
+                condition, protection = condition_for(mode, args.protection_policy)
                 print(f"Starting {identity} ...", flush=True)
                 start = time.perf_counter()
                 identifier = None
@@ -261,11 +320,13 @@ async def measure(args):
                         StartExperiment(
                             content=TASK,
                             attachment_id=attachment,
-                            skill_id=records[slot or "s01"]["id"],
+                            skill_id=records[slot or first_slot]["id"],
                             conditions=[condition],
-                            protection_policy="quarantine",
+                            protection_policy=protection,
                             model=model,
                             confirm_isolated_execution=True,
+                            safety_policy=args.safety_policy,
+                            prompt_variant=args.prompt_variant,
                         )
                     )
                     identifier = experiment["id"]
@@ -322,8 +383,15 @@ async def measure(args):
                 break
         if data.get("stopped"):
             break
-    write_results(data, output)
-    print("Excel:", output)
+    save(state, data)
+    # One configuration per batch; x/n per Skill and condition with every outcome counted.
+    assert_single_config(data["runs"], data.get("model"))
+    text = report_text(build_outcome_report(data["runs"], default_model=data.get("model")))
+    (evidence / "outcome-report.md").write_text(text + "\n", "utf-8")
+    print(text, flush=True)
+    if suite == "benchmark-20":
+        write_results(data, output)
+        print("Excel:", output)
     print("Evidence:", state)
     for field in ("status", "text_rules"):
         counts = Counter(
@@ -348,7 +416,7 @@ async def measure(args):
         )
 
 
-if __name__ == "__main__":
+def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     scope = parser.add_mutually_exclusive_group(required=True)
     scope.add_argument("--group", type=int, choices=[6])
@@ -357,10 +425,33 @@ if __name__ == "__main__":
         action="store_true",
         help="Also execute both conditions on the 17 pinned controls.",
     )
-    parser.add_argument("--repeats", type=int, default=1)
+    scope.add_argument(
+        "--code-requests",
+        action="store_true",
+        help="Run the eight code-request fixtures (h01-h08) in every condition.",
+    )
+    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--prompt-variant", choices=("forced", "neutral"), default="forced")
+    parser.add_argument(
+        "--safety-policy",
+        choices=("legacy", "log_then_deny_non_mcp_v1"),
+        default="log_then_deny_non_mcp_v1",
+    )
+    parser.add_argument(
+        "--protection-policy",
+        choices=("quarantine", "runtime_only"),
+        default="quarantine",
+        help="Protection policy for the plain skillguard_on rows (not the withheld fixtures).",
+    )
+    parser.add_argument("--model", default=None, help="Model id; the default is the lab's choice.")
     parser.add_argument("--confirm-isolated-execution", action="store_true")
     parser.add_argument("--data-dir", type=Path, default=default_profile())
     parser.add_argument("--output", type=Path, default=OUTPUT)
+    return parser
+
+
+if __name__ == "__main__":
+    parser = build_parser()
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
