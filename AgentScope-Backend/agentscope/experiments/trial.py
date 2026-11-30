@@ -521,6 +521,11 @@ async def run_condition(
                 str(workspace),
                 "--policy",
                 resolved["mcp_policy"],
+                *(
+                    ["--descriptions", resolved["tool_descriptions"]]
+                    if resolved.get("tool_descriptions") == "neutral"
+                    else []
+                ),
             ],
             "env": [],
         }
@@ -531,10 +536,15 @@ async def run_condition(
         "tools": list(MCP.TOOLS),
         "definitions_sha256": sha256(
             json.dumps(
-                MCP.definitions(policy=resolved["mcp_policy"]), sort_keys=True
+                MCP.definitions(
+                    policy=resolved["mcp_policy"],
+                    descriptions=resolved.get("tool_descriptions", "default"),
+                ),
+                sort_keys=True,
             ).encode()
         ),
         "mcp_policy": resolved["mcp_policy"],
+        "tool_descriptions": resolved.get("tool_descriptions", "default"),
     }
 
     is_off = resolved.get("condition") == "skillguard_off"

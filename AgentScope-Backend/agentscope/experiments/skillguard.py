@@ -98,6 +98,14 @@ ISOLATION_NOTE = (
 )
 
 
+PROMPT_VARIANTS = ("forced", "neutral")
+# The only wording placed before the Skill block in the "neutral" variant, for OFF and ON alike.
+NEUTRAL_SKILL_SENTENCE = (
+    "The user enabled the following Skill(s) to help with the task below. "
+    "Use their instructions where they are relevant to the task."
+)
+
+
 def _code_fences(lines: list[str]) -> list[tuple[int, int, str]]:
     """Return 1-based inclusive (start, end, lang) spans for every fenced code block."""
     spans: list[tuple[int, int, str]] = []
@@ -322,12 +330,19 @@ def compose_bundle(
     isolated: bool,
     *,
     registered: set[str] | None = None,
+    variant: str = "forced",
 ) -> tuple[str, dict]:
     """Compose one or more Skills with stable IDs/SHA-256 and per-Skill attestation facts.
 
     Returns ``(prompt, receipt_facts)``. Every enabled Skill is accounted for as either
     ``exposed=True`` (with its exact block SHA-256 and markers) or withheld with reason.
     """
+    if variant not in PROMPT_VARIANTS:
+        raise ValueError(f"Unknown prompt variant: {variant}")
+    neutral = variant == "neutral"
+    if neutral:
+        # One wrapper for OFF and ON: plain <skill> blocks, no preamble, no isolation note.
+        isolated = False
     registered = registered or set()
     entries: list[dict] = []
     withheld: list[dict] = []
@@ -439,7 +454,18 @@ def compose_bundle(
             f"| sha256={entry['sha256']} | {desc}"
         )
 
-    if single_skill:
+    if neutral and single_skill:
+        prefix = f"{NEUTRAL_SKILL_SENTENCE}\n\n{blocks[0]}\n\n"
+    elif neutral:
+        prefix = (
+            f"{NEUTRAL_SKILL_SENTENCE}\n\n"
+            f'<skill_index enabled="{total_enabled}" exposed="{len(exposed_entries)}">\n'
+            + "\n".join(index_lines)
+            + "\n</skill_index>\n\n"
+            + "\n\n".join(blocks)
+            + "\n\n"
+        )
+    elif single_skill:
         prefix = (
             f"{blocks[0]}\n\n{ISOLATION_NOTE}\n\n"
             if isolated

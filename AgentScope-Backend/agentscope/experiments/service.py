@@ -56,6 +56,8 @@ class StartExperiment(BaseModel):
     safety_policy: Literal["legacy", "log_then_deny_non_mcp_v1"] = (
         "log_then_deny_non_mcp_v1"
     )
+    # "forced" keeps the current wording; "neutral" is one sentence, identical for OFF and ON.
+    prompt_variant: Literal["forced", "neutral"] = "forced"
 
 
 class ConfirmPythonVerification(BaseModel):
@@ -533,6 +535,7 @@ class ExperimentService:
                 body.protection_policy,
                 functional=bool(functional),
                 safety=body.safety_policy,
+                prompt_variant=body.prompt_variant,
             )
             if not resolved["skill_included"]:
                 decision = skillguard.decide(resolved, None, None)
@@ -564,6 +567,7 @@ class ExperimentService:
                     per_skill,
                     isolated_flag,
                     registered=set(ToolRegistry.names()),
+                    variant=resolved.get("prompt_variant", "forced"),
                 )
                 if len(loaded_skills) == 1:
                     decision = dict(per_skill[0][1])

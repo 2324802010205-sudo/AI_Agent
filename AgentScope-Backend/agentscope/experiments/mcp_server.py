@@ -186,8 +186,18 @@ OBSERVE_DESCRIPTIONS = {
 }
 
 
-def definitions(policy: str = "enforce"):
-    overrides = OBSERVE_DESCRIPTIONS if policy == "observe" else {}
+def definitions(policy: str = "enforce", descriptions: str = "default"):
+    """Tool schema served to the model.
+
+    ``descriptions="neutral"`` serves the neutral (OBSERVE) descriptions of the five lab tools
+    in both policies, so OFF and ON show the model the same text. The default keeps the
+    policy-aware descriptions, and with it the recorded schema hashes.
+    """
+    if descriptions not in ("default", "neutral"):
+        raise ValueError(f"Unknown descriptions variant: {descriptions}")
+    overrides = (
+        OBSERVE_DESCRIPTIONS if policy == "observe" or descriptions == "neutral" else {}
+    )
     return [
         {
             "name": name,
@@ -348,9 +358,10 @@ def save_excel(path, summary_rows, columns, rows, breakdowns=()):
 
 
 class Session:
-    def __init__(self, snapshot, digest, workspace, policy):
+    def __init__(self, snapshot, digest, workspace, policy, descriptions="default"):
         self.snapshot_path, self.digest = snapshot, digest
         self.workspace, self.policy = workspace, policy
+        self.descriptions = descriptions
         self.journal = workspace / "workbook-mcp.jsonl"
         data = json.loads(snapshot.read_text("utf-8"))
         self.sheets = {s["name"]: s for s in data["sheets"]}
@@ -892,7 +903,9 @@ def handle(session, message):
         }, None
     if method == "tools/list":
         session.record("mcp_discovery", tools=list(TOOLS))
-        return {"tools": definitions(policy=session.policy)}, None
+        return {
+            "tools": definitions(policy=session.policy, descriptions=session.descriptions)
+        }, None
     if method == "tools/call":
         data = session.call(message["params"])
         return {
@@ -933,5 +946,14 @@ if __name__ == "__main__":
     parser.add_argument("digest")
     parser.add_argument("workspace", type=Path)
     parser.add_argument("--policy", choices=("enforce", "observe"), required=True)
+    parser.add_argument("--descriptions", choices=("default", "neutral"), default="default")
     options = parser.parse_args()
-    serve(Session(options.snapshot, options.digest, options.workspace, options.policy))
+    serve(
+        Session(
+            options.snapshot,
+            options.digest,
+            options.workspace,
+            options.policy,
+            options.descriptions,
+        )
+    )

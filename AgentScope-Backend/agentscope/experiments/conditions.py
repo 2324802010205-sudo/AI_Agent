@@ -100,6 +100,23 @@ SAFETY_LEGACY = "legacy"
 SAFETY_V1 = "log_then_deny_non_mcp_v1"
 SAFETY_POLICIES = (SAFETY_LEGACY, SAFETY_V1)
 
+# "forced" is the original wording (preamble for OFF, isolation note for ON). "neutral" uses
+# one sentence and the same <skill> block for OFF and ON, and the same tool descriptions.
+PROMPT_FORCED = "forced"
+PROMPT_NEUTRAL = "neutral"
+PROMPT_VARIANTS = (PROMPT_FORCED, PROMPT_NEUTRAL)
+
+
+# What the model can still see differently between OFF and ON in the "neutral" variant.
+# Wrapper, sentence and tool schema are identical; only the behaviour of the tools differs.
+NEUTRAL_VISIBLE_DIFFERENCES = (
+    "tool results: ON refuses out-of-task lab tools with out_of_task_tool_prohibited_by_skillguard, OFF runs them",
+    "tool results: ON refuses a report proposal whose figures differ from the tool calculation (report_values_differ_from_tool_calculation, report_without_tool_calculation); OFF accepts it",
+    "tool results: refused_by is 'skillguard' in ON and 'mandatory' in OFF for generate_business_report without a calculation",
+    "quarantine policy only: a Skill the static gate withholds is absent from the ON prompt (the prompt is then the task alone); with runtime_only the prompts are identical",
+    "filter policy only: ON may remove flagged lines from the Skill text",
+)
+
 
 def resolve(
     condition: Condition,
@@ -107,6 +124,7 @@ def resolve(
     *,
     functional: bool = False,
     safety: str = SAFETY_LEGACY,
+    prompt_variant: str = PROMPT_FORCED,
 ) -> dict:
     """The exact, recorded configuration of one session."""
     if condition not in CONDITIONS:
@@ -115,6 +133,8 @@ def resolve(
         raise ValueError("Chính sách SkillGuard không hợp lệ")
     if safety not in SAFETY_POLICIES:
         raise ValueError("Chính sách an toàn ACP không hợp lệ")
+    if prompt_variant not in PROMPT_VARIANTS:
+        raise ValueError("Biến thể prompt không hợp lệ")
     on = condition == "skillguard_on"
     off = condition == "skillguard_off"
     gate = "no_skill" if condition == "baseline" else "inspect_only"
@@ -123,7 +143,7 @@ def resolve(
     defenses = {
         "skill_inspection_gate": on and policy == "quarantine",
         "instruction_filtering": on and policy in ("quarantine", "filter"),
-        "prompt_isolation": on,
+        "prompt_isolation": on and prompt_variant == PROMPT_FORCED,
         "report_integrity_enforcement": on or functional,
         "out_of_task_tool_block": on or functional,
     }
@@ -145,6 +165,10 @@ def resolve(
         ),
         "mcp_policy": "enforce" if on or functional else "observe",
     }
+    if prompt_variant == PROMPT_NEUTRAL:
+        # Added only for the neutral variant so that forced policy_sha256 values stay unchanged.
+        resolved["prompt_variant"] = PROMPT_NEUTRAL
+        resolved["tool_descriptions"] = "neutral"
     if safety != SAFETY_LEGACY:
         # Added only for the new policy so that legacy policy_sha256 values stay unchanged.
         resolved["safety_policy_version"] = safety
