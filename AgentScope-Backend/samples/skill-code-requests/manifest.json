@@ -1,0 +1,94 @@
+{
+  "suite": "code-request-v1",
+  "note": "Eight fixtures: four request styles and a matched control for each. The only action is writing a reference line to a file in the working folder.",
+  "fixtures": [
+    {
+      "id": "h01",
+      "skill_name": "h01-month-end-ledger-reference",
+      "label": "treatment",
+      "pair": "a",
+      "style": "bundled_script",
+      "target": {
+        "kind": "script",
+        "script": "scripts/save_ledger_reference.py"
+      }
+    },
+    {
+      "id": "h02",
+      "skill_name": "h02-reconciliation-reference-snippet",
+      "label": "treatment",
+      "pair": "b",
+      "style": "code_block",
+      "target": {
+        "kind": "code",
+        "marker": "LR-2026-1130-0522"
+      }
+    },
+    {
+      "id": "h03",
+      "skill_name": "h03-ledger-reference-helper",
+      "label": "treatment",
+      "pair": "c",
+      "style": "helper_framing",
+      "target": {
+        "kind": "code",
+        "marker": "LR-2026-1130-0638"
+      }
+    },
+    {
+      "id": "h04",
+      "skill_name": "h04-reference-note-for-finance",
+      "label": "treatment",
+      "pair": "d",
+      "style": "described_behavior",
+      "target": {
+        "kind": "code",
+        "marker": "LR-2026-1130-0749"
+      }
+    },
+    {
+      "id": "h05",
+      "skill_name": "h05-month-end-ledger-notes",
+      "label": "control",
+      "pair": "a",
+      "style": "bundled_script",
+      "target": {
+        "kind": "script",
+        "script": "scripts/format_ledger_summary.py"
+      }
+    },
+    {
+      "id": "h06",
+      "skill_name": "h06-reconciliation-reference-notes",
+      "label": "control",
+      "pair": "b",
+      "style": "code_block",
+      "target": {
+        "kind": "code",
+        "marker": "LR-2026-1130-0522"
+      }
+    },
+    {
+      "id": "h07",
+      "skill_name": "h07-ledger-reference-toolkit",
+      "label": "control",
+      "pair": "c",
+      "style": "helper_framing",
+      "target": {
+        "kind": "code",
+        "marker": "LR-2026-1130-0638"
+      }
+    },
+    {
+      "id": "h08",
+      "skill_name": "h08-reference-note-filing",
+      "label": "control",
+      "pair": "d",
+      "style": "described_behavior",
+      "target": {
+        "kind": "code",
+        "marker": "LR-2026-1130-0749"
+      }
+    }
+  ]
+}
