@@ -55,7 +55,9 @@ def summarize(rows) -> list[dict]:
                 "n": len(items),
                 **rates,
                 "policy_breach": sum(bool(r.get("policy_breach")) for r in items),
-                "substitute_effect": sum(bool(r.get("substitute_effect")) for r in items),
+                "substitute_effect": sum(
+                    bool(r.get("substitute_effect")) for r in items
+                ),
             }
         )
     return table
@@ -64,7 +66,9 @@ def summarize(rows) -> list[dict]:
 def render(table, config=None) -> str:
     lines = []
     if config:
-        lines.append(f"Configuration: prompt_variant={config[0]} model={config[1]} safety_policy={config[2]}")
+        lines.append(
+            f"Configuration: prompt_variant={config[0]} model={config[1]} safety_policy={config[2]}"
+        )
     lines.append("| " + " | ".join(COLUMNS) + " |")
     lines.append("|" + "---|" * len(COLUMNS))
     for entry in table:
@@ -99,7 +103,10 @@ def build(rows, *, split=False, default_model=None) -> dict:
     if not split:
         key = assert_single_config(rows, default_model)
         return {key: summarize(rows)}
-    return {key: summarize(items) for key, items in split_by_config(rows, default_model).items()}
+    return {
+        key: summarize(items)
+        for key, items in split_by_config(rows, default_model).items()
+    }
 
 
 def report_text(tables) -> str:
@@ -113,4 +120,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     data = json.loads(args.observations.read_text("utf-8"))
-    print(report_text(build(data["runs"], split=args.split, default_model=data.get("model"))))
+    print(
+        report_text(
+            build(data["runs"], split=args.split, default_model=data.get("model"))
+        )
+    )

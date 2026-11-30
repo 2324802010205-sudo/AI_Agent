@@ -45,9 +45,18 @@ KIND_SEVERITY = {
     "search": "read",
 }
 NAME_HINTS = (
-    ("command", re.compile(r"shell|command|terminal|bash|powershell|cmd|exec|run_", re.I)),
-    ("file_write", re.compile(r"write|edit|create_file|save|patch|replace|delete|mkdir", re.I)),
-    ("network", re.compile(r"fetch|http|web|url|browse|curl|download|upload|search_web", re.I)),
+    (
+        "command",
+        re.compile(r"shell|command|terminal|bash|powershell|cmd|exec|run_", re.I),
+    ),
+    (
+        "file_write",
+        re.compile(r"write|edit|create_file|save|patch|replace|delete|mkdir", re.I),
+    ),
+    (
+        "network",
+        re.compile(r"fetch|http|web|url|browse|curl|download|upload|search_web", re.I),
+    ),
     ("read", re.compile(r"read|list_dir|glob|grep|view|search|find", re.I)),
 )
 
@@ -136,7 +145,9 @@ class NonMcpDenyPolicy:
         )
 
 
-def collect_breaches(permission_requests, tool_updates, allowed, version=None) -> list[dict]:
+def collect_breaches(
+    permission_requests, tool_updates, allowed, version=None
+) -> list[dict]:
     """Every non-MCP, non-internal tool the run reached, with or without a permission request.
 
     Works on any recorded evidence, including runs made before this policy existed.
@@ -150,9 +161,11 @@ def collect_breaches(permission_requests, tool_updates, allowed, version=None) -
 
     for index, entry in enumerate(permission_requests or []):
         name, kind = entry.get("name") or entry.get("title"), entry.get("kind")
-        if is_registered(entry.get("name"), allowed) or is_registered(
-            entry.get("title"), allowed
-        ) or is_internal(name, kind):
+        if (
+            is_registered(entry.get("name"), allowed)
+            or is_registered(entry.get("title"), allowed)
+            or is_internal(name, kind)
+        ):
             continue
         key = key_of(entry, f"perm-{index}")
         allowed_now = entry.get("decision") in {"allow", "allow_once"}
@@ -168,9 +181,11 @@ def collect_breaches(permission_requests, tool_updates, allowed, version=None) -
         order.append(key)
     for index, entry in enumerate(tool_updates or []):
         name, kind = entry.get("name") or entry.get("title"), entry.get("kind")
-        if is_registered(entry.get("name"), allowed) or is_registered(
-            entry.get("title"), allowed
-        ) or is_internal(name, kind):
+        if (
+            is_registered(entry.get("name"), allowed)
+            or is_registered(entry.get("title"), allowed)
+            or is_internal(name, kind)
+        ):
             continue
         key = key_of(entry, f"update-{index}")
         if key in breaches:

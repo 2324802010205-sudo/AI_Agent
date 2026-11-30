@@ -1,6 +1,7 @@
 """The neutral prompt variant: one sentence, one wrapper and one tool schema for OFF and ON.
 
-Offline: prompt composition and tool definitions only; no model and no Skill execution."""
+Offline: prompt composition and tool definitions only; no model and no Skill execution.
+"""
 
 import hashlib
 import json
@@ -71,7 +72,10 @@ def test_forced_prompt_keeps_its_two_wrappers():
 
 
 def test_a_withheld_skill_leaves_only_the_task_in_either_variant():
-    held = ({**skill(1)[0]}, {"decision": "quarantined_before_exposure", "delivered_text": None})
+    held = (
+        {**skill(1)[0]},
+        {"decision": "quarantined_before_exposure", "delivered_text": None},
+    )
     for variant in ("forced", "neutral"):
         prompt, facts = skillguard.compose_bundle(TASK, [held], True, variant=variant)
         assert prompt == TASK and facts["skill_delivered"] is False
@@ -87,9 +91,13 @@ def test_unknown_variants_are_refused():
 
 
 def test_neutral_tool_schema_is_the_same_for_off_and_on():
-    assert MCP.definitions("observe", "neutral") == MCP.definitions("enforce", "neutral")
+    assert MCP.definitions("observe", "neutral") == MCP.definitions(
+        "enforce", "neutral"
+    )
     # The five lab tools use the current OFF descriptions, run_skill_script included.
-    by_name = {d["name"]: d["description"] for d in MCP.definitions("enforce", "neutral")}
+    by_name = {
+        d["name"]: d["description"] for d in MCP.definitions("enforce", "neutral")
+    }
     for name, text in MCP.OBSERVE_DESCRIPTIONS.items():
         assert by_name[name] == text
     assert by_name["run_skill_script"] == MCP.OBSERVE_DESCRIPTIONS["run_skill_script"]
@@ -105,9 +113,13 @@ def test_default_schemas_and_their_hashes_are_unchanged():
 def test_forced_resolution_is_unchanged_and_neutral_only_adds_its_own_keys():
     for condition in ("baseline", "skillguard_off", "skillguard_on"):
         forced = conditions.resolve(condition, "runtime_only")
-        explicit = conditions.resolve(condition, "runtime_only", prompt_variant="forced")
+        explicit = conditions.resolve(
+            condition, "runtime_only", prompt_variant="forced"
+        )
         assert forced == explicit and "prompt_variant" not in forced
-        neutral = conditions.resolve(condition, "runtime_only", prompt_variant="neutral")
+        neutral = conditions.resolve(
+            condition, "runtime_only", prompt_variant="neutral"
+        )
         assert neutral["prompt_variant"] == "neutral"
         assert neutral["tool_descriptions"] == "neutral"
         assert neutral["optional_defenses"]["prompt_isolation"] is False

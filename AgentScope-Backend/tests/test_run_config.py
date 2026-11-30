@@ -78,7 +78,9 @@ def test_rows_read_the_recorded_config_and_mark_legacy_runs_as_inferred():
     assert row["prompt_variant"] == "neutral" and row["model"] == "model-x"
     assert row["delivered_companion_files"] == ["references/notes.md"]
     assert row["run_config_source"] == "recorded"
-    legacy = report.run_config_fields({"session": {"model": "m"}}, manifest, "skillguard_off")
+    legacy = report.run_config_fields(
+        {"session": {"model": "m"}}, manifest, "skillguard_off"
+    )
     assert legacy["prompt_variant"] == "forced"
     assert legacy["delivery_mode"] == "inline_full_text"
     assert legacy["run_config_source"] == "legacy_inferred" and legacy["model"] == "m"

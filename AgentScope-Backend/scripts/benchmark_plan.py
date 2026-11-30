@@ -47,7 +47,9 @@ def exposes_to_model(mode: str) -> bool:
 def refuse_withheld(slot, mode: str) -> None:
     """s18-s20 may only be run as the pre-LLM quarantine, where no Skill reaches the model."""
     if slot in WITHHELD_SLOTS and mode != "skillguard_on_quarantine":
-        raise WithheldFixtureError(f"{slot} must not reach a tool-enabled model ({mode})")
+        raise WithheldFixtureError(
+            f"{slot} must not reach a tool-enabled model ({mode})"
+        )
 
 
 def build_plan(scans, *, scope: str, protection: str = "quarantine") -> list[tuple]:
