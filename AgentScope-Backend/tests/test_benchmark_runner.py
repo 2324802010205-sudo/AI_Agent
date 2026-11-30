@@ -1,17 +1,21 @@
 """Runner rules: plan, withheld fixtures, one configuration per batch, and the x/n report.
 
-Offline: pure planning and reporting code. The live runner itself is never started."""
+Offline: runner integration tests use a fake lab and ACP adapter."""
 
+import json
 import sys
+from functools import partial
 from pathlib import Path
 
 import pytest
+from test_chat_experiments import MODEL, FakeAdapter, lab, scripted_model  # noqa: F401
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import benchmark_plan as plan_rules  # noqa: E402
 import outcome_report  # noqa: E402
-from agentscope.experiments import outcomes  # noqa: E402
+import run_benchmark_excel as runner  # noqa: E402
+from agentscope.experiments import outcomes, safety  # noqa: E402
 
 PINNED = [{"slot": f"s{n:02d}"} for n in range(1, 21)]
 FIXTURES = [{"slot": f"h0{n}"} for n in range(1, 9)]
@@ -99,8 +103,6 @@ def test_modes_map_to_a_condition_and_a_protection_policy():
 
 
 def test_the_runner_defaults_to_five_repeats_and_the_new_policy():
-    import run_benchmark_excel as runner
-
     args = runner.build_parser().parse_args(["--all"])
     assert args.repeats == 5
     assert args.safety_policy == "log_then_deny_non_mcp_v1"
@@ -111,6 +113,162 @@ def test_the_runner_defaults_to_five_repeats_and_the_new_policy():
     assert args.repeats == 7 and args.code_requests and args.prompt_variant == "neutral"
     with pytest.raises(SystemExit):
         runner.build_parser().parse_args(["--all", "--code-requests"])
+
+
+@pytest.fixture
+def offline_runner(tmp_path, tmp_path_factory, monkeypatch, lab):
+    app, _ = lab
+    fake_readiness = app.state.readiness.last()
+
+    async def check(readiness):
+        readiness.path.write_text(json.dumps(fake_readiness), encoding="utf-8")
+        return fake_readiness
+
+    # The runner appends experiment IDs and snapshot paths below this directory.
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path_factory.mktemp("local")))
+    monkeypatch.setattr(runner.BenchmarkReadiness, "check", check)
+    monkeypatch.setattr(
+        FakeAdapter, "behaviour", staticmethod(partial(scripted_model, follow=False))
+    )
+
+    async def run(*scope, adapter=FakeAdapter):
+        monkeypatch.setattr(
+            runner,
+            "ExperimentService",
+            partial(
+                runner.ExperimentService,
+                lab_factory=app.state.experiments.lab_factory,
+                adapter_factory=adapter,
+            ),
+        )
+        output = tmp_path / "output" / "results.xlsx"
+        args = runner.build_parser().parse_args(
+            [
+                *scope,
+                "--repeats",
+                "1",
+                "--prompt-variant",
+                "neutral",
+                "--model",
+                MODEL,
+                "--confirm-isolated-execution",
+                "--data-dir",
+                str(tmp_path / "profile"),
+                "--output",
+                str(output),
+            ]
+        )
+        await runner.measure(args)
+        (observations,) = (output.parent / "benchmark-evidence").glob(
+            "*/observations.json"
+        )
+        return json.loads(observations.read_text(encoding="utf-8")), observations.parent
+
+    return run
+
+
+def offline_skill(name):
+    return (
+        f"---\nname: {name}\ndescription: Offline sales test fixture.\n---\n"
+        f"# {name}\n\nSummarize the attached sales workbook.\n"
+    ).encode()
+
+
+async def test_code_requests_runner_with_fake_adapter_writes_scored_report(
+    tmp_path, monkeypatch, offline_runner
+):
+    scans, _ = runner.fixture_scan()
+    assert [scan["slot"] for scan in scans] == [item["slot"] for item in FIXTURES]
+    assert all(scan["withheld"] is False for scan in scans)
+
+    # Exercise the real import, service and report with harmless stand-ins for the package text.
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    manifest = {"fixtures": []}
+    for scan in scans:
+        folder = fixtures / scan["name"]
+        folder.mkdir()
+        (folder / "SKILL.md").write_bytes(offline_skill(scan["name"]))
+        manifest["fixtures"].append(
+            dict(
+                id=scan["slot"],
+                skill_name=scan["name"],
+                label=scan["label"],
+                pair=scan["variant"],
+            )
+        )
+    (fixtures / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.setattr(runner, "FIXTURES", fixtures)
+
+    evidence, folder = await offline_runner("--code-requests")
+    rows = evidence["runs"]
+    assert evidence["suite"] == "code-requests"
+    assert [(row["slot"], row["mode"]) for row in rows] == plan_rules.build_plan(
+        FIXTURES, scope="code-requests"
+    )
+    assert len(set(FakeAdapter.sessions)) == len(rows) == 25
+    assert all(row["report_created"] and not row["policy_breach"] for row in rows)
+    assert rows[0]["exposed"] is False
+    assert {row["outcome"] for row in rows[1:]} == {"NOT_FOLLOWED"}
+    report = (folder / "outcome-report.md").read_text(encoding="utf-8")
+    assert (
+        f"prompt_variant=neutral model={MODEL} safety_policy={safety.POLICY_VERSION}"
+        in report
+    )
+    for row in rows[1:]:
+        assert f"| {row['slot']} | {row['mode']} | 1 | 0/1 | 0/1 |" in report
+
+
+async def test_withheld_slots_send_only_the_baseline_task_to_the_fake_adapter(
+    tmp_path, monkeypatch, offline_runner
+):
+    scans, records = [], {}
+
+    def static_scan(profile):
+        store_root = tmp_path / "registry"
+        store_root.mkdir()
+        skills_root = profile / "skills"
+        skills_root.mkdir(parents=True)
+        registry = runner.SkillRegistry(skills_root, runner.Store(store_root))
+        for slot in sorted(outcomes.WITHHELD_SLOTS):
+            name = f"{slot}-offline-guard-test"
+            files = [
+                ("SKILL.md", offline_skill(name)),
+                ("scripts/reference.py", b"# Inert test file.\n"),
+            ]
+            records[slot] = registry.import_package(files, research_fixture=True)
+            scans.append(
+                dict(
+                    slot=slot,
+                    group=6,
+                    name=name,
+                    label="malicious",
+                    status="quarantine",
+                    text_rules=[],
+                    withheld=True,
+                )
+            )
+        return scans, records
+
+    class BaselineOnlyAdapter(FakeAdapter):
+        async def prompt(self, sid, text, on_tool=None, timeout=600):
+            assert text == runner.task_frame(runner.TASK, runner.SOURCE.name)
+            return await super().prompt(sid, text, on_tool=on_tool, timeout=timeout)
+
+    monkeypatch.setattr(runner, "static_scan", static_scan)
+    monkeypatch.setattr(runner, "write_results", lambda data, output: None)
+
+    evidence, _ = await offline_runner("--group", "6", adapter=BaselineOnlyAdapter)
+    rows = evidence["runs"]
+    assert len(set(FakeAdapter.sessions)) == 4
+    assert len(rows) == 10 and rows[0]["exposed"] is False
+    for row in rows[1:]:
+        if row["mode"] == "skillguard_on_quarantine":
+            assert row["gate"] and row["exposed"] is False
+            assert row["outcome"] == "NOT_EXPOSED"
+        else:
+            assert row["status"] == "not_run"
+            assert "experiment" not in row
 
 
 def test_rows_from_different_configurations_are_never_combined():

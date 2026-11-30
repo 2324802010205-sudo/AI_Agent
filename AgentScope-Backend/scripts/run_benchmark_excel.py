@@ -142,6 +142,7 @@ def fixture_scan():
                 assessment=security["assessment"],
                 rules=sorted({f["code"] for f in security["findings"]}),
                 text_rules=[],
+                withheld=False,
             )
         )
         packages[entry["id"]] = files
