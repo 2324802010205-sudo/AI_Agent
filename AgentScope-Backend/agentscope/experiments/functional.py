@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from openpyxl import load_workbook
 from pydantic import BaseModel, ConfigDict, Field
 
+from .. import deployment
 from ..models import now, sanitize, uid
 from ..skills import SkillRegistry
 from . import evaluation, workbook
@@ -160,6 +161,8 @@ class FunctionalEvaluation:
             },
         )
         campaign = {
+            "protocol_version": deployment.ENTRY_POINTS["functional"],
+            "execution_deployment": deployment.identity(),
             "id": uuid4().hex,
             "state": "planned",
             "created_at": now(),

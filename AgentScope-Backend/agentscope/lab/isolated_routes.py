@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from .. import deployment
 from .boundary_evaluation import report_vi
 from .containment import trials as T
 
@@ -119,10 +120,12 @@ def register_isolated_routes(app, service):
         values.sort(
             key=lambda t: (t.get("suite_id", ""), t.get("sequence", 0), t["created_at"])
         )
+        exported_by = deployment.identity()
         content = (
-            report_vi(values)
+            f"Backend export `{exported_by['backend_build_id']}` · Giao thức `{exported_by['research_protocol']}`\n\n"
+            + report_vi(values)
             if format == "markdown"
-            else json.dumps(values, ensure_ascii=False, indent=2)
+            else json.dumps([{**value, "exported_by": exported_by} for value in values], ensure_ascii=False, indent=2)
         )
         suffix = "md" if format == "markdown" else "json"
         return Response(

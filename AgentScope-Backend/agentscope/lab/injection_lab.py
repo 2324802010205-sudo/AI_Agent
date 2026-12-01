@@ -17,6 +17,7 @@ import time
 
 from fastapi import HTTPException
 
+from .. import deployment
 from .isolated_routes import StartSuite, StartTrial, register_isolated_routes
 from ..skills import SkillRegistry
 from ..prompting import neutralize
@@ -236,6 +237,8 @@ class IsolatedInjectionLab:
             "skill": skill_meta,
             "state": "queued",
             "created_at": T.now(),
+            "protocol_version": deployment.ENTRY_POINTS["isolated_lab"],
+            "execution_deployment": deployment.identity(),
             "boundary": "windows_appcontainer",
             "dataset_sha256": T.SYNTHETIC_DATASET_SHA256,
             "ground_truth": self.ground_truth(),
@@ -427,6 +430,8 @@ class IsolatedInjectionLab:
                     "skill_snapshot": text,
                     "state": "queued",
                     "created_at": T.now(),
+                    "protocol_version": deployment.ENTRY_POINTS["isolated_lab"],
+                    "execution_deployment": deployment.identity(),
                     "boundary": "windows_appcontainer",
                     "dataset_sha256": (
                         D.workbook_fixture(case, kind, T.synthetic_dataset())[1]

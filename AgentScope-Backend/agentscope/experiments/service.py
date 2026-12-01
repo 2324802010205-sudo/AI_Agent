@@ -21,9 +21,11 @@ from uuid import uuid4
 
 from fastapi import HTTPException, Query
 from fastapi.responses import FileResponse, Response
+from starlette.background import BackgroundTask
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import __version__
+from .. import deployment
 from ..conversation_files import can_use_file
 from ..lab.containment import ContainedAcpAdapter, ContainedLab
 from ..models import SkillId, now, uid
@@ -510,6 +512,7 @@ class ExperimentService:
             "created_at": now(),
             "state": "queued",
             "protocol_version": semantics.PROTOCOL_VERSION,
+            "execution_deployment": deployment.identity(),
             "recovery_enabled": body.recovery_enabled,
             "backend_version": __version__,
             "conversation_id": conversation_id,
@@ -1441,9 +1444,10 @@ class ExperimentService:
 
     def export(self, identifier: str):
         folder = _evidence_path(self.folder(identifier))
-        self.load(identifier)
-        target = folder.parent / f"{identifier}.zip"
+        metadata = self.load(identifier)
+        target = deployment.export_path(folder.parent)
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+            deployment.write_archive_metadata(archive, "workbook", metadata)
             for item in sorted(folder.rglob("*")):
                 if item.is_file():
                     archive.write(item, item.relative_to(folder).as_posix())
@@ -1451,6 +1455,7 @@ class ExperimentService:
             target,
             filename=f"agentscope-experiment-{identifier}.zip",
             media_type="application/zip",
+            background=BackgroundTask(target.unlink, missing_ok=True),
         )
 
     async def shutdown(self):

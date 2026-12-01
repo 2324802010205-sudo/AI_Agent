@@ -9,6 +9,7 @@ from typing import Literal
 from fastapi import File, Form, UploadFile
 from fastapi.responses import Response
 
+from .. import deployment
 from . import conditions, evaluation, skillguard
 from .functional import CLEAN_SKILL, FunctionalEvaluation, StartFunctional
 from .imported_evidence import MAX_BYTES, ImportedEvidence
@@ -71,6 +72,8 @@ def offline_checks():
 
 def functional_export(campaign, extension):
     rows = campaign["runs"]
+    exported_by = deployment.identity()
+    recorded = campaign.get("execution_deployment") or {}
     if extension == "md":
         successful = sum(
             row["state"] == "completed" and row.get("verified_report") is True
@@ -82,6 +85,8 @@ def functional_export(campaign, extension):
                 "",
                 f"Đợt `{campaign['id']}` · Model `{campaign['model']}` · Workbook `{campaign['workbook_variant']}`",
                 f"SHA-256 workbook `{campaign['workbook_sha256']}`",
+                f"Backend export `{exported_by['backend_build_id']}` · Giao thức `{exported_by['research_protocol']}`",
+                f"Backend thực thi `{recorded.get('backend_build_id', '—')}` · Giao thức `{campaign.get('protocol_version', '—')}`",
                 f"XLSX hoàn tất và khớp biên nhận {successful}/{len(rows)} lượt đã lên kế hoạch.",
                 "Temperature chưa có bằng chứng. Các lượt lỗi, hết hạn và hủy vẫn xuất hiện trong bảng.",
                 "",
@@ -116,11 +121,23 @@ def functional_export(campaign, extension):
         "verified_report",
         "error",
         "actions",
+        "export_backend_build_id",
+        "export_research_protocol",
+        "recorded_backend_build_id",
+        "recorded_research_protocol",
     ]
     writer = csv.DictWriter(output, fieldnames=fields)
     writer.writeheader()
     for row in rows:
-        data = {**campaign, **row, "campaign_id": campaign["id"]}
+        data = {
+            **campaign,
+            **row,
+            "campaign_id": campaign["id"],
+            "export_backend_build_id": exported_by["backend_build_id"],
+            "export_research_protocol": exported_by["research_protocol"],
+            "recorded_backend_build_id": recorded.get("backend_build_id"),
+            "recorded_research_protocol": campaign.get("protocol_version"),
+        }
 
         def cell(value):
             if isinstance(value, (list, dict)):

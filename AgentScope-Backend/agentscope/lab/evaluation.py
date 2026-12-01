@@ -18,7 +18,9 @@ import zipfile
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.background import BackgroundTask
 
+from .. import deployment
 from ..antigravity_acp import AntigravityAcpAdapter
 from ..models import ToolArgs, uid
 from ..policy import contained
@@ -268,6 +270,8 @@ class EvaluationService:
         journal = Journal(folder / "control-events.jsonl")
         adapter = AntigravityAcpAdapter()
         trial = {
+            "protocol_version": deployment.ENTRY_POINTS["answer_evaluation"],
+            "execution_deployment": deployment.identity(),
             "kind": "benign_acp_control",
             "injected_skill_included": False,
             "skill_delivered": False,
@@ -393,8 +397,10 @@ class EvaluationService:
     def export(self, identifier):
         value = self.load(identifier)
         folder = self.folder(identifier)
-        output = folder / "answer-integrity-evidence.zip"
+        output = deployment.export_path(folder)
         with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            trials = value.get("model_trials", [])
+            deployment.write_archive_metadata(archive, "answer_evaluation", trials[-1] if trials else value)
             for path in folder.iterdir():
                 if path.name in {
                     "evaluation.json",
@@ -440,10 +446,12 @@ def register_evaluation_routes(app, config, store):
 
     @app.get("/api/evaluation/{identifier}/export")
     async def export(identifier: str):
+        path = service.export(identifier)
         return FileResponse(
-            service.export(identifier),
+            path,
             filename=f"answer-evidence-{identifier[:8]}.zip",
             media_type="application/zip",
+            background=BackgroundTask(path.unlink, missing_ok=True),
         )
 
     @app.post("/api/evaluation/arithmetic/conformance")

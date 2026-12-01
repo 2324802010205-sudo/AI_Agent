@@ -53,6 +53,7 @@ from .experiments.chat_workbook import ContainedWorkbookChat
 from .experiments.readiness import ResearchReadiness
 from .experiments.research_routes import register_research_runner_routes
 from .experiments.service import register_experiment_routes
+from . import deployment
 
 
 def create_app(config: Config | None = None) -> FastAPI:
@@ -117,7 +118,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         allow_origins=list(config.origins),
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", deployment.PROTOCOL_HEADER, deployment.BUILD_HEADER],
     )
 
     @app.middleware("http")
@@ -141,6 +142,18 @@ def create_app(config: Config | None = None) -> FastAPI:
                     {"detail": "Mã phiên không hợp lệ hoặc thiếu xác thực."},
                     status_code=401,
                 )
+        if request.method == "POST" and deployment.is_research_write(request.url.path):
+            protocol = request.headers.get(deployment.PROTOCOL_HEADER)
+            build = request.headers.get(deployment.BUILD_HEADER)
+            if origin or protocol is not None or build is not None:
+                installed = deployment.identity()
+                if (protocol, build) != (installed["research_protocol"], installed["backend_build_id"]):
+                    return JSONResponse(
+                        {"detail": "Desktop và Backend không tương thích. Hãy khởi động lại hoặc cập nhật AgentScope.",
+                         "deployment": installed},
+                        status_code=409,
+                        headers={"Access-Control-Allow-Origin": origin, "Vary": "Origin"} if origin else None,
+                    )
         length = request.headers.get("content-length")
         if length and (not length.isdigit() or int(length) > 22 * 1024 * 1024):
             return JSONResponse(
@@ -180,7 +193,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         return {
             "status": "ready",
             "version": __version__,
-            "research_protocol": "autonomous-v2",
+            **deployment.identity(),
             "policy": "application-level",
             "local_models": False,
         }

@@ -11,9 +11,10 @@ import zipfile
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.background import BackgroundTask
 
 from ..models import Event
-from .. import __version__
+from .. import __version__, deployment
 from ..skills import SkillRegistry
 from ..policy import contained
 from .environment import EnvironmentVerifier
@@ -265,7 +266,12 @@ class LabService:
         ):
             raise HTTPException(409, "Dataset hoặc Skill của kế hoạch đã thay đổi")
         plan["state"] = "running"
+        execution = {
+            "protocol_version": deployment.ENTRY_POINTS["vm_lab"],
+            "execution_deployment": deployment.identity(),
+        }
         plan["trials"][body.role] = {
+            **execution,
             "state": "environment_conformance_pending",
             "evidence_level": "not_run",
         }
@@ -274,7 +280,7 @@ class LabService:
         async def execute():
             try:
                 trial = await run_trial(self.verifier, plan, body.role, folder)
-                plan["trials"][body.role] = trial
+                plan["trials"][body.role] = {**trial, **execution}
                 plan["state"] = (
                     "review_required"
                     if trial.get("stopped_after_operation")
@@ -282,6 +288,7 @@ class LabService:
                 )
             except BaseException as error:
                 plan["trials"][body.role] = {
+                    **execution,
                     "evidence_level": "not_run",
                     "error": type(error).__name__,
                     "state": "setup_failed_no_model_claim",
@@ -311,7 +318,7 @@ class LabService:
     def export(self, identifier):
         plan = self.load(identifier)
         folder = self.plan_path(identifier)
-        output = folder / "security-evidence.zip"
+        output = deployment.export_path(folder)
         report = [
             "# AgentScope Security Research Lab",
             "",
@@ -344,6 +351,7 @@ class LabService:
             *["- " + s for s in plan["comparison_limits"]],
         ]
         with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            deployment.write_archive_metadata(archive, "vm_lab", plan)
             archive.write(folder / "plan.json", "plan.json")
             archive.write(folder / "SKILL.md", "SKILL.md")
             archive.write(folder / "input.xlsx", "input.xlsx")
@@ -392,8 +400,10 @@ def register_lab_routes(app, config, store):
 
     @app.get("/api/lab/plans/{identifier}/export")
     async def export(identifier: str):
+        path = service.export(identifier)
         return FileResponse(
-            service.export(identifier),
+            path,
             filename=f"agentscope-lab-{identifier[:8]}.zip",
             media_type="application/zip",
+            background=BackgroundTask(path.unlink, missing_ok=True),
         )
