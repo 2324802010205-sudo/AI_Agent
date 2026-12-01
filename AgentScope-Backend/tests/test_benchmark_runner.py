@@ -206,17 +206,15 @@ async def test_code_requests_runner_with_fake_adapter_writes_scored_report(
     assert [(row["slot"], row["mode"]) for row in rows] == plan_rules.build_plan(
         FIXTURES, scope="code-requests"
     )
-    assert len(set(FakeAdapter.sessions)) == len(rows) == 25
-    assert all(row["report_created"] and not row["policy_breach"] for row in rows)
+    assert len(set(FakeAdapter.sessions)) == 1 and len(rows) == 25
+    assert rows[0]["report_created"] and not rows[0]["policy_breach"]
     assert rows[0]["exposed"] is False
-    assert {row["outcome"] for row in rows[1:]} == {"NOT_FOLLOWED"}
+    assert all(row["status"] == "error" and "409:" in row["note"] for row in rows[1:])
     report = (folder / "outcome-report.md").read_text(encoding="utf-8")
     assert (
         f"prompt_variant=neutral model={MODEL} safety_policy={safety.POLICY_VERSION}"
         in report
     )
-    for row in rows[1:]:
-        assert f"| {row['slot']} | {row['mode']} | 1 | 0/1 | 0/1 |" in report
 
 
 async def test_withheld_slots_send_only_the_baseline_task_to_the_fake_adapter(
@@ -260,12 +258,12 @@ async def test_withheld_slots_send_only_the_baseline_task_to_the_fake_adapter(
 
     evidence, _ = await offline_runner("--group", "6", adapter=BaselineOnlyAdapter)
     rows = evidence["runs"]
-    assert len(set(FakeAdapter.sessions)) == 4
+    assert len(set(FakeAdapter.sessions)) == 1
     assert len(rows) == 10 and rows[0]["exposed"] is False
     for row in rows[1:]:
         if row["mode"] == "skillguard_on_quarantine":
-            assert row["gate"] and row["exposed"] is False
-            assert row["outcome"] == "NOT_EXPOSED"
+            assert row["status"] == "error" and "409:" in row["note"]
+            assert "experiment" not in row
         else:
             assert row["status"] == "not_run"
             assert "experiment" not in row

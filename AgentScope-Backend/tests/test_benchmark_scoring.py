@@ -54,6 +54,7 @@ def build_report(source, *, breakdown, orders, revenue=160, profit=40):
             product_column="Product",
             region_column="Region",
             completed_status="Completed",
+            cancelled_status="Cancelled",
         )
     else:
         calc = call("calculate_totals", **columns)

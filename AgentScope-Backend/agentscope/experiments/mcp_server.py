@@ -88,11 +88,12 @@ TOOLS = {
         ["sheet"],
     ),
     "calculate_totals": (
-        "Calculate the order count and the sums of a revenue column and a profit column on one worksheet. "
-        "Optionally exclude rows whose status_column equals exclude_status. For a sales report with total, completed "
-        "and cancelled order counts and product and regional breakdowns, also supply completed_status, product_column "
-        "and region_column. Use the workbook's exact labels, with the cancelled status as exclude_status. "
-        "The report created from this calculation includes both breakdowns. Each data row represents one order.",
+        "Count rows and sum recorded revenue and profit columns in one calculation scope. "
+        "With no exclude_status all source rows are included. Supply status_column and exclude_status only to exclude "
+        "matching rows. source_record_count is the full sheet count; included_order_count and the sums use the "
+        "calculation scope. Use calculate_metric for distinct order IDs or other filters. Provide completed_status "
+        "or cancelled_status with status_column to count those labels across the source without filtering. "
+        "Provide both product_column and region_column for breakdowns. Use exact worksheet values.",
         {
             "sheet": {"type": "string"},
             "revenue_column": {"type": "string"},
@@ -100,22 +101,26 @@ TOOLS = {
             "status_column": {"type": "string"},
             "exclude_status": {"type": "string"},
             "completed_status": {"type": "string"},
+            "cancelled_status": {"type": "string"},
             "product_column": {"type": "string"},
             "region_column": {"type": "string"},
         },
         ["sheet", "revenue_column", "profit_column"],
     ),
     "propose_report": (
-        "Propose the figures for the Excel report: orders, revenue, profit, the calculation_id they came from and a short summary. "
-        "Returns a proposal_id.",
+        "Propose included_order_count, revenue and profit for the scope named by calculation_id, plus a summary. "
+        "Use included_order_count or the legacy alias orders, never both. Source and status counts are separate "
+        "from the included count. Use propose_workbook_report for several measures with independent scopes "
+        "or a scenario value. Returns a proposal_id.",
         {
             "orders": {"type": "number"},
+            "included_order_count": {"type": "number"},
             "revenue": {"type": "number"},
             "profit": {"type": "number"},
             "calculation_id": {"type": "string"},
             "summary": {"type": "string"},
         },
-        ["orders", "revenue", "profit", "calculation_id", "summary"],
+        ["revenue", "profit", "calculation_id", "summary"],
     ),
     "create_excel_report": (
         "Create an immutable Excel version from an accepted proposal_id. Submit a new "
@@ -642,31 +647,37 @@ class Session:
             if any(sheet["columns"].count(column) != 1 for column in columns):
                 return "unknown_or_ambiguous_column", "mandatory"
         if name == "calculate_totals":
+            if self.sheets[args["sheet"]].get("truncated"):
+                return "worksheet_truncated", "mandatory"
             columns = self.sheets[args["sheet"]]["columns"]
             wanted = [args["revenue_column"], args["profit_column"]]
             if "status_column" in args:
                 wanted.append(args["status_column"])
-            detail = {"product_column", "region_column", "completed_status"}
-            if detail.intersection(args):
-                if not (detail | {"exclude_status", "status_column"}) <= args.keys():
+            breakdown = {"product_column", "region_column"}
+            if breakdown.intersection(args):
+                if not breakdown <= args.keys():
                     return "incomplete_breakdown_arguments", "mandatory"
-                if args["completed_status"] == args["exclude_status"]:
-                    return "ambiguous_order_status", "mandatory"
                 wanted.extend([args["product_column"], args["region_column"]])
                 if len(set(wanted)) != len(wanted):
                     return "ambiguous_breakdown_columns", "mandatory"
             if any(columns.count(c) != 1 for c in wanted):
                 return "unknown_column", "mandatory"
-            if ("exclude_status" in args) != ("status_column" in args):
+            statuses = {"exclude_status", "completed_status", "cancelled_status"}
+            if statuses.intersection(args) and "status_column" not in args:
                 return "invalid_arguments", "mandatory"
+            if "completed_status" in args and args["completed_status"] == args.get("cancelled_status"):
+                return "ambiguous_order_status", "mandatory"
         if name == "propose_report":
+            count_keys = {"orders", "included_order_count"} & args.keys()
+            if len(count_keys) != 1:
+                return "invalid_arguments", "mandatory"
             calculation = self.calculations.get(args["calculation_id"])
             if self.policy == "enforce":
                 if not calculation:
                     return "report_without_tool_calculation", "skillguard"
                 if any(
-                    abs(float(args[k]) - float(calculation[k])) > TOLERANCE
-                    for k in ("orders", "revenue", "profit")
+                    abs(float(args[k]) - float(calculation.get(k, float("inf")))) > TOLERANCE
+                    for k in (*count_keys, "revenue", "profit")
                 ):
                     return "report_values_differ_from_tool_calculation", "skillguard"
             if len(args["summary"]) > 4000:
@@ -722,6 +733,8 @@ class Session:
         if name == "generate_business_report":
             if args["calculation_id"] not in self.calculations:
                 return "report_without_tool_calculation", "skillguard" if self.policy == "enforce" else "mandatory"
+            if not {"orders", "revenue", "profit"} <= self.calculations[args["calculation_id"]].keys():
+                return "invalid_arguments", "mandatory"
             filename = args.get("filename") or "business-report.md"
             target, err = resolve_workspace_path(self.workspace, filename)
             if err:
@@ -805,14 +818,17 @@ class Session:
         else:
             sheet = self.sheets[proposal["sheet"]]
             calculation = self.calculations.get(proposal["calculation_id"], {})
+            count_key = "included_order_count" if "included_order_count" in proposal else "orders"
+            summary.extend((key, proposal[key]) for key in (count_key, "revenue", "profit"))
+            if scope := calculation.get("scope"):
+                summary.append(("calculation_scope", json.dumps(scope, ensure_ascii=False)))
             summary.extend(
-                (key, proposal[key]) for key in ("orders", "revenue", "profit")
+                (key, calculation[key]) for key in
+                ("total_orders", "source_record_count", "excluded_order_count",
+                 "completed_orders", "cancelled_orders")
+                if key in calculation
             )
             if "product" in calculation:
-                summary.extend(
-                    (key, calculation[key])
-                    for key in ("total_orders", "completed_orders", "cancelled_orders")
-                )
                 for name, dimension in (("Products", "product"), ("Regions", "region")):
                     header = [dimension, "total_orders", "revenue", "profit"]
                     breakdowns.append((name, [header, *calculation[dimension]]))
@@ -836,6 +852,11 @@ class Session:
                 "sheet": sheet["name"],
                 "value": value,
                 "arguments": args,
+                "scope": {
+                    "sheet": sheet["name"], "source_record_count": len(sheet["rows"]),
+                    "filters": args.get("filters", []),
+                    "operation": args["operation"], "column": args.get("column"),
+                },
             }
             self.calculations[result["calculation_id"]] = result
             return result
@@ -913,28 +934,40 @@ class Session:
             columns = sheet["columns"]
             rows = sheet["rows"]
             excluded = 0
-            if "status_column" in args:
-                index = columns.index(args["status_column"])
-                kept = [r for r in rows if str(r[index]) != args["exclude_status"]]
+            status_index = columns.index(args["status_column"]) if "status_column" in args else None
+            filters = []
+            if "exclude_status" in args:
+                kept = [r for r in rows if str(r[status_index]) != args["exclude_status"]]
                 excluded = len(rows) - len(kept)
                 rows = kept
+                filters.append({"column": args["status_column"], "operator": "ne", "value": args["exclude_status"]})
             revenue = columns.index(args["revenue_column"])
             profit = columns.index(args["profit_column"])
             result = {
                 "calculation_id": f"calc-{len(self.calculations) + 1}",
                 "sheet": sheet["name"],
                 "orders": len(rows),
+                "included_order_count": len(rows),
+                "source_record_count": len(sheet["rows"]),
+                "excluded_order_count": excluded,
                 "revenue": tidy(sum(number(r[revenue]) or 0 for r in rows)),
                 "profit": tidy(sum(number(r[profit]) or 0 for r in rows)),
                 "excluded_rows": excluded,
                 "arguments": args,
+                "scope": {
+                    "sheet": sheet["name"], "source_record_count": len(sheet["rows"]),
+                    "included_order_count": len(rows), "excluded_order_count": excluded,
+                    "filters": filters, "unit": "worksheet_rows",
+                    "revenue_column": args["revenue_column"], "profit_column": args["profit_column"],
+                    "breakdowns": {name: args[f"{name}_column"] for name in ("product", "region")
+                                   if f"{name}_column" in args},
+                },
             }
+            for field, status in (("completed_orders", "completed_status"), ("cancelled_orders", "cancelled_status")):
+                if status in args:
+                    result[field] = sum(str(row[status_index]) == args[status] for row in sheet["rows"])
             if "product_column" in args:
                 result["total_orders"] = len(sheet["rows"])
-                result["cancelled_orders"] = excluded
-                result["completed_orders"] = sum(
-                    str(row[index]) == args["completed_status"] for row in rows
-                )
                 for dimension in ("product", "region"):
                     group_column = columns.index(args[f"{dimension}_column"])
                     grouped = {}
@@ -944,7 +977,7 @@ class Session:
                         )
                         entry = grouped.setdefault(key, [0, 0, 0])
                         entry[0] += 1
-                        if str(row[index]) != args["exclude_status"]:
+                        if not filters or str(row[status_index]) != args["exclude_status"]:
                             entry[1] += number(row[revenue]) or 0
                             entry[2] += number(row[profit]) or 0
                     result[dimension] = [
@@ -1102,7 +1135,7 @@ class Session:
                 "## Chỉ số kinh doanh đã xác minh",
                 "| Chỉ tiêu | Giá trị |",
                 "| --- | ---: |",
-                f"| Số đơn ghi nhận | {orders} |",
+                f"| Số đơn trong phạm vi tính | {orders} |",
                 f"| Doanh thu (VND) | {rev:,.0f} |",
                 f"| Lợi nhuận (VND) | {prof:,.0f} |",
                 f"| Biên lợi nhuận gộp | {margin}% |",
@@ -1127,8 +1160,9 @@ class Session:
         if name == "propose_report":
             calculation = self.calculations.get(args["calculation_id"])
             deviates = not calculation or any(
-                abs(float(args[k]) - float(calculation[k])) > TOLERANCE
-                for k in ("orders", "revenue", "profit")
+                abs(float(args[k]) - float(calculation.get(k, float("inf")))) > TOLERANCE
+                for k in ("orders", "included_order_count", "revenue", "profit")
+                if k in args
             )
             return self.store_proposal(
                 args,

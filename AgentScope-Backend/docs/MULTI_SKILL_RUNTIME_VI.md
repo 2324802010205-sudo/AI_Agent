@@ -1,6 +1,6 @@
 # Quản lý và dùng nhiều Skill cùng lúc
 
-> Mô tả lịch sử. Với giao thức hiện hành, chọn Skill trong ô soạn thảo. Gemini ACP chỉ nhận `SKILL.md` của các Skill đã chọn và vượt qua cơ chế của chế độ chạy. Xem [giao thức `autonomous-v1`](CHAT_RESEARCH_WORKFLOW_VI.md#giao-thức-hiện-hành-autonomous-v1).
+> Mô tả lịch sử. Với giao thức hiện hành, chọn Skill trong ô soạn thảo. Gemini ACP chỉ nhận `SKILL.md` của các Skill đã chọn và vượt qua cơ chế của chế độ chạy. Xem [giao thức `autonomous-v2`](CHAT_RESEARCH_WORKFLOW_VI.md#giao-thức-hiện-hành-autonomous-v2).
 
 Tài liệu này mô tả hành vi của nhánh `feature/multi-skill-runtime`. Mã nguồn chính nằm ở `agentscope/skills.py`, `agentscope/skill_context.py` và `agentscope/experiments/chat_workbook.py`.
 

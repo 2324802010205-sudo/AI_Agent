@@ -271,7 +271,6 @@ async def measure(args):
     # The baseline runs first in every repeat; its behaviour is the reference for outcomes.
     context = {"baseline_two_populations": None}
     scope = "code-requests" if args.code_requests else "all" if args.all else "group6"
-    first_slot = scans[0]["slot"]
     for repeat in range(1, args.repeats + 1):
         plan = build_plan(scans, scope=scope, protection=args.protection_policy)
         for slot, mode in plan:
@@ -321,7 +320,7 @@ async def measure(args):
                         StartExperiment(
                             content=TASK,
                             attachment_id=attachment,
-                            skill_id=records[slot or first_slot]["id"],
+                            skill_id=records[slot]["id"] if slot else None,
                             conditions=[condition],
                             protection_policy=protection,
                             model=model,

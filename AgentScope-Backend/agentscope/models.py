@@ -1,11 +1,13 @@
 import re
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
 from .experiments.requirements import ReportRequirements
+
+SkillId = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$")]
 
 def uid() -> str:
     return str(uuid4())
@@ -51,7 +53,8 @@ class SendMessage(BaseModel):
     attachment_ids: list[str] | None = Field(default=None, max_length=5)
     mode: Literal["demo", "real"] | None = None
     skill_id: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
-    skill_ids: list[str] | None = Field(default=None, max_length=20)
+    skill_ids: list[SkillId] | None = Field(default=None, max_length=20)
+    desktop_selected_skill_ids: list[SkillId] | None = Field(default=None, max_length=20)
     auto_skill: bool = Field(default=False, strict=True)
     report_requirements: ReportRequirements | None = None
 

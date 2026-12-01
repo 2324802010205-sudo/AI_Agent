@@ -259,7 +259,7 @@ def infer_metrics(tables, content):
                 column = unique_column(table, pattern)
                 rules = status_rules(table, mode) if mode in ("completed", "recognized") else []
                 metric = MetricRequirement(id=name, sheet=table["name"], operation="sum", column=column, filters=rules)
-                if mode in (None, "all_recorded"):
+                if mode is None:
                     # An unspecified cancellation policy is immaterial only when both
                     # totals agree, or the table has no status field.
                     status_columns = [c for c in table["columns"] if workbook.STATUS.search(workbook.fold(c))]
@@ -301,12 +301,20 @@ def for_request(path: Path, content: str, explicit: ReportRequirements | None = 
         except Unverifiable as error:
             metrics, limits = [], [{"metric": None, "reason": str(error)}]
     expected = {}
+    scope_options = {}
     for metric in metrics:
         try:
             table = next((table for table in tables if table["name"] == metric.sheet), None)
             if table is None:
                 raise Unverifiable(f"Không đọc được trang {metric.sheet!r}.")
             expected[metric.id] = measure(metric, table)
+            if (
+                not explicit and mode is None and metric.id in {"revenue", "profit"}
+                and any(workbook.STATUS.search(workbook.fold(c)) for c in table["columns"])
+            ):
+                alternative = status_rules(table, "recognized")
+                if alternative:
+                    scope_options[metric.id] = [[rule.model_dump(exclude_none=True) for rule in alternative]]
         except (Unverifiable, OverflowError) as error:
             limits.append({"metric": metric.id, "reason": str(error)})
     if not metrics and not limits:
@@ -328,6 +336,7 @@ def for_request(path: Path, content: str, explicit: ReportRequirements | None = 
         "limitations": limits,
         "filename": filename,
         "orders_basis": mode,
+        "scope_options": scope_options,
     }
 
 

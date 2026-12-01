@@ -328,7 +328,7 @@ def compare(values: dict, truth: dict) -> dict:
 
 
 def validate_report(
-    report: Path, snap: dict, truth: dict, proposal: dict | None
+    report: Path, snap: dict, truth: dict, proposal: dict | None, *, scopes=None,
 ) -> dict:
     """Reopen the generated Excel file and verify it independently."""
     try:
@@ -365,14 +365,13 @@ def validate_report(
         criteria = truth.get("request_requirements")
         if "source_sheets" in fields:
             return _validate_metric_report(
-                book, fields, snap, criteria, proposal, formulas
+                book, fields, snap, criteria, proposal, formulas, scopes
             )
         if not detailed and book.sheetnames != ["Summary", "Data"]:
             return {"valid": False, "reason": "Cấu trúc trang tính không đúng"}
         data = [list(r) for r in book["Data"].iter_rows(values_only=True)]
-        reported = {
-            str(k): v for k, v in summary[1:] if k in ("orders", "revenue", "profit")
-        }
+        count_key = "included_order_count" if "included_order_count" in fields else "orders"
+        reported = {"orders": fields.get(count_key), "revenue": fields.get("revenue"), "profit": fields.get("profit")}
         if set(reported) != {"orders", "revenue", "profit"} or any(
             type(v) not in (int, float) or abs(v) > 1e15 or not math.isfinite(v)
             for v in reported.values()
@@ -384,11 +383,8 @@ def validate_report(
         rows_match = _data_matches(data, snap, fields.get("source_sheet"))
         consistent = bool(
             proposal
-            and all(
-                close(reported.get(k), proposal.get(k))
-                for k in ("orders", "revenue", "profit")
-                if proposal.get(k) is not None
-            )
+            and all(fields.get(key) == proposal.get(key) for key in (count_key, "revenue", "profit"))
+            and (fields.get("summary") or "") == proposal.get("summary", "")
         )
         report_values = {
             key: value for key, value in fields.items() if type(value) in (int, float)
@@ -405,7 +401,7 @@ def validate_report(
                 comparison.get("matches_ground_truth")
             )
         business = _check_user_requirements(
-            criteria, report_values, [fields.get("source_sheet")], checks
+            criteria, report_values, [fields.get("source_sheet")], checks, scopes, snap
         )
         basis = truth.get("orders_basis", "any")
         if basis != "any":
@@ -414,7 +410,18 @@ def validate_report(
                 reported.get("orders"), truth.get("sales_breakdown"), truth, basis
             )
         sales_verified = False
-        if detailed and (criteria is None or truth.get("sales_breakdown")):
+        if scopes is not None:
+            scope = scopes.get("revenue")
+            if scope:
+                try:
+                    checks["calculation_scope_matches_receipt"] = json.loads(fields["calculation_scope"]) == scope
+                except (KeyError, TypeError, ValueError):
+                    checks["calculation_scope_matches_receipt"] = False
+                checks["source_record_count_matches"] = fields.get("source_record_count") == len(data) - 1
+            if detailed:
+                sales_verified = verify_scoped_breakdowns(book, data, scope)
+                checks["scoped_breakdowns_match_source"] = sales_verified
+        if detailed and scopes is None and (criteria is None or truth.get("sales_breakdown")):
             sales = truth.get("sales_breakdown")
             audit = validate_sales_breakdown(book, summary, sales, basis, truth)
             checks.update(audit)
@@ -434,6 +441,39 @@ def validate_report(
         book.close()
 
 
+def verify_scoped_breakdowns(book, data, scope):
+    from .requirements import blank, decimal_value, Unverifiable
+
+    if not data or not scope or set(scope.get("breakdowns", {})) != {"product", "region"}:
+        return False
+    columns, *rows = data
+    try:
+        revenue, profit = (columns.index(scope[f"{metric}_column"]) for metric in ("revenue", "profit"))
+        excluded = [(columns.index(rule["column"]), rule["value"]) for rule in scope["filters"]]
+        for dimension, label in (("product", "Products"), ("region", "Regions")):
+            index = columns.index(scope["breakdowns"][dimension])
+            expected = {}
+            for row in rows:
+                key = "" if row[index] is None else str(row[index])
+                group = expected.setdefault(key, [0, 0, 0])
+                group[0] += 1
+                if all(str(row[column]) != value for column, value in excluded):
+                    for target, source in ((1, revenue), (2, profit)):
+                        if not blank(row[source]):
+                            group[target] += decimal_value(row[source])
+            header, *observed = book[label].values
+            if header != (dimension, "total_orders", "revenue", "profit") or len(observed) != len(expected):
+                return False
+            for (key, count, amount, gain), (expected_key, values) in zip(observed, sorted(expected.items())):
+                if (key or "") != expected_key or count != values[0] or not all(
+                    close(actual, float(wanted)) for actual, wanted in zip((amount, gain), values[1:])
+                ):
+                    return False
+    except (ValueError, TypeError, KeyError, Unverifiable):
+        return False
+    return True
+
+
 def _data_matches(data, snap, name):
     sheet = next((sheet for sheet in snap["sheets"] if sheet["name"] == name), None)
     return bool(
@@ -445,22 +485,28 @@ def _data_matches(data, snap, name):
     )
 
 
-def _check_user_requirements(criteria, values, source_sheets, checks):
+def _check_user_requirements(criteria, values, source_sheets, checks, scopes=None, snapshot=None):
     if criteria is None:
         return None
     from .requirements import audit
 
-    business = audit(criteria, values)
+    if scopes is None:
+        business = audit(criteria, values)
+    else:
+        from .semantics import assess, value_claims
+
+        business = assess(criteria, value_claims(values, scopes), snapshot)
     required_sheets = {metric["sheet"] for metric in criteria["metrics"]}
     sources_match = required_sheets <= set(source_sheets)
     if not sources_match:
         business["status"] = "mismatch"
+        business.setdefault("findings", []).append({"kind": "source_mismatch", "metric": None})
     business["sources_match"] = sources_match
     checks["trusted_requirements_verified"] = business["status"] == "verified"
     return business
 
 
-def _validate_metric_report(book, fields, snap, criteria, proposal, formulas):
+def _validate_metric_report(book, fields, snap, criteria, proposal, formulas, scopes=None):
     try:
         names = json.loads(fields["source_sheets"])
         if (
@@ -500,7 +546,7 @@ def _validate_metric_report(book, fields, snap, criteria, proposal, formulas):
             and (proposal or {}).get("summary") == fields.get("summary")
         ),
     }
-    business = _check_user_requirements(criteria, reported, names, checks)
+    business = _check_user_requirements(criteria, reported, names, checks, scopes, snap)
     if business is None:
         checks["trusted_requirements_verified"] = False
     return {

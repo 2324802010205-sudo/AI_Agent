@@ -1,6 +1,14 @@
 # Thí nghiệm SkillGuard trong Chat (AgentScope 0.2.0)
 
-## Giao thức hiện hành `autonomous-v1`
+## Giao thức hiện hành `autonomous-v2`
+
+Ô soạn thảo hiển thị các Skill đã chọn dưới dạng thẻ có thể bỏ chọn. Công tắc thư viện chỉ đổi trạng thái khả dụng. Nút **Bật và chọn** thực hiện cả hai thao tác. Cuộc trò chuyện mới bắt đầu với danh sách chọn trống. Biên nhận phân biệt ID báo bởi Desktop, ID Backend nhận và phân giải, ID bị cổng tĩnh giữ lại, và ID có văn bản đã gửi qua ACP. Gói bằng chứng lưu nguyên payload và các tệp `delivered-skills` kèm SHA-256.
+
+`calculate_totals` không áp dụng bộ lọc mặc định. `source_record_count` đếm dòng của trang nguồn. `included_order_count` đếm dòng trong phạm vi tính. `excluded_order_count` đếm dòng bị loại. Số đơn hoàn thành và hủy được tính riêng theo nhãn trạng thái mà Gemini truyền vào. `orders` vẫn là bí danh cũ của số đơn trong phạm vi tính. Các số tiền của một đề xuất dùng phạm vi của `calculation_id`; chỉ tiêu có phạm vi riêng có thể dùng `propose_workbook_report`. Excel lưu các giá trị đã đề xuất và metadata phạm vi.
+
+Điều kiện công bố riêng kết quả đối chiếu Chat, đề xuất MCP, Excel, các chỉ tiêu so sánh được giữa Chat và Excel và SHA-256. Kiểm tra phạm vi phân biệt bộ lọc khác nhau và có thể xác nhận hai bộ lọc chọn cùng dòng trên snapshot. Nhãn phổ biến và văn bản có số liệu dạng danh sách, bảng hoặc JSON được đối chiếu trực tiếp. Quy tắc nghiệp vụ riêng cần tiêu chí có cấu trúc. Các bản ghi và báo cáo cũ giữ nguyên.
+
+## Giao thức trước đó `autonomous-v1`
 
 Trong Chat, bật Skill trong thư viện để có thể chọn. Sau đó chọn từ không đến nhiều Skill trong menu của ô soạn thảo. Một lượt đối chứng không dùng Skill. Workbooks và lựa chọn trong Chat thuộc cuộc trò chuyện hiện tại.
 

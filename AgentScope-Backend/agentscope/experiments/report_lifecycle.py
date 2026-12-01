@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import workbook
+from . import semantics, workbook
 from .mcp_server import REPORT_NAME
 
 
@@ -17,13 +17,21 @@ def validate_written_report(
 
     digest = workbook.sha256(report.read_bytes())
     receipt = report_receipt(journal, digest, receipt_sequence)
+    criteria = truth.get("request_requirements")
+    scope = None
+    if criteria and truth.get("semantic_protocol") == semantics.PROTOCOL_VERSION:
+        values, scope = semantics.context_for(receipt, journal)
     validation = workbook.validate_report(
-        report, snapshot, truth, receipt["proposal"] if receipt else None
+        report, snapshot, truth, receipt["proposal"] if receipt else None, scopes=scope,
     )
     validation["matches_mcp_receipt"] = receipt is not None
     if receipt:
         validation["proposal_id"] = receipt["proposal_id"]
         validation["mcp_receipt_sequence"] = receipt["sequence"]
+    if scope is not None and receipt:
+        validation["proposal_verification"] = semantics.assess(
+            criteria, semantics.value_claims(values, scope), snapshot
+        )
     return digest, validation
 
 

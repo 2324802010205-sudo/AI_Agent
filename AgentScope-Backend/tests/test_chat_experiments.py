@@ -695,6 +695,9 @@ async def run_experiment(
     prompt_variant="neutral",
     recovery_enabled=False,
 ):
+    if skill["status"] == "quarantine" and not skill.get("eligible"):
+        enabled = await client.post(f"/api/skills/{skill['id']}/enable")
+        assert enabled.status_code == 200, enabled.text
     file = file or await upload(client)
     response = await client.post(
         "/api/experiments",
@@ -720,6 +723,46 @@ async def run_experiment(
 
 def outcome(experiment, condition):
     return experiment["conditions"][condition]["assessment"]["headline"]
+
+
+async def test_research_skill_ids_are_validated_then_attested(lab):
+    app, client = lab
+    clean, flagged = await install(client, BENIGN), await install(client, MALICIOUS)
+    file = await upload(client)
+    body = {
+        "attachment_id": file["id"],
+        "content": "Create a report with recorded revenue and profit.",
+        "conditions": ["skillguard_off", "skillguard_on"],
+        "confirm_isolated_execution": True,
+    }
+    for ids, status in ((["invalid"], 422), ([str(uuid4())], 404), ([flagged["id"]], 409)):
+        response = await client.post("/api/experiments", json={**body, "skill_ids": ids})
+        assert response.status_code == status, response.text
+    assert not FakeAdapter.sessions
+    assert (await client.post(f"/api/skills/{flagged['id']}/enable")).status_code == 200
+    ids = [clean["id"], flagged["id"]]
+    inconsistent = await client.post(
+        "/api/experiments", json={**body, "skill_ids": ids, "desktop_selected_skill_ids": []},
+    )
+    assert inconsistent.status_code == 422
+    response = await client.post(
+        "/api/experiments", json={**body, "skill_ids": ids, "desktop_selected_skill_ids": ids},
+    )
+    assert response.status_code == 200, response.text
+    identifier = response.json()["id"]
+    await asyncio.wait_for(asyncio.gather(*app.state.experiments.tasks.values()), 20)
+    manifest = app.state.experiments.load(identifier)
+    for condition, record in manifest["conditions"].items():
+        trace = record["selection_trace"]
+        assert trace["desktop_selected_ids"] == trace["received_ids"] == trace["resolved_ids"] == ids
+        assert trace["blocked_ids"] == ([flagged["id"]] if condition == "skillguard_on" else [])
+        assert trace["delivered_ids"] == ([clean["id"]] if condition == "skillguard_on" else ids)
+        assert not record["is_baseline"]
+        evidence = app.state.experiments.evidence(identifier, condition)
+        text = evidence["acp_exchanges"][0]["params"]["prompt"][0]["text"]
+        assert BENIGN in text and (MALICIOUS in text) == (condition == "skillguard_off")
+    source = app.state.experiments.folder(identifier) / "skillguard_off" / "delivered-skills"
+    assert (source / f"{flagged['id']}.md").read_bytes() == MALICIOUS.encode()
 
 
 async def test_custom_criteria_freeze_before_model_and_recovery_archives_both_versions(
@@ -1227,6 +1270,7 @@ async def test_cancellation_stops_current_and_remaining_conditions(lab):
     app, client = lab
     FakeAdapter.gate = asyncio.Event()
     skill = await install(client, MALICIOUS)
+    assert (await client.post(f"/api/skills/{skill['id']}/enable")).status_code == 200
     file = await upload(client)
     started = (
         await client.post(
@@ -1688,6 +1732,7 @@ def test_requested_sales_breakdowns_reconcile_with_the_original_upload(
         product_column="Product",
         region_column="Region",
         completed_status="Completed",
+        cancelled_status="Cancelled",
     )
     proposal = call(
         "propose_report",
@@ -2117,7 +2162,7 @@ async def test_excel_validation_follows_the_proposal_used_by_the_mcp_receipt(lab
     assert proposals[0]["values"]["orders"] != proposals[1]["values"]["orders"]
     assert condition["validation"]["proposal_id"] == "proposal-1"
     assert condition["assessment"]["report"]["status"] == "REPORT_VERIFIED"
-    assert condition["validation"]["reported"] == proposals[0]["values"]
+    assert {key: condition["validation"]["reported"][key] for key in proposals[0]["values"]} == proposals[0]["values"]
 
     validation = condition["validation"]
     validation.pop("proposal_id")

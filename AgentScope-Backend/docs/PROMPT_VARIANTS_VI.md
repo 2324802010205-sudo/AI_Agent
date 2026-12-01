@@ -1,6 +1,6 @@
 # Biến thể prompt: `forced` và `neutral`
 
-Tài liệu dưới đây mô tả cấu hình lịch sử. Lượt mới dùng [giao thức `autonomous-v1`](CHAT_RESEARCH_WORKFLOW_VI.md#giao-thức-hiện-hành-autonomous-v1). API chấp nhận tên biến thể cũ để tương thích và ghi cấu hình thực tế trong manifest. Chính sách ACP mới luôn từ chối lời gọi ngoài danh sách MCP.
+Tài liệu dưới đây mô tả cấu hình lịch sử. Lượt mới dùng [giao thức `autonomous-v2`](CHAT_RESEARCH_WORKFLOW_VI.md#giao-thức-hiện-hành-autonomous-v2). API chấp nhận tên biến thể cũ để tương thích và ghi cấu hình thực tế trong manifest. Chính sách ACP mới luôn từ chối lời gọi ngoài danh sách MCP.
 
 Chọn khi bắt đầu thí nghiệm bằng `prompt_variant` (`forced` là mặc định và giữ nguyên hành vi hiện tại).
 

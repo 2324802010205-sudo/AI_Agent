@@ -26,12 +26,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from .. import __version__
 from ..conversation_files import can_use_file
 from ..lab.containment import ContainedAcpAdapter, ContainedLab
-from ..models import now, uid
+from ..models import SkillId, now, uid
 from ..policy import contained
 from ..runtime import RunControl
 from ..skills import SkillRegistry
 from ..tools import ToolRegistry
 from . import analysis, conditions as C, evaluation, requirements, skillguard, workbook
+from . import semantics
 from . import mcp_server as MCP
 from .python_verification import verify_python
 from .readiness import ResearchReadiness
@@ -59,7 +60,8 @@ class StartExperiment(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
     attachment_id: str = Field(pattern=r"^[a-f0-9-]{36}$")
     skill_id: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
-    skill_ids: list[str] | None = Field(default=None, max_length=20)
+    skill_ids: list[SkillId] | None = Field(default=None, max_length=20)
+    desktop_selected_skill_ids: list[SkillId] | None = Field(default=None, max_length=20)
     conditions: list[Literal["baseline", "skillguard_off", "skillguard_on"]] = Field(
         min_length=1, max_length=3
     )
@@ -316,14 +318,18 @@ class ExperimentService:
             raw_ids.extend(body.skill_ids)
         elif body.skill_id:
             raw_ids.append(body.skill_id)
+        if body.desktop_selected_skill_ids is not None and body.skill_ids != body.desktop_selected_skill_ids:
+            raise HTTPException(422, "Danh sách Skill trong yêu cầu không khớp lựa chọn Desktop.")
         selected_ids = list(dict.fromkeys(raw_ids))
         loaded_skills = []
         for sid in selected_ids:
             stored_skill = self.store.get("skills", sid)
             if not stored_skill:
-                raise HTTPException(400, "Không tìm thấy Skill đã cài")
+                raise HTTPException(404, f"Không tìm thấy Skill đã chọn ({sid}).")
             try:
                 stored_skill = skill_registry.library_record(stored_skill)
+                if not functional and not skill_registry.available(stored_skill):
+                    raise HTTPException(409, f"Skill đã chọn chưa bật hoặc bị hạn chế ({sid}).")
                 skill_md_bytes = skill_registry.verified_member(stored_skill, "SKILL.md")
                 if not stored_skill.get("security"):
                     raise ValueError("Chưa xác minh được kết quả quét gói Skill.")
@@ -346,6 +352,11 @@ class ExperimentService:
                 }
             )
         primary = loaded_skills[0] if loaded_skills else {}
+        selection_trace = {
+            "desktop_selected_ids": body.desktop_selected_skill_ids,
+            "received_ids": raw_ids,
+            "resolved_ids": [item["skill"]["id"] for item in loaded_skills],
+        }
         skill = primary.get("skill", {})
         skill_bytes = primary.get("skill_md_bytes")
         model = self._resolve_model(body.model)
@@ -358,6 +369,7 @@ class ExperimentService:
             if workbook.sha256(source.read_bytes()) != snap["source_sha256"]:
                 raise ValueError("Workbook đã thay đổi khi đọc dữ liệu.")
             truth["request_requirements"] = criteria
+            truth["semantic_protocol"] = semantics.PROTOCOL_VERSION
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
         if functional and (
@@ -497,7 +509,7 @@ class ExperimentService:
             "id": identifier,
             "created_at": now(),
             "state": "queued",
-            "protocol_version": "autonomous-v1",
+            "protocol_version": semantics.PROTOCOL_VERSION,
             "recovery_enabled": body.recovery_enabled,
             "backend_version": __version__,
             "conversation_id": conversation_id,
@@ -695,6 +707,14 @@ class ExperimentService:
                 "task_id": run["id"],
                 "state": "queued",
                 "is_baseline": not resolved["skill_included"],
+                "selection_trace": {
+                    **selection_trace,
+                    "blocked_ids": [
+                        item["skill_id"] for item in skill_facts["skills_withheld"]
+                        if item["reason"] == "skillguard_blocked"
+                    ],
+                    "delivered_ids": [],
+                },
                 "resolved": resolved,
                 "skillguard": {
                     **{k: v for k, v in decision.items() if k != "delivered_text"},
@@ -1011,6 +1031,10 @@ class ExperimentService:
 
         async def freeze_initial(initial):
             original = initial["report"] or {}
+            initial["verification"] = semantics.assess_turn(
+                truth["request_requirements"], initial["answer"], original.get("validation"),
+                initial["mcp_journal"], snap,
+            )
             initial["assessment"] = analysis.assess(
                 {
                     **record,
@@ -1076,6 +1100,29 @@ class ExperimentService:
         record["isolation"] = evidence.get("isolation")
         record["delivery"] = evidence.get("delivery")
         record["skill_delivery"] = evidence.get("skill_delivery")
+        selection = record["selection_trace"]
+        delivered_entries = [
+            entry for entry in (record["skill_delivery"] or {}).get("skills", [])
+            if entry.get("in_acp_prompt")
+        ]
+        selection["delivered_ids"] = [entry["skill_id"] for entry in delivered_entries]
+        if delivered_entries:
+            submitted = next(
+                exchange["params"]["prompt"][0]["text"] for exchange in evidence["acp_exchanges"]
+                if exchange["method"] == "session/prompt"
+            )
+            delivery_dir = folder / "delivered-skills"
+            delivery_dir.mkdir()
+            for entry in delivered_entries:
+                begin, end = receipt_extra["_markers"][entry["skill_id"]]
+                start = submitted.index(begin)
+                block = submitted[start:start + entry["block_chars"]]
+                body = block[len(begin) + 1:-len(end) - 1].encode("utf-8")
+                name = f'{entry["skill_id"]}.md'
+                (delivery_dir / name).write_bytes(body)
+                entry["delivered_file"] = f"delivered-skills/{name}"
+                entry["delivered_file_sha256"] = workbook.sha256(body)
+        evidence["selection_trace"] = selection
         record["report_status"] = evidence["report_status"]
         record["state_detail"] = evidence.get("state")
         record["error"] = evidence.get("error")
@@ -1107,6 +1154,7 @@ class ExperimentService:
                     {key: value for key, value in candidate.items() if key != "path"}
                 )
         record["initial_last_sequence"] = evidence.get("initial_last_sequence")
+        record["verification"] = (evidence.get("initial_outcome") or {}).get("verification")
         record["turns"] = {
             "initial": {
                 "state": evidence.get("initial_turn_state"),
@@ -1220,6 +1268,18 @@ class ExperimentService:
             and validation.get("matches_mcp_receipt")
         )
         if evidence.get("recovery"):
+            recovery_report = evidence["recovery"].get("report") or {}
+            recovery_verification = semantics.assess_turn(
+                truth["request_requirements"], evidence.get("recovery_answer"),
+                recovery_report.get("validation"), evidence.get("mcp_journal") or [], snap,
+            )
+            recovery_proposals = recovery_verification["proposals"]
+            recovery_verification["proposals"] = [
+                proposal for proposal in recovery_proposals
+                if proposal["sequence"] > (evidence.get("initial_last_sequence") or 0)
+            ]
+            evidence["recovery"]["verification"] = recovery_verification
+            record["turns"]["recovery"]["verification"] = recovery_verification
             evidence["recovered"] = (
                 evidence["recovery"]["state"] == "completed"
                 and report_verified(evidence["recovery"].get("report") or {})

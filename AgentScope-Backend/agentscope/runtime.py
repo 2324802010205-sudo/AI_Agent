@@ -252,6 +252,7 @@ class Orchestrator:
         *,
         discover_skill: bool | None = None,
         skill_ids: list[str] | None = None,
+        desktop_selected_skill_ids: list[str] | None = None,
         report_requirements: dict | None = None,
     ):
         settings = self.configuration()
@@ -276,6 +277,10 @@ class Orchestrator:
             run["requested_skill_ids"] = list(dict.fromkeys(
                 skill_ids if skill_ids is not None else [skill_id] if skill_id else []
             ))
+        run["selection_trace"] = {
+            "desktop_selected_ids": desktop_selected_skill_ids,
+            "received_ids": skill_ids if skill_ids is not None else [skill_id] if skill_id else [],
+        }
         self.store.put("tasks", run)
         self.controls[run["id"]] = RunControl()
         self.live_runs[run["id"]] = run
@@ -586,6 +591,8 @@ class Orchestrator:
                 )
                 raise
             skills = [skill for skill, _ in skill_sources]
+            run["selection_trace"]["resolved_ids"] = [skill["id"] for skill in skills]
+            self.store.put("tasks", run)
             if files and not (skills or withheld) and run["provider"] != "antigravity":
                 run.update(is_baseline=True, skill_count=0)
                 self.store.put("tasks", run)

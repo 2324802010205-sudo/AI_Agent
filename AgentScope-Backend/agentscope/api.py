@@ -180,7 +180,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         return {
             "status": "ready",
             "version": __version__,
-            "research_protocol": "autonomous-v1",
+            "research_protocol": "autonomous-v2",
             "policy": "application-level",
             "local_models": False,
         }
@@ -226,6 +226,10 @@ def create_app(config: Config | None = None) -> FastAPI:
             raise HTTPException(422, "Dùng skill_id hoặc skill_ids.")
         if body.auto_skill and explicit_skill:
             raise HTTPException(422, "Chọn tự động hoặc chỉ định Skill cho lượt này.")
+        if body.desktop_selected_skill_ids is not None and (
+            body.auto_skill or body.skill_ids != body.desktop_selected_skill_ids
+        ):
+            raise HTTPException(422, "Danh sách Skill trong yêu cầu không khớp lựa chọn Desktop.")
         if not body.content.strip():
             raise ValueError("Tin nhắn không được để trống.")
         if any(
@@ -292,6 +296,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             message["id"],
             body.skill_id,
             skill_ids=body.skill_ids,
+            desktop_selected_skill_ids=body.desktop_selected_skill_ids,
             discover_skill=body.auto_skill,
             report_requirements=(
                 body.report_requirements.model_dump(exclude_none=True)

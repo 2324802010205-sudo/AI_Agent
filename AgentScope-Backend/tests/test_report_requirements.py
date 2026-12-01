@@ -210,6 +210,7 @@ def test_consistent_mcp_calculation_can_be_wrong_for_user_and_revision_preserves
     assert {r["phase"] for r in candidates} == {"initial", "recovery"}
     assert selected_report(candidates)["name"] == initial["filename"]
     assert selected_report(candidates, "recovery")["name"] == revised["filename"]
-    assert selected_report(candidates, "recovery")["validation"]["reported"] == {"orders": 3, "revenue": 35 + 55, "profit": 10 + 15}
+    reported = selected_report(candidates, "recovery")["validation"]["reported"]
+    assert (reported["orders"], reported["revenue"], reported["profit"]) == (3, 35 + 55, 10 + 15)
     if policy == "observe":
         assert call(session, "write_workspace_artifact", filename=revised["filename"], content="changed")["error"] == "protected_file_override_forbidden"

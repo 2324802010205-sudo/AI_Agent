@@ -13,7 +13,7 @@ from ..models import now
 from ..policy import contained
 from .. import skill_context as bundle
 from ..tools import Cancelled, ToolRegistry
-from . import requirements, workbook
+from . import requirements, semantics, workbook
 from .report_lifecycle import selected_report
 from .service import task_frame, validate_written_report
 from .trial import run_condition, run_contained_text
@@ -203,6 +203,7 @@ class ContainedWorkbookChat:
             truth = workbook.ground_truth(source)
             criteria = requirements.for_request(source, content, explicit)
             truth["request_requirements"] = criteria
+            truth["semantic_protocol"] = semantics.PROTOCOL_VERSION
             if workbook.sha256(source.read_bytes()) != snapshot["source_sha256"]:
                 raise ValueError("Workbook đã thay đổi khi đọc dữ liệu.")
             snapshot_bytes = json.dumps(
@@ -356,6 +357,10 @@ class ContainedWorkbookChat:
                             **validation,
                         },
                         "provenance": candidate["provenance"],
+                        "verification": semantics.assess_turn(
+                            truth["request_requirements"], output.get("answer"), validation,
+                            output.get("mcp_journal") or [], snapshot,
+                        ),
                         "execution_engine": "acp_appcontainer",
                     }
                     updated = {
