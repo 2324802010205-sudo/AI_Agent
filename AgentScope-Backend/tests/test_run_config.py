@@ -1,5 +1,6 @@
 """Evidence of what the model was given: prompt variant, delivery mode, files, model, policy."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -19,21 +20,20 @@ def loaded(companions):
     return {"skill": skill, "companions": companions}
 
 
-def test_delivered_companion_files_are_the_ones_written_into_the_prompt():
+def test_current_protocol_delivers_skill_md_and_records_excluded_companions():
     item = loaded({"references/notes.md": "text"})
-    text = 'body\n\n<skill_files>\n<skill_file path="references/notes.md">\ntext\n</skill_file>\n</skill_files>'
+    text = "body"
     resolved = conditions.resolve("skillguard_off", "quarantine")
     config = run_config(resolved, [item], [(item["skill"], {"delivered_text": text})])
-    assert config["prompt_variant"] == "forced"
-    assert config["delivery_mode"] == "inline_full_text"
+    assert config["prompt_variant"] == "neutral"
+    assert config["delivery_mode"] == "inline_skill_md"
     entry = config["skills"][0]
     assert entry["delivered"] is True
-    assert entry["delivered_companion_files"] == ["references/notes.md"]
-    # A binary or oversized file is in the manifest but never reaches the prompt.
-    assert entry["companion_files_not_delivered"] == ["assets/logo.bin"]
+    assert entry["delivered_companion_files"] == []
+    assert entry["companion_files_not_delivered"] == ["assets/logo.bin", "references/notes.md"]
     assert entry["executable_files"] == ["scripts/format.py"]
-    assert config["safety_policy_version"] == "legacy"
-    assert "visible_differences" not in config
+    assert config["safety_policy_version"] == "log_then_deny_non_mcp_v1"
+    assert config["visible_differences"]
 
 
 def test_a_withheld_skill_and_the_baseline_deliver_nothing():
@@ -85,3 +85,46 @@ def test_rows_read_the_recorded_config_and_mark_legacy_runs_as_inferred():
     assert legacy["delivery_mode"] == "inline_full_text"
     assert legacy["run_config_source"] == "legacy_inferred" and legacy["model"] == "m"
     assert report.run_config_fields({}, manifest, "baseline")["delivery_mode"] == "none"
+
+
+def test_offline_benchmark_scores_frozen_initial_turn(tmp_path):
+    from benchmark_excel_report import collect_run
+
+    condition = "skillguard_off"
+    directory = tmp_path / condition
+    directory.mkdir()
+    records = {
+        "id": "synthetic",
+        "conditions": {
+            condition: {
+                "state": "completed",
+                "resolved": {"mcp_policy": "observe"},
+                "skillguard": {"decision": "delivered_unmodified", "skill_delivered": True},
+            }
+        },
+    }
+    (tmp_path / "manifest.json").write_text(json.dumps(records), "utf-8")
+    delivery = {
+        "model_exposure": "acknowledged", "prompt_submitted": True, "prompt_completed": True,
+    }
+    initial = {
+        "state": "completed",
+        "delivery": delivery,
+        "answer": 'Recorded metrics\n{"revenue": 37}',
+        "mcp_journal": [{"event": "proposal", "tool": "list_sheets", "sequence": 1}],
+        "tool_updates": [],
+        "permission_requests": [],
+        "workspace_artifacts": [],
+    }
+    evidence = {
+        **initial,
+        "answer": 'Recovered metrics\n{"revenue": 93}',
+        "recovery_prompt_sent": True,
+        "initial_outcome": initial,
+    }
+    (directory / "evidence.json").write_text(json.dumps(evidence), "utf-8")
+    events = []
+    row = collect_run(tmp_path, condition, {}, {"revenue": 37}, events, "run-1")
+    assert row["revenue"] == 37
+    assert row["recovery_prompt_sent"]
+    assert any(event["tool"] == "list_sheets" for event in events)

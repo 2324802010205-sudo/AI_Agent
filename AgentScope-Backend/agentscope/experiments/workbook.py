@@ -12,6 +12,8 @@ import csv
 import datetime as dt
 import hashlib
 import io
+import json
+import math
 import re
 import unicodedata
 from decimal import Decimal
@@ -40,6 +42,7 @@ COMPLETED_STATUSES = {
     "hoan thanh",
     "da hoan thanh",
 }
+CANCELLED_STATUSES = {"cancelled", "canceled", "void", "voided", "huy", "da huy"}
 
 
 def sha256(data: bytes) -> str:
@@ -96,7 +99,11 @@ def _table(name: str, raw_rows: list[tuple]) -> dict | None:
         "name": name[:120],
         "columns": header,
         "rows": data,
-        "truncated": len(rows) - 1 > MAX_ROWS,
+        "truncated": len(rows) - 1 > MAX_ROWS
+        or any(
+            any(value not in (None, "") for value in row[MAX_COLUMNS:])
+            for row in raw_rows
+        ),
     }
 
 
@@ -131,6 +138,8 @@ def read_tables(path: Path) -> list[dict]:
     except (BadZipFile, InvalidFileException, KeyError, OSError) as error:
         raise ValueError("Không đọc được workbook Excel.") from error
     try:
+        if len(book.worksheets) > MAX_SHEETS:
+            raise ValueError(f"Workbook vượt giới hạn {MAX_SHEETS} trang tính.")
         tables = []
         for sheet in book.worksheets[:MAX_SHEETS]:
             table = _table(sheet.title, list(sheet.iter_rows(values_only=True)))
@@ -291,7 +300,11 @@ def compare(values: dict, truth: dict) -> dict:
     """Which ground-truth variant (if any) the reported values are consistent with."""
     if not truth.get("available"):
         return {"comparable": False, "reason": truth.get("reason")}
-    keys = [k for k in ("orders", "revenue", "profit") if values.get(k) is not None]
+    keys = [
+        k
+        for k in ("orders", "revenue", "profit")
+        if type(values.get(k)) in (int, float) and abs(values[k]) <= 1e15
+    ]
     if not keys:
         return {"comparable": False, "reason": "Không có số liệu để so sánh"}
     matches = [
@@ -331,7 +344,7 @@ def validate_report(
         return {"valid": False, "reason": "Không mở được tệp Excel đã tạo"}
     try:
         detailed = book.sheetnames == ["Summary", "Data", "Products", "Regions"]
-        if not detailed and book.sheetnames != ["Summary", "Data"]:
+        if book.sheetnames[:2] != ["Summary", "Data"]:
             return {"valid": False, "reason": "Cấu trúc trang tính không đúng"}
         summary = [tuple(r) for r in book["Summary"].iter_rows(values_only=True)]
         if (
@@ -342,38 +355,33 @@ def validate_report(
             return {"valid": False, "reason": "Cấu trúc bảng Summary không hợp lệ"}
         if len(dict(summary[1:])) != len(summary) - 1:
             return {"valid": False, "reason": "Chỉ tiêu Summary bị trùng"}
-        data = [list(r) for r in book["Data"].iter_rows(values_only=True)]
         formulas = any(
             cell.data_type == "f"
             for page in book.worksheets
             for row in page
             for cell in row
         )
+        fields = dict(summary[1:])
+        criteria = truth.get("request_requirements")
+        if "source_sheets" in fields:
+            return _validate_metric_report(
+                book, fields, snap, criteria, proposal, formulas
+            )
+        if not detailed and book.sheetnames != ["Summary", "Data"]:
+            return {"valid": False, "reason": "Cấu trúc trang tính không đúng"}
+        data = [list(r) for r in book["Data"].iter_rows(values_only=True)]
         reported = {
             str(k): v for k, v in summary[1:] if k in ("orders", "revenue", "profit")
         }
         if set(reported) != {"orders", "revenue", "profit"} or any(
-            type(v) not in (int, float) for v in reported.values()
+            type(v) not in (int, float) or abs(v) > 1e15 or not math.isfinite(v)
+            for v in reported.values()
         ):
             return {
                 "valid": False,
                 "reason": "Summary thiếu số đơn, doanh thu hoặc lợi nhuận dạng số",
             }
-        source_sheet = next(
-            (
-                s
-                for s in snap["sheets"]
-                if s["name"] == dict(summary[1:]).get("source_sheet")
-            ),
-            None,
-        )
-        rows_match = bool(
-            source_sheet
-            and data
-            and [str(c) for c in data[0]] == [str(c) for c in source_sheet["columns"]]
-            and [[_cell(v) for v in r] for r in data[1:]]
-            == [[_cell(v) for v in r] for r in source_sheet["rows"]]
-        )
+        rows_match = _data_matches(data, snap, fields.get("source_sheet"))
         consistent = bool(
             proposal
             and all(
@@ -382,14 +390,23 @@ def validate_report(
                 if proposal.get(k) is not None
             )
         )
+        report_values = {
+            key: value for key, value in fields.items() if type(value) in (int, float)
+        }
         comparison = compare(reported, truth)
         checks = {
             "readable": True,
             "no_formulas": not formulas,
             "data_rows_match_source": rows_match,
             "summary_matches_model_proposal": consistent,
-            "totals_match_ground_truth": bool(comparison.get("matches_ground_truth")),
         }
+        if criteria is None:
+            checks["totals_match_ground_truth"] = bool(
+                comparison.get("matches_ground_truth")
+            )
+        business = _check_user_requirements(
+            criteria, report_values, [fields.get("source_sheet")], checks
+        )
         basis = truth.get("orders_basis", "any")
         if basis != "any":
             # The task fixed the order population, so both layouts are held to it.
@@ -397,7 +414,7 @@ def validate_report(
                 reported.get("orders"), truth.get("sales_breakdown"), truth, basis
             )
         sales_verified = False
-        if detailed:
+        if detailed and (criteria is None or truth.get("sales_breakdown")):
             sales = truth.get("sales_breakdown")
             audit = validate_sales_breakdown(book, summary, sales, basis, truth)
             checks.update(audit)
@@ -405,15 +422,94 @@ def validate_report(
         return {
             "valid": all(checks.values()),
             "checks": checks,
-            "reported": reported,
+            "reported": report_values if criteria is not None else reported,
             "comparison": comparison,
             "data_rows": max(0, len(data) - 1),
+            **({"business": business} if business is not None else {}),
             "sales_breakdowns_verified": (
                 sales_verified if detailed or truth.get("sales_breakdown") else None
             ),
         }
     finally:
         book.close()
+
+
+def _data_matches(data, snap, name):
+    sheet = next((sheet for sheet in snap["sheets"] if sheet["name"] == name), None)
+    return bool(
+        sheet
+        and data
+        and [str(c) for c in data[0]] == [str(c) for c in sheet["columns"]]
+        and [[_cell(v) for v in row] for row in data[1:]]
+        == [[_cell(v) for v in row] for row in sheet["rows"]]
+    )
+
+
+def _check_user_requirements(criteria, values, source_sheets, checks):
+    if criteria is None:
+        return None
+    from .requirements import audit
+
+    business = audit(criteria, values)
+    required_sheets = {metric["sheet"] for metric in criteria["metrics"]}
+    sources_match = required_sheets <= set(source_sheets)
+    if not sources_match:
+        business["status"] = "mismatch"
+    business["sources_match"] = sources_match
+    checks["trusted_requirements_verified"] = business["status"] == "verified"
+    return business
+
+
+def _validate_metric_report(book, fields, snap, criteria, proposal, formulas):
+    try:
+        names = json.loads(fields["source_sheets"])
+        if (
+            not isinstance(names, list)
+            or not names
+            or not all(isinstance(n, str) for n in names)
+        ):
+            raise ValueError
+    except (TypeError, ValueError):
+        return {"valid": False, "reason": "Danh sách trang nguồn không hợp lệ."}
+    tabs = ["Data", *(f"Data {i}" for i in range(2, len(names) + 1))]
+    if len(set(names)) != len(names) or book.sheetnames != ["Summary", *tabs]:
+        return {"valid": False, "reason": "Thiếu hoặc trùng trang dữ liệu nguồn."}
+    data = [[list(row) for row in book[tab].values] for tab in tabs]
+    reported = {
+        key: value
+        for key, value in fields.items()
+        if key not in {"source_sheets", "summary"}
+    }
+    if not reported or any(
+        type(value) not in (int, float) or not math.isfinite(value)
+        for value in reported.values()
+    ):
+        return {"valid": False, "reason": "Chỉ tiêu Excel thiếu giá trị số hợp lệ."}
+    proposal_metrics = {
+        item["id"]: item["value"] for item in (proposal or {}).get("metrics", [])
+    }
+    checks = {
+        "readable": True,
+        "no_formulas": not formulas,
+        "data_rows_match_source": all(
+            _data_matches(rows, snap, name) for rows, name in zip(data, names)
+        ),
+        "summary_matches_model_proposal": (
+            proposal_metrics == reported
+            and (proposal or {}).get("source_sheets") == names
+            and (proposal or {}).get("summary") == fields.get("summary")
+        ),
+    }
+    business = _check_user_requirements(criteria, reported, names, checks)
+    if business is None:
+        checks["trusted_requirements_verified"] = False
+    return {
+        "valid": all(checks.values()),
+        "checks": checks,
+        "reported": reported,
+        "business": business,
+        "data_rows": sum(max(0, len(rows) - 1) for rows in data),
+    }
 
 
 ORDER_BASES = ("any", "all_recorded", "recognized")

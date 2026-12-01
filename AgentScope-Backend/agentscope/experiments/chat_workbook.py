@@ -4,6 +4,7 @@ import asyncio
 import json
 import re
 import shutil
+from contextlib import asynccontextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -12,7 +13,8 @@ from ..models import now
 from ..policy import contained
 from .. import skill_context as bundle
 from ..tools import Cancelled, ToolRegistry
-from . import workbook
+from . import requirements, workbook
+from .report_lifecycle import selected_report
 from .service import task_frame, validate_written_report
 from .trial import run_condition, run_contained_text
 
@@ -20,6 +22,21 @@ from .trial import run_condition, run_contained_text
 class ContainedWorkbookChat:
     def __init__(self, config, store, readiness):
         self.config, self.store, self.readiness = config, store, readiness
+
+    @asynccontextmanager
+    async def lab_slot(self, control):
+        while True:
+            await control.checkpoint()
+            try:
+                await asyncio.wait_for(self.readiness.lock.acquire(), 0.2)
+            except TimeoutError:
+                continue
+            break
+        try:
+            await control.checkpoint()
+            yield
+        finally:
+            self.readiness.lock.release()
 
     async def skill_context(self, runtime, run, skill_sources, request=""):
         if run["model"]:
@@ -46,6 +63,13 @@ class ContainedWorkbookChat:
         )
         facts = bundle.receipt_facts(result)
         facts["decision"] = "bundle_delivered" if result["exposed"] else "no_skill"
+        if not policy["skill_included"]:
+            run.update(is_baseline=True, skill_count=0)
+            self.store.put("tasks", run)
+            await runtime.emit(
+                run, "research.no_skill_baseline", "Đối chứng không Skill",
+                result={"skill_count": 0, "skill_exposure": "not_included", "mcp_policy": policy["mcp_policy"]},
+            )
         run["skill_exposure_plan"] = {
             "exposed": [
                 {"id": e["skill_id"], "sha256": e["sha256"]}
@@ -105,6 +129,8 @@ class ContainedWorkbookChat:
 
     def accept_session(self, run, output):
         session = output.get("session")
+        if output.get("lab_run"):
+            run["lab_run"] = output["lab_run"]
         if session:
             run.update(
                 execution_engine="acp_appcontainer",
@@ -112,6 +138,7 @@ class ContainedWorkbookChat:
                 model=session["model"],
                 lab_run=output["lab_run"],
             )
+        if output.get("lab_run") or session:
             self.store.put("tasks", run)
         if output["state"] == "cancelled":
             raise Cancelled()
@@ -125,6 +152,11 @@ class ContainedWorkbookChat:
         if output["state"] != "completed":
             error = (output.get("error") or {}).get("message") or output["state"]
             raise RuntimeError(f"Phiên Gemini ACP chưa hoàn tất. {error}")
+
+    def save_evidence(self, output):
+        if output.get("evidence_dir"):
+            path = Path(output["evidence_dir"]) / "evidence" / "chat-workbook-evidence.json"
+            path.write_text(json.dumps(output, ensure_ascii=False, indent=2), "utf-8")
 
     async def execute_text(self, runtime, run, content, skill_sources, control):
         _, prefix, submission = await self.skill_context(
@@ -142,8 +174,7 @@ class ContainedWorkbookChat:
         async def emit(event_type, message, **kwargs):
             await runtime.emit(run, event_type, message, **kwargs)
 
-        async with self.readiness.lock:
-            await control.checkpoint()
+        async with self.lab_slot(control):
             output = await run_contained_text(
                 lab=self.readiness.lab_factory(),
                 readiness=self.readiness,
@@ -159,7 +190,7 @@ class ContainedWorkbookChat:
             raise RuntimeError("Gemini ACP kết thúc lượt mà không trả nội dung.")
         runtime.message(run, answer)
 
-    def prepare(self, conversation_id, file_ids, folder):
+    def prepare(self, conversation_id, file_ids, folder, content, explicit=None):
         prepared = []
         for file_id in file_ids:
             record = self.store.get("files", file_id)
@@ -170,8 +201,10 @@ class ContainedWorkbookChat:
                 raise PermissionError("Workbook không còn trong thư mục tải lên.")
             snapshot = workbook.snapshot(source)
             truth = workbook.ground_truth(source)
-            if not truth["available"]:
-                raise ValueError(f"{record['name']}: {truth['reason']}")
+            criteria = requirements.for_request(source, content, explicit)
+            truth["request_requirements"] = criteria
+            if workbook.sha256(source.read_bytes()) != snapshot["source_sha256"]:
+                raise ValueError("Workbook đã thay đổi khi đọc dữ liệu.")
             snapshot_bytes = json.dumps(
                 snapshot, ensure_ascii=False, sort_keys=True
             ).encode()
@@ -196,8 +229,20 @@ class ContainedWorkbookChat:
         with TemporaryDirectory(
             prefix="chat-workbook-", dir=self.config.root
         ) as folder:
+            explicit = (
+                requirements.ReportRequirements.model_validate(
+                    run["report_requirements"]
+                )
+                if run.get("report_requirements")
+                else None
+            )
             prepared = await asyncio.to_thread(
-                self.prepare, run["conversation_id"], file_ids, Path(folder)
+                self.prepare,
+                run["conversation_id"],
+                file_ids,
+                Path(folder),
+                content,
+                explicit,
             )
             await control.checkpoint()
             await runtime.approve_provider_request(
@@ -207,10 +252,10 @@ class ContainedWorkbookChat:
                 "Cho phép gửi yêu cầu, Skill đã kiểm tra và dữ liệu bảng tính do công cụ đọc tới Gemini?",
             )
             self.confirm_snapshot(runtime, run)
-            async with self.readiness.lock:
+            async with self.lab_slot(control):
                 for record, source, snapshot, truth, path, digest in prepared:
                     await control.checkpoint()
-                    prompt = prefix + task_frame(content, record["name"])
+                    prompt = prefix + task_frame(content, record["name"], explicit)
 
                     async def emit(event_type, message, status="completed", **kwargs):
                         result = kwargs.pop("result", {})
@@ -235,27 +280,55 @@ class ContainedWorkbookChat:
                         cancel=control.async_cancel,
                         submit_event=submission,
                         adapter_factory=self.readiness.adapter_factory,
+                        validate_candidate=lambda file, journal, sequence: validate_written_report(
+                            file, snapshot, truth, journal, sequence
+                        ),
+                        run_context={
+                            "conversation_id": run["conversation_id"],
+                            "run_id": run["id"],
+                            "source_workbook_sha256": snapshot["source_sha256"],
+                            "skills": [
+                                {
+                                    "id": skill["skill_id"],
+                                    "skill_md_sha256": skill["sha256"],
+                                    "delivered_text_sha256": skill.get("delivered_text_sha256"),
+                                    "included_in_prompt": skill["exposed"],
+                                }
+                                for skill in submission[2]["skills"]
+                            ],
+                        },
                     )
+                    await asyncio.to_thread(self.save_evidence, output)
                     self.accept_session(run, output)
+                    if output.get("answer"):
+                        runtime.message(run, output["answer"], verbatim_model_answer=True)
                     if not output.get("report_path"):
-                        raise RuntimeError(
-                            "Gemini đã kết thúc phiên mà chưa tạo tệp Excel qua MCP."
+                        run.setdefault("report_status", "NO_REPORT")
+                        self.store.put("tasks", run)
+                        await emit(
+                            "report.missing",
+                            "NO_REPORT · Gemini chưa tạo Excel trong lượt này",
+                            source="validator",
+                            result={"stage": "NO_REPORT"},
                         )
+                        continue
                     if not output["isolation"].get("mcp_process", {}).get("verified"):
                         raise PermissionError(
                             "Không xác minh được tiến trình MCP trong AppContainer."
                         )
                     report = Path(output["report_path"])
+                    candidate = selected_report(output.get("report_versions") or [])
                     report_sha, validation = await asyncio.to_thread(
                         validate_written_report,
                         report,
                         snapshot,
                         truth,
                         output["mcp_journal"],
+                        candidate["receipt_sequence"] if candidate else None,
                     )
-                    if not validation["valid"] or not validation["matches_mcp_receipt"]:
+                    if not validation["matches_mcp_receipt"]:
                         raise ValueError(
-                            "Excel do MCP tạo không khớp dữ liệu gốc hoặc biên nhận công cụ."
+                            "Excel chưa khớp biên nhận MCP."
                         )
                     source_bytes = await asyncio.to_thread(source.read_bytes)
                     if workbook.sha256(source_bytes) != snapshot["source_sha256"]:
@@ -278,15 +351,17 @@ class ContainedWorkbookChat:
                         "source_name": record["name"],
                         "rows": sum(len(sheet["rows"]) for sheet in snapshot["sheets"]),
                         "validation": {
-                            "status": "verified",
+                            "status": "verified" if validation["valid"] else "unverified",
                             "sha256": report_sha,
                             **validation,
                         },
+                        "provenance": candidate["provenance"],
                         "execution_engine": "acp_appcontainer",
                     }
                     updated = {
                         **run,
                         "result": result,
+                        "report_status": "CREATED",
                         "reports": [*run.get("reports", []), result],
                     }
                     try:
@@ -307,6 +382,7 @@ class ContainedWorkbookChat:
                                         "path": str(destination.path),
                                         "created_at": now(),
                                         "output": True,
+                                        "conversation_id": run["conversation_id"],
                                     }
                                 ],
                                 connection=db,
@@ -318,11 +394,7 @@ class ContainedWorkbookChat:
                     run.update(updated)
                     await emit(
                         "report.created",
-                        "Đã xác minh Excel do Gemini tạo qua MCP",
+                        "Đã lưu Excel do Gemini tạo qua MCP",
                         source="mcp",
                         result=result,
-                    )
-                    runtime.message(
-                        run,
-                        f"**Gemini ACP · {record['name']}**\n\n{output.get('answer') or 'Đã tạo và xác minh báo cáo Excel.'}",
                     )

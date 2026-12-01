@@ -52,7 +52,8 @@ async def approved(client, sample_skill):
 
 
 async def send_file(
-    client, content=b"region,revenue,cost\nHanoi,100,30\nDanang,200,70\n", mode="real"
+    client, content=b"region,revenue,cost\nHanoi,100,30\nDanang,200,70\n", mode="real",
+    *, skill_id=None,
 ):
     uploaded = await client.post(
         "/api/files", files={"file": ("sample.csv", content, "text/csv")}
@@ -65,6 +66,7 @@ async def send_file(
             "content": "Phân tích dữ liệu doanh thu và tạo báo cáo Excel",
             "attachment_ids": [uploaded.json()["id"]],
             "mode": mode,
+            **({"skill_id": skill_id} if skill_id else {}),
         },
     )
     assert response.status_code == 200, response.text

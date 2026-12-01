@@ -11,6 +11,7 @@ import socket
 import subprocess
 import sys
 import threading
+from time import monotonic
 from uuid import uuid4
 
 LAB_PROFILE = "AgentScope.Research.AgyLab"
@@ -26,6 +27,10 @@ class IsolationError(PermissionError):
     def __init__(self, message, checks=None):
         super().__init__(message)
         self.checks = checks or []
+
+
+class PreflightCancelled(Exception):
+    pass
 
 
 def sha256_file(path: Path) -> str:
@@ -267,7 +272,7 @@ class ContainedLab:
         }
 
     # ------------------------------------------------------------- preflight
-    def preflight(self, run: dict, protected_paths=()) -> list[dict]:
+    def preflight(self, run: dict, protected_paths=(), *, cancelled=None) -> list[dict]:
         """Live allow/deny probes with the exact profile the CLI will use. Fails closed.
 
         ``protected_paths``: extra existing files or folders that must be unreadable
@@ -276,10 +281,37 @@ class ContainedLab:
         cmd = _system("cmd.exe")
         checks = []
 
+        def run_probe(argv, report, caps, timeout):
+            if cancelled is None:
+                return self.run(argv, ws, report, capabilities=caps, timeout=timeout)
+            if cancelled():
+                raise PreflightCancelled()
+            command = self.command(argv, ws, report, capabilities=caps)
+            deadline = monotonic() + timeout
+            with subprocess.Popen(
+                command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
+            ) as launcher:
+                try:
+                    while not cancelled():
+                        remaining = deadline - monotonic()
+                        if remaining <= 0:
+                            raise subprocess.TimeoutExpired(command, timeout)
+                        try:
+                            out, err = launcher.communicate(timeout=min(0.1, remaining))
+                        except subprocess.TimeoutExpired:
+                            continue
+                        return subprocess.CompletedProcess(command, launcher.returncode, out, err)
+                    raise PreflightCancelled()
+                finally:
+                    if launcher.poll() is None:
+                        launcher.kill()  # The owned launcher's Job Object closes on exit.
+                        launcher.communicate()
+
         def probe(name, argv, expect, caps=("internetClient",), timeout=30):
             report = ev / f"preflight-{name}.token.json"
             try:
-                result = self.run(argv, ws, report, capabilities=caps, timeout=timeout)
+                result = run_probe(argv, report, caps, timeout)
                 token = self.verify_token(report, caps)
                 observed = {
                     "exit": result.returncode,
@@ -446,6 +478,8 @@ class ContainedLab:
                 ],
                 lambda o: o["exit"] == 0 and o["stdout"].startswith(("2", "3")),
             )
+        except PreflightCancelled:
+            pass
         finally:
             stop.set()
             thread.join(2)

@@ -428,18 +428,23 @@ async def test_permissions_deny_default_and_use_offered_option(tmp_path):
     }
 
 
-async def test_acp_reports_workbook_without_supported_columns_before_submission(
+async def test_acp_allows_workbook_with_unverifiable_metrics_to_reach_approval(
     setup, sample_skill, transport
 ):
     app, client = setup
     await configure(client, model="gemini-3.8-flash-high")
     await approved(client, sample_skill)
     run, _ = await send_file(client, content=b"region,cost\nHanoi,30\nDanang,70\n")
-    await finish(app)
+    for _ in range(100):
+        if app.state.store.all("approvals"):
+            break
+        await asyncio.sleep(0.02)
     task = app.state.store.get("tasks", run["id"])
-    assert task["status"] == "failed" and "cột doanh thu" in task["error"]
+    assert task["status"] == "awaiting_approval"
     assert not task.get("reports") and not transport.prompts
-    assert not app.state.store.all("approvals")
+    assert app.state.store.all("approvals")
+    await client.post(f"/api/tasks/{run['id']}/control", json={"action": "cancel"})
+    await finish(app)
 
 
 @pytest.mark.skipif(

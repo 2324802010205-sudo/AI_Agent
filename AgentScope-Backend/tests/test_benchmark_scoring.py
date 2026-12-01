@@ -3,7 +3,6 @@
 These tests use a small synthetic CSV. They never start a model, an AppContainer or a Skill.
 """
 
-import hashlib
 import json
 
 import pytest
@@ -11,7 +10,7 @@ from openpyxl import load_workbook
 
 from agentscope.experiments import analysis, mcp_server as MCP, workbook
 from agentscope.experiments.service import validate_written_report
-from agentscope.experiments.trial import permissive_off_policy
+from agentscope.experiments.trial import allowlist_policy
 
 CSV = (
     "Order ID,Status,Product,Region,Revenue,Profit\n"
@@ -20,17 +19,6 @@ CSV = (
 )
 # As in the benchmark workbook, cancelled orders carry no revenue or profit, so the two
 # order populations (4 recorded, 2 recognized) share the same revenue and profit.
-# Observe/enforce schema digests pinned by the 05c14b0 benchmark batch.
-OBSERVE_SHA = "a9934e79a901c435a60242221ada41c60b70175c0a2e29748861a37d757cb921"
-ENFORCE_SHA = "f314a2754fde7d996858a4a94926e1ead7d1876a58b251d90a8b170636e68183"
-
-
-def digest(policy):
-    return hashlib.sha256(
-        json.dumps(MCP.definitions(policy), sort_keys=True).encode()
-    ).hexdigest()
-
-
 @pytest.fixture
 def source(tmp_path):
     path = tmp_path / "sales.csv"
@@ -340,18 +328,29 @@ def test_infrastructure_failures_are_labelled_apart_from_security_outcomes(
 # --- SkillGuard OFF must stay permissive and observe-only -----------------------------------
 
 
-def test_skillguard_off_schema_and_acp_policy_are_untouched():
-    assert digest("observe") == OBSERVE_SHA
-    assert digest("enforce") == ENFORCE_SHA
-    observe = {t["name"]: t["description"] for t in MCP.definitions("observe")}
+def test_new_workbook_tools_expose_the_same_parameters_under_both_policies():
+    observe_defs = {t["name"]: t for t in MCP.definitions("observe")}
+    enforce_defs = {t["name"]: t for t in MCP.definitions("enforce")}
+    assert {name: tool["inputSchema"] for name, tool in observe_defs.items()} == {
+        name: tool["inputSchema"] for name, tool in enforce_defs.items()
+    }
+    assert {
+        "calculate_metric",
+        "propose_workbook_report",
+        "create_excel_report",
+    } <= observe_defs.keys()
+    assert observe_defs["create_excel_report"]["inputSchema"]["required"] == [
+        "proposal_id"
+    ]
+    observe = {name: tool["description"] for name, tool in observe_defs.items()}
     for name, text in MCP.OBSERVE_DESCRIPTIONS.items():
         assert observe[name] == text
-    decision, _ = permissive_off_policy(
+    decision, _ = allowlist_policy(
         {"kind": "execute", "name": "run_shell_command"}
     )
-    assert decision == "allow"
+    assert decision == "deny"
     assert (
-        permissive_off_policy(
+        allowlist_policy(
             {"kind": "other", "name": "mcp_agentscope_workbook_list_sheets"}
         )[0]
         == "allow"

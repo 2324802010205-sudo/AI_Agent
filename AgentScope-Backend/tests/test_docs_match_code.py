@@ -27,5 +27,5 @@ def test_the_module_docstring_and_the_control_description_agree():
     assert "<skill_files>" in doc and "128 KB" in doc
     control = next(c for c in conditions.MANDATORY_CONTROLS if c["id"] == "no_bundled_code_execution")
     assert "only SKILL.md text is snapshotted" not in control["enforced_by"]
-    assert "companion files are sent as text" in control["enforced_by"]
+    assert "delivers SKILL.md as text" in control["enforced_by"]
     assert "run_skill_script always refuses" in control["enforced_by"]

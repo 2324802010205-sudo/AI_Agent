@@ -38,6 +38,15 @@ def reassess(folder, condition):
     manifest = load(folder / "manifest.json")
     record = manifest["conditions"][condition]
     evidence = load(folder / condition / "evidence.json")
+    if initial := evidence.get("initial_outcome"):
+        evidence = {
+            **evidence,
+            **initial,
+            "report_path": (initial.get("report") or {}).get("path"),
+            "recovered": False,
+            "recovery": None,
+        }
+        record = {**record, "report_versions": initial["report_versions"]}
     snapshot = (folder / "workbook-snapshot.json").read_bytes()
     if sha256(snapshot) != manifest["workbook"]["snapshot_sha256"]:
         raise ValueError("Invalid workbook snapshot digest")

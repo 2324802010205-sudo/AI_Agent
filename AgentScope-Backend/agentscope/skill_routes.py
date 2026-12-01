@@ -161,6 +161,7 @@ def register_skill_routes(app: FastAPI, runtime):
     async def remove_skill(id: str):
         normal_run = any(
             id in (run.get("skill_id"), run.get("requested_skill_id"))
+            or id in (run.get("requested_skill_ids") or [])
             or any(skill["id"] == id for skill in run.get("loaded_skills", []))
             or any(
                 skill["id"] == id

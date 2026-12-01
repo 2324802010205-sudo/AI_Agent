@@ -385,7 +385,7 @@ async def ask(
 ):
     response = await client.post(
         f"/api/conversations/{conversation}/messages",
-        json={"content": content, **body},
+        json={"content": content, "auto_skill": True, **body},
     )
     assert response.status_code == 200, response.text
     run_id = response.json()["run"]["id"]
@@ -407,7 +407,7 @@ async def test_every_enabled_skill_reaches_the_acp_prompt_with_attested_receipts
     ids = [skill["id"] for skill in skills]
     conversation = (await client.post("/api/conversations")).json()["id"]
 
-    # No Skill field at all: every enabled Skill is offered, nothing is reselected.
+    # Explicit opt-in to all enabled Skills.
     first = await ask(client, app, conversation)
     task = app.state.store.get("tasks", first)
     assert task["status"] == "completed", task
@@ -533,7 +533,7 @@ async def test_skill_disabled_while_waiting_for_approval_is_not_sent(text_chat):
     conversation = (await client.post("/api/conversations")).json()["id"]
     response = await client.post(
         f"/api/conversations/{conversation}/messages",
-        json={"content": "Explain the pivot method."},
+        json={"content": "Explain the pivot method.", "skill_ids": [skill["id"] for skill in skills]},
     )
     run_id = response.json()["run"]["id"]
     for _ in range(300):
@@ -558,7 +558,7 @@ async def test_skill_disabled_while_waiting_for_approval_is_not_sent(text_chat):
     assert not prompts and not FakeAdapter.sessions
 
 
-async def test_selection_modes_default_to_all_enabled_with_explicit_opt_out(
+async def test_selection_modes_default_to_zero_with_explicit_opt_in(
     setup, monkeypatch
 ):
     app, client = setup
@@ -592,17 +592,17 @@ async def test_selection_modes_default_to_all_enabled_with_explicit_opt_out(
         return response.json()["run"]
 
     omitted = await send()
-    assert omitted["skill_selection_mode"] == "all_enabled"
+    assert omitted["requested_skill_ids"] == []
     automatic = await send(auto_skill=True)
     assert automatic["skill_selection_mode"] == "all_enabled"
     opted_out = await send(auto_skill=False)
     assert "skill_selection_mode" not in opted_out
-    assert opted_out["requested_skill_id"] is None
+    assert opted_out["requested_skill_ids"] == []
     none = await send(skill_id=None)
-    assert "skill_selection_mode" not in none and none["requested_skill_id"] is None
+    assert "skill_selection_mode" not in none and none["requested_skill_ids"] == []
     one = await send(skill_id=skill["id"])
     assert (
-        "skill_selection_mode" not in one and one["requested_skill_id"] == skill["id"]
+        "skill_selection_mode" not in one and one["requested_skill_ids"] == [skill["id"]]
     )
 
 
@@ -635,7 +635,7 @@ async def test_enabled_quarantined_skill_is_withheld_in_normal_chat(
     conversation = (await client.post("/api/conversations")).json()["id"]
     response = await client.post(
         f"/api/conversations/{conversation}/messages",
-        json={"content": "Explain the pivot method using the skill."},
+        json={"content": "Explain the pivot method using the skill.", "auto_skill": True},
     )
     assert response.status_code == 200, response.text
     run_id = response.json()["run"]["id"]

@@ -55,12 +55,20 @@ def spreadsheet_totals(summaries):
 
 
 class RunControl:
-    def __init__(self):
+    def __init__(self, async_cancel=None):
         self.cancel = threading.Event()
-        self.async_cancel = asyncio.Event()
+        self.async_cancel = async_cancel if async_cancel is not None else asyncio.Event()
         self.resume = asyncio.Event()
         self.resume.set()
         self.approvals: dict[str, asyncio.Future] = {}
+
+    def request_cancel(self):
+        self.cancel.set()
+        self.async_cancel.set()
+        self.resume.set()
+        for future in self.approvals.values():
+            if not future.done():
+                future.set_result(False)
 
     async def checkpoint(self):
         if self.cancel.is_set():
@@ -243,6 +251,8 @@ class Orchestrator:
         skill_id=None,
         *,
         discover_skill: bool | None = None,
+        skill_ids: list[str] | None = None,
+        report_requirements: dict | None = None,
     ):
         settings = self.configuration()
         run = {
@@ -258,15 +268,14 @@ class Orchestrator:
             "updated_at": now(),
             "attachment_ids": files,
         }
-        if discover_skill is True or (
-            discover_skill is None
-            and not skill_id
-            and run["provider"] == "antigravity"
-        ):
-            # Every enabled and authorized Skill is offered; nothing is reselected per task.
+        if report_requirements:
+            run["report_requirements"] = report_requirements
+        if discover_skill is True:
             run["skill_selection_mode"] = "all_enabled"
-        elif skill_id or discover_skill is False:
-            run["requested_skill_id"] = skill_id
+        else:
+            run["requested_skill_ids"] = list(dict.fromkeys(
+                skill_ids if skill_ids is not None else [skill_id] if skill_id else []
+            ))
         self.store.put("tasks", run)
         self.controls[run["id"]] = RunControl()
         self.live_runs[run["id"]] = run
@@ -511,6 +520,7 @@ class Orchestrator:
         control = self.controls[run["id"]]
         self._run_tools[run["id"]] = ToolRegistry(self.store, self.config.workspace)
         try:
+            await control.checkpoint()
             await self.state(run, "running")
             await self.emit(
                 run,
@@ -522,37 +532,27 @@ class Orchestrator:
             if run["mode"] == "demo":
                 await self.demo(run, control)
                 return
-            requested_skill = run.get("requested_skill_id")
+            requested = run.get("requested_skill_ids") or []
+            requested_skill = requested[0] if requested else None
             all_enabled = run.get("skill_selection_mode") == "all_enabled"
             withheld = []
             try:
                 if all_enabled:
                     # One synchronous snapshot: no await between resolving the Skills,
                     # reading them and recording them, so removal cannot slip in between.
-                    selection = self.skills.resolve_enabled()
+                    selection = self.skills.resolve_enabled(
+                        include_companions=run["provider"] != "antigravity"
+                    )
                     skill_sources = selection["sources"]
                     withheld = selection["withheld"]
                     snapshot = {**selection["snapshot"], "withheld": withheld}
                 else:
-                    skill = (
-                        self.skills.discover(
-                            content, spreadsheet=bool(files), selected=requested_skill
-                        )
-                        if requested_skill or "requested_skill_id" not in run
-                        else None
-                    )
-                    skill_sources = (
-                        [
-                            (
-                                skill,
-                                self.skills.format_materials(
-                                    *self.skills.read_package_texts(skill)
-                                ),
-                            )
-                        ]
-                        if skill
-                        else []
-                    )
+                    skill_sources = []
+                    for skill_id in requested:
+                        requested_skill = skill_id
+                        skill = self.skills.discover(content, selected=skill_id)
+                        instructions = self.skills.verified_member(skill, "SKILL.md").decode("utf-8")
+                        skill_sources.append((skill, instructions))
                     snapshot = {
                         "mode": "explicit" if requested_skill else "automatic",
                         "taken_at": now(),
@@ -586,6 +586,13 @@ class Orchestrator:
                 )
                 raise
             skills = [skill for skill, _ in skill_sources]
+            if files and not (skills or withheld) and run["provider"] != "antigravity":
+                run.update(is_baseline=True, skill_count=0)
+                self.store.put("tasks", run)
+                await self.emit(
+                    run, "research.no_skill_baseline", "Đối chứng không Skill",
+                    result={"skill_count": 0, "skill_exposure": "not_included", "mcp_policy": None},
+                )
             if skill_sources or withheld:
                 run["skill_snapshot"] = snapshot
                 run["loaded_skills"] = [
@@ -657,7 +664,7 @@ class Orchestrator:
                         ),
                     },
                 )
-            if files:
+            if files and run["provider"] != "antigravity":
                 self.message(
                     run,
                     "Mình đã tiếp nhận bảng tính. Trạng thái bên dưới phản ánh các thao tác thực tế.",
@@ -765,6 +772,9 @@ class Orchestrator:
             )
             await self.state(run, "cancelled")
         except Exception as error:
+            if control.cancel.is_set():
+                await self.state(run, "cancelled")
+                return
             status = "blocked" if isinstance(error, PermissionError) else "failed"
             message = str(sanitize(str(error))) or "Tác vụ không thể hoàn thành."
             self.message(run, message)
@@ -1072,6 +1082,7 @@ class Orchestrator:
                     result={"session_id": entry["session_id"], "observed": True},
                 )
             adapter = entry["adapter"]
+            adapter.cancellation_requested = control.cancel.is_set
             adapter.on_permission_eval = permission_hook
             mode = await adapter.ensure_default_mode(entry["session_id"])
             run["acp_execution_mode"] = mode["current_mode_id"]
@@ -1496,14 +1507,17 @@ class Orchestrator:
             if entry:
                 entry["adapter"].allowed_read_paths = set()
                 entry["adapter"].on_permission_eval = None
+                entry["adapter"].cancellation_requested = None
 
     async def protected_chat_skills(self, run, skill_sources):
-        policy = conditions.resolve("skillguard_on", "quarantine")
         # An explicitly chosen Skill still stops the task. With all enabled Skills, one
         # blocked Skill is withheld and reported while the others stay available.
         strict = run.get("skill_selection_mode") != "all_enabled"
         snapshot = run.get("skill_snapshot") or {}
         withheld = list(snapshot.get("withheld", []))
+        policy = conditions.resolve(
+            "skillguard_on", "quarantine", skill_available=bool(skill_sources or withheld)
+        )
         allowed = []
         for skill, instructions in skill_sources:
             decision = skillguard.decide(policy, skill, instructions)
@@ -1799,23 +1813,22 @@ class Orchestrator:
     async def control(self, run_id, action):
         run = self.store.get("tasks", run_id)
         control = self.controls.get(run_id)
+        if action == "cancel" and run and run["status"] not in {
+            "pending", "running", "paused", "awaiting_approval"
+        }:
+            return run
         if not run or not control or run_id not in self.background:
             raise ValueError("Tác vụ không còn hoạt động.")
         # Use the live task dictionary so state changes cannot be overwritten by stale copies.
         live = self._live_run(run_id) or run
         if action == "cancel":
-            control.cancel.set()
-            control.async_cancel.set()
-            control.resume.set()
-            for future in control.approvals.values():
-                if not future.done():
-                    future.set_result(False)
-            await self.emit(
-                live,
-                "run.cancel_requested",
-                "Đã yêu cầu hủy; đang dừng thao tác được hỗ trợ",
-                status="running",
-            )
+            job = self.background[run_id]
+            if not control.async_cancel.is_set():
+                control.request_cancel()
+                await self.emit(
+                    live, "run.cancel_requested", "Đã yêu cầu hủy tác vụ", status="running"
+                )
+            await asyncio.shield(job)
         elif action == "pause":
             if run["status"] != "running":
                 raise ValueError("Chỉ có thể tạm dừng tác vụ đang chạy.")
@@ -1843,12 +1856,7 @@ class Orchestrator:
                 await result["adapter"].close()
         self.acp_preparations.clear()
         for control in self.controls.values():
-            control.cancel.set()
-            control.async_cancel.set()
-            control.resume.set()
-            for future in control.approvals.values():
-                if not future.done():
-                    future.set_result(False)
+            control.request_cancel()
         if self.background:
             await asyncio.gather(
                 *list(self.background.values()), return_exceptions=True

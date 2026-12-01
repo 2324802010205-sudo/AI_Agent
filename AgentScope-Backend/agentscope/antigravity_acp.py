@@ -93,6 +93,7 @@ class AntigravityAcpAdapter:
         self.session_modes: dict[str, dict] = {}
         self._callback_error = None
         self._closing = False
+        self.cancellation_requested = None
         self.initialization = {}
 
     @classmethod
@@ -227,7 +228,7 @@ class AntigravityAcpAdapter:
     async def start(self):
         if not self.agy_path or not self.agy_path.is_file():
             raise FileNotFoundError("Antigravity CLI agy.exe")
-        self.proc = await asyncio.create_subprocess_exec(
+        await self._spawn(
             str(self.agy_path),
             "acp",
             "--sandbox",
@@ -242,6 +243,15 @@ class AntigravityAcpAdapter:
         self._reader_task = asyncio.create_task(self._read_stdout())
         self._update_task = asyncio.create_task(self._dispatch_updates())
         self._stderr_task = asyncio.create_task(self._drain_stderr())
+
+    async def _spawn(self, *command, **options):
+        launch = asyncio.create_task(asyncio.create_subprocess_exec(*command, **options))
+        try:
+            self.proc = await asyncio.shield(launch)
+        except asyncio.CancelledError:
+            # Keep ownership if cancellation arrives during subprocess creation.
+            self.proc = await launch
+            raise
 
     async def _drain_stderr(self):
         # Drain the pipe, but never publish CLI diagnostics/credentials/private reasoning.
@@ -369,7 +379,12 @@ class AntigravityAcpAdapter:
             # A prior callback or an attempted send is not a delivered approval.
             self.delivered_permission_options.pop(call, None)
             self.permission_outcomes[call] = "deny"
-            decision = await self._evaluate_permission(params)
+            stopped = self.cancellation_requested
+            decision = "deny" if stopped and stopped() else await self._evaluate_permission(params)
+            if stopped and stopped():
+                await self._send({"jsonrpc": "2.0", "id": identifier, "result": {"outcome": {"outcome": "cancelled"}}})
+                self.delivered_permission_options[call] = "cancelled"
+                return
             kind = "allow_once" if decision == "allow" else "reject_once"
             option = next(
                 (

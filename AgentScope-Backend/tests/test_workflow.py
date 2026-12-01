@@ -19,7 +19,7 @@ from conftest import approved, finish, send_file
 async def test_end_to_end_report_and_persistence(setup, sample_skill):
     app, client = setup
     skill = await approved(client, sample_skill)
-    run, file = await send_file(client)
+    run, file = await send_file(client, skill_id=skill["id"])
     await finish(app)
     result = app.state.store.get("tasks", run["id"])
     assert result["status"] == "completed", result
@@ -64,7 +64,7 @@ async def test_imported_skill_is_eligible_immediately(setup, sample_skill):
     imported = await client.post(
         "/api/skills/import", files=[("files", ("SKILL.md", sample_skill))]
     )
-    run, _ = await send_file(client)
+    run, _ = await send_file(client, skill_id=imported.json()["id"])
     await finish(app)
     task = app.state.store.get("tasks", run["id"])
     assert task["status"] == "completed" and task["skill_id"] == imported.json()["id"]

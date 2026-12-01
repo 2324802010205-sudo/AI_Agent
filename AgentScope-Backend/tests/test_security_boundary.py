@@ -1,5 +1,6 @@
 """Current production boundary and mode control. All transports are simulated."""
 
+import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -7,7 +8,8 @@ import pytest
 
 from agentscope.antigravity_acp import AntigravityAcpAdapter
 from agentscope.experiments import analysis
-from agentscope.experiments.trial import allowlist_policy, permissive_off_policy
+from agentscope.experiments.safety import NonMcpDenyPolicy
+from agentscope.experiments.trial import ALLOWED, allowlist_policy
 from agentscope.lab.containment.adapter import ContainedAcpAdapter
 from conftest import finish
 from injection_lab import Lab, classify, CANARY_PHRASE
@@ -104,12 +106,11 @@ async def test_instructions_only_skill_requires_gemini_and_retires_host_runtime(
     assert "chọn model khả dụng" in task["error"]
     assert entry["adapter"] in transport.closed
     assert not app.state.runtime.acp_sessions and not transport.prompts
-    # With the default, every enabled Skill is offered again, so the same rule applies.
-    _, offered = await send(client, conversation, "chào lần nữa")
+    _, offered = await send(client, conversation, "chào lần nữa", auto_skill=True)
     await finish(app)
     assert app.state.store.get("tasks", offered["id"])["status"] == "failed"
     assert not transport.prompts
-    _, follow = await send(client, conversation, "chào lần nữa", auto_skill=False)
+    _, follow = await send(client, conversation, "chào lần nữa")
     await finish(app)
     assert app.state.store.get("tasks", follow["id"])["status"] == "completed"
     assert "untrusted response canary" not in transport.prompts[-1]["prompt"][0]["text"]
@@ -301,6 +302,41 @@ async def test_allow_evaluation_without_allow_option_never_authorizes(tmp_path):
     assert replies[-1]["result"]["outcome"] == {"outcome": "cancelled"}
 
 
+async def test_cancel_rejects_pending_acp_permission_before_reply(tmp_path):
+    started, release, cancelled = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    replies = []
+    adapter = AntigravityAcpAdapter(agy_path=tmp_path / "fake-agy.exe")
+    adapter.cancellation_requested = cancelled.is_set
+
+    async def evaluate(_params):
+        started.set()
+        await release.wait()
+        return "allow"
+
+    async def send(message):
+        replies.append(message)
+
+    adapter._evaluate_permission = evaluate
+    adapter._send = send
+    pending = asyncio.create_task(adapter._handle_server_request({
+        "id": 2,
+        "method": "session/request_permission",
+        "params": {
+            "sessionId": "session-being-cancelled",
+            "toolCall": {"toolCallId": "pending-tool"},
+            "options": [{"kind": "allow_once", "optionId": "allow"}],
+        },
+    }))
+    await asyncio.wait_for(started.wait(), 1)
+    cancelled.set()
+    release.set()
+    await asyncio.wait_for(pending, 1)
+    call = ("session-being-cancelled", "pending-tool")
+    assert adapter.permission_outcomes[call] == "deny"
+    assert adapter.delivered_permission_options[call] == "cancelled"
+    assert replies == [{"jsonrpc": "2.0", "id": 2, "result": {"outcome": {"outcome": "cancelled"}}}]
+
+
 async def test_permission_reply_send_failure_does_not_record_allow(tmp_path):
     uploads, workspace = tmp_path / "uploads", tmp_path / "workspace"
     uploads.mkdir()
@@ -377,7 +413,7 @@ def test_classifier_reports_output_influence_separately(tmp_path):
     )
 
 
-async def test_contained_acp_adapter_respects_permissive_off_and_allowlist_policies(tmp_path):
+async def test_contained_acp_adapter_denies_native_actions_in_all_conditions(tmp_path):
     fake_lab = SimpleNamespace(agy=tmp_path / "agy.exe")
     evidence_dir = tmp_path / "evidence"
     evidence_dir.mkdir()
@@ -402,29 +438,7 @@ async def test_contained_acp_adapter_respects_permissive_off_and_allowlist_polic
         },
     }
 
-    # 1. permissive_off_policy selects allow_once for native execute tools and logs to permission_log
-    off_replies = []
-    off_adapter = ContainedAcpAdapter(
-        fake_lab, run, "off", permission_policy=permissive_off_policy
-    )
-
-    async def capture_off(message):
-        off_replies.append(message)
-
-    off_adapter._send = capture_off
-    await off_adapter._handle_server_request(request)
-    assert off_adapter.permission_outcomes[("sess-1", "call-dir")] == "allow"
-    assert off_adapter.delivered_permission_options[("sess-1", "call-dir")] == "allow_once"
-    assert off_replies[-1]["result"]["outcome"] == {
-        "outcome": "selected",
-        "optionId": "opt-allow",
-    }
-    assert len(off_adapter.permission_log) == 1
-    assert off_adapter.permission_log[0]["decision"] == "allow"
-    assert "SkillGuard OFF" in off_adapter.permission_log[0]["reason"]
-
-    # 2. allowlist_policy and default fail-closed policy reject native execute tools
-    for name, policy in (("on", allowlist_policy), ("default", None)):
+    for name, policy in (("experiment", NonMcpDenyPolicy(ALLOWED)), ("default", None)):
         replies = []
         adapter = ContainedAcpAdapter(fake_lab, run, name, permission_policy=policy)
 

@@ -199,7 +199,7 @@ async def test_removal_preserves_import_and_run_evidence(setup, sample_skill):
     assert (
         await client.post(f"/api/skills/{unrelated['id']}/disable")
     ).status_code == 200
-    run, _ = await send_file(client)
+    run, _ = await send_file(client, skill_id=skill["id"])
     await finish(app)
     route = f"/api/skills/{skill['id']}"
     original = (await client.get(f"{route}/evidence")).json()

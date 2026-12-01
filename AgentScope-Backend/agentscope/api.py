@@ -180,6 +180,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         return {
             "status": "ready",
             "version": __version__,
+            "research_protocol": "autonomous-v1",
             "policy": "application-level",
             "local_models": False,
         }
@@ -220,10 +221,9 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.post("/api/conversations/{id}/messages")
     async def send(id: str, body: SendMessage):
         conversation = require("conversations", id)
-        explicit_skill = "skill_id" in body.model_fields_set
-        # Omitting both fields offers every enabled Skill. Opt out with auto_skill=false
-        # or skill_id=null; pass skill_id to restrict the task to one installed Skill.
-        opted_out = "auto_skill" in body.model_fields_set and not body.auto_skill
+        explicit_skill = "skill_id" in body.model_fields_set or body.skill_ids is not None
+        if body.skill_id and body.skill_ids is not None:
+            raise HTTPException(422, "Dùng skill_id hoặc skill_ids.")
         if body.auto_skill and explicit_skill:
             raise HTTPException(422, "Chọn tự động hoặc chỉ định Skill cho lượt này.")
         if not body.content.strip():
@@ -250,6 +250,17 @@ def create_app(config: Config | None = None) -> FastAPI:
                         404, "Không tìm thấy tệp trong cuộc trò chuyện."
                     )
                 attached.append(public_file(file))
+            if body.report_requirements:
+                settings = runtime.configuration()
+                if (
+                    len(ids) != 1
+                    or settings["provider"] != "antigravity"
+                    or (body.mode or settings["mode"]) != "real"
+                ):
+                    raise HTTPException(
+                        422,
+                        "Tiêu chí đối chiếu cần một workbook trong phiên Antigravity ACP thật.",
+                    )
             message = {
                 "id": uid(),
                 "conversation_id": id,
@@ -280,8 +291,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             body.mode,
             message["id"],
             body.skill_id,
-            discover_skill=(
-                True if body.auto_skill else False if explicit_skill or opted_out else None
+            skill_ids=body.skill_ids,
+            discover_skill=body.auto_skill,
+            report_requirements=(
+                body.report_requirements.model_dump(exclude_none=True)
+                if body.report_requirements
+                else None
             ),
         )
         message.update(task_id=run["id"], mode=run["mode"], provider=run["provider"])

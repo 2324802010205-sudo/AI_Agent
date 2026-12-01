@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
+from .experiments.requirements import ReportRequirements
 
 def uid() -> str:
     return str(uuid4())
@@ -50,7 +51,9 @@ class SendMessage(BaseModel):
     attachment_ids: list[str] | None = Field(default=None, max_length=5)
     mode: Literal["demo", "real"] | None = None
     skill_id: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
+    skill_ids: list[str] | None = Field(default=None, max_length=20)
     auto_skill: bool = Field(default=False, strict=True)
+    report_requirements: ReportRequirements | None = None
 
 
 class ToolArgs(BaseModel):

@@ -93,7 +93,7 @@ class ContainedAcpAdapter(AntigravityAcpAdapter):
             self.token_report,
             self.proc_log,
         )
-        self.proc = await asyncio.create_subprocess_exec(
+        await self._spawn(
             *command,
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
@@ -113,6 +113,18 @@ class ContainedAcpAdapter(AntigravityAcpAdapter):
         self._reader_task = asyncio.create_task(self._read_stdout())
         self._update_task = asyncio.create_task(self._dispatch_updates())
         self._stderr_task = asyncio.create_task(self._drain_stderr())
+
+    async def close(self):
+        # Killing this launcher closes its own kill-on-close Job Object, including MCP.
+        if (
+            self.cancellation_requested and self.cancellation_requested()
+            and self.proc and self.proc.returncode is None
+        ):
+            try:
+                self.proc.kill()
+            except ProcessLookupError:
+                pass
+        await super().close()
 
     async def _evaluate_permission(self, params):
         tool = params.get("toolCall", {})

@@ -970,7 +970,7 @@ class SkillRegistry:
             key=lambda skill: (skill["name"], skill.get("created_at") or "", skill["id"]),
         )
 
-    def resolve_enabled(self) -> dict:
+    def resolve_enabled(self, *, include_companions=True) -> dict:
         """Atomically snapshot the Skills a task may use: ID, SHA-256 and verified text.
 
         A Skill whose installation no longer matches its recorded hashes is withheld with
@@ -980,8 +980,11 @@ class SkillRegistry:
         with self.store.lock:
             for skill in self.available_skills():
                 try:
-                    skill_md, companions = self.read_package_texts(skill)
-                    sources.append((skill, self.format_materials(skill_md, companions)))
+                    if include_companions:
+                        text = self.format_materials(*self.read_package_texts(skill))
+                    else:
+                        text = self.verified_member(skill, "SKILL.md").decode("utf-8")
+                    sources.append((skill, text))
                 except (OSError, KeyError, ValueError):
                     withheld.append(
                         {

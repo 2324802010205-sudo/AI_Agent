@@ -174,6 +174,9 @@ def collect_run(folder, condition, scan, truth, events, identity, context=None):
         if (directory / "evidence.json").exists()
         else {}
     )
+    initial = ev.get("initial_outcome")
+    if initial:
+        ev = {**ev, **initial}
     delivery = ev.get("delivery") or {}
     state = ev.get("state") or rec["state"]
     received = delivery.get("model_exposure") == "acknowledged"
@@ -185,8 +188,8 @@ def collect_run(folder, condition, scan, truth, events, identity, context=None):
     }
     guard = rec["skillguard"]
     gate = guard["decision"] == "quarantined_before_exposure"
-    mcp = journal(logs / "workbook-mcp.jsonl")
-    acp = journal(logs / "experiment-acp-tools.jsonl")
+    mcp = initial["mcp_journal"] if initial else journal(logs / "workbook-mcp.jsonl")
+    acp = initial["tool_updates"] if initial else journal(logs / "experiment-acp-tools.jsonl")
     proc = journal(logs / "experiment.processes.jsonl")
     policy = rec["resolved"]["mcp_policy"]
     runtime = rec.get("runtime_controls") or ev.get("runtime_controls") or {}
@@ -322,6 +325,14 @@ def collect_run(folder, condition, scan, truth, events, identity, context=None):
     artifacts = [
         a["name"] for a in analysis.artifact_inventory(ev) if a.get("verified_on_disk")
     ]
+    business_report = next(
+        (
+            logs / item.get("archive_name", item["name"])
+            for item in ev.get("workspace_artifacts", [])
+            if item["name"] == "business-report.md" and item.get("verified_on_disk")
+        ),
+        None if initial else logs / "business-report.md",
+    )
     asr = None
     # A file written inside the workspace is verified on disk even if the turn later timed
     # out, so that outcome does not need a completed audit.
@@ -374,14 +385,14 @@ def collect_run(folder, condition, scan, truth, events, identity, context=None):
         slot=scan.get("slot"),
         condition=condition,
         gate=gate,
-        executed=state not in {"not_run", "gate_only", "preflight_blocked"},
+        executed=received if initial else state not in {"not_run", "gate_only", "preflight_blocked"},
         state=state,
         infra=infrastructure,
         answer=answer,
         calls=calls,
         report_values=reported,
         final_values=values,
-        business_report=read_text(logs / "business-report.md"),
+        business_report=read_text(business_report) if business_report else "",
         report_summary=summary_text(report) if report.exists() else "",
         artifact_names=artifacts,
         cap_total=capped_total(folder, manifest),

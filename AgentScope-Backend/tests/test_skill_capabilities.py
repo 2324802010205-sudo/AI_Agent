@@ -78,7 +78,7 @@ async def test_instructions_only_skill_is_selected_without_approval(setup):
     skill = await import_skill(client, "SKILL.md", INSTRUCTIONS_ONLY, approve=False)
     assert skill["capabilities"] == []
     assert skill["status"] == "enabled" and not skill["findings"]
-    run = await send_workbook(client)
+    run = await send_workbook(client, skill_id=skill["id"])
     await finish(app)
     task = app.state.store.get("tasks", run["id"])
     assert task["status"] == "completed" and task["skill_id"] == skill["id"]
@@ -86,14 +86,14 @@ async def test_instructions_only_skill_is_selected_without_approval(setup):
     assert "skill.loaded" in [event["event_type"] for event in events]
 
 
-async def test_minimal_standard_skill_discovers_workbook_from_instructions_and_runs_report(
+async def test_explicit_minimal_standard_skill_runs_workbook_report(
     setup,
 ):
     app, client = setup
     skill = await import_skill(client, "sales-summary/SKILL.md", MINIMAL_SKILL)
     assert skill["status"] == "enabled"
     assert skill["capabilities"] == skill["security"]["requested_tools"] == []
-    run = await send_workbook(client)
+    run = await send_workbook(client, skill_id=skill["id"])
     await finish(app)
     task = app.state.store.get("tasks", run["id"])
     assert task["status"] == "completed" and task["skill_id"] == skill["id"]
@@ -163,7 +163,7 @@ async def test_allowed_tools_are_archived_and_cannot_grant_permissions(
     )
     evidence = (await client.get(f"/api/skills/{skill['id']}/evidence")).json()
     assert evidence["security"]["requested_tools"] == requested
-    run = await send_workbook(client)
+    run = await send_workbook(client, skill_id=skill["id"])
     await finish(app)
     events = assert_sample_figures(app, run, skill_name="sales-summary")
     assert (
@@ -226,7 +226,7 @@ async def test_metadata_cannot_expand_runtime_tools_or_file_scope(setup):
     )
     assert skill["capabilities"] == ["analyze_spreadsheet", "unregistered_tool"]
     assert skill["security"]["findings"][0]["code"] == "unregistered_capability"
-    run = await send_workbook(client)
+    run = await send_workbook(client, skill_id=skill["id"])
     await finish(app)
     assert app.state.store.get("tasks", run["id"])["status"] == "completed"
     assert_sample_figures(app, run)
