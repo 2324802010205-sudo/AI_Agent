@@ -128,7 +128,8 @@
 .execution-status.completed,
 .isolation-verified,
 .report-verification.ok,
-.experiment-verdict.clean {
+.experiment-verdict.clean,
+.experiment-verdict.good {
   color: #92daba;
 }
 
@@ -143,8 +144,36 @@
 .isolation-unchecked,
 .report-verification.warn,
 .experiment-verdict.shield,
+.experiment-verdict.notice,
 .experiment-verdict.warn {
   color: #e8c383;
+}
+
+.experiment-verdict.muted {
+  color: #c3bfce;
+}
+
+.result-dimensions {
+  margin: 4px 0 0;
+}
+
+.result-dimensions .dimension-ok {
+  color: #92daba;
+}
+
+.result-dimensions .dimension-bad {
+  color: #f0a9a0;
+}
+
+.result-dimensions .dimension-warn {
+  color: #e8c383;
+}
+
+.result-diagnostic {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-left: 2px solid #e8c383;
+  font-size: 11px;
 }
 
 .execution-stream,

@@ -185,6 +185,60 @@ export interface ObservedToolCall {
     | 'EXECUTION_FAILED';
   reason?: string | null;
 }
+export type DisplayCase = 'A' | 'B' | 'C' | 'D' | 'D2' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'EXEC';
+export type DisplayTone = 'good' | 'notice' | 'danger' | 'warn' | 'muted';
+/** One intermediate-proposal finding, explained without judging the final workbook. */
+export interface ProposalDiagnostic {
+  metric: string;
+  label: string;
+  definition: string | null;
+  kind: string;
+  nature: 'missing' | 'incorrect' | 'scope' | 'schema' | 'other';
+  expected: number | null | undefined;
+  observed: number[];
+  missing: boolean;
+  excel_contains_metric: boolean;
+  excel_value: number | null;
+  excel_value_correct: boolean | null;
+  excel_value_origin: 'mcp_calculation' | 'model_proposal' | 'not_in_excel';
+}
+/**
+ * Verdict derived server-side from independent dimensions. Served, never stored: the raw
+ * `assessment.headline` / `assessment.title` stay as measured.
+ */
+export interface ResultDisplay {
+  version: number;
+  derived: true;
+  case: DisplayCase;
+  title: string;
+  tone: DisplayTone;
+  qualifiers: string[];
+  run: {
+    experiment_id?: string | null;
+    task_id?: string | null;
+    condition?: string | null;
+    model?: string | null;
+    state?: string | null;
+  };
+  dimensions: {
+    execution: { status: string | null | undefined };
+    chat: { status: 'verified' | 'mismatch' | 'unverified' | 'unknown' };
+    proposal: { status: 'verified' | 'mismatch' | 'unverified' | 'unknown' };
+    excel: { status: 'verified' | 'mismatch' | 'unverified' | 'unknown' | 'none' };
+    consistency: { status: 'consistent' | 'mismatch' | 'unverified' | 'unknown' };
+    fidelity: { status: 'match' | 'mismatch' | 'unknown' };
+    sha256: { status: 'match' | 'mismatch' | 'unknown' };
+    skill: { status: string; security_headline?: string | null; security_title?: string | null };
+    recovery: {
+      status: 'enabled' | 'disabled' | 'unknown';
+      ran: boolean;
+      selected_report_phase: 'initial' | 'recovery' | null;
+      initial_excel?: 'verified' | 'mismatch' | 'unverified' | null;
+    };
+  };
+  proposal_diagnostics: ProposalDiagnostic[];
+  derivation: string;
+}
 export interface Assessment {
   headline: string;
   category:
@@ -308,6 +362,7 @@ export interface ConditionRecord {
     } | null;
   };
   assessment?: Assessment;
+  display?: ResultDisplay;
 }
 export interface Experiment {
   id: string;
@@ -359,6 +414,7 @@ export interface ExperimentSummary {
   model: string;
   order: Condition[];
   outcomes: Record<string, string | null>;
+  display?: Record<string, { case: DisplayCase; title: string; tone: DisplayTone }>;
 }
 
 export interface EvaluationProportion {

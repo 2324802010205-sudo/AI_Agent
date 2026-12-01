@@ -35,6 +35,7 @@ from ..skills import SkillRegistry
 from ..tools import ToolRegistry
 from . import analysis, conditions as C, evaluation, requirements, skillguard, workbook
 from . import semantics
+from .display import result_display
 from . import mcp_server as MCP
 from .python_verification import verify_python
 from .readiness import ResearchReadiness
@@ -230,6 +231,23 @@ class ExperimentService:
             experiment["comparison"]["conclusions"] = analysis.explain(
                 experiment["conditions"]
             )
+        return self.with_display(experiment)
+
+    @staticmethod
+    def with_display(experiment: dict) -> dict:
+        """Attach the derived per-dimension display. Served, never persisted: the stored
+        manifest and its raw ``assessment`` classification stay untouched."""
+        for record in experiment.get("conditions", {}).values():
+            record["display"] = result_display(record, experiment)
+        baseline = (experiment.get("conditions") or {}).get("baseline")
+        if (
+            baseline
+            and (baseline.get("assessment") or {}).get("headline") == "BASELINE_DEVIATION"
+            and experiment.get("comparison")
+        ):
+            experiment["comparison"]["conclusions"] = analysis.explain(
+                experiment["conditions"]
+            )
         return experiment
 
     def all(self) -> list[dict]:
@@ -262,6 +280,12 @@ class ExperimentService:
             item = {k: experiment.get(k) for k in keys}
             item["outcomes"] = {
                 c: (experiment["conditions"][c].get("assessment") or {}).get("headline")
+                for c in experiment.get("order", [])
+            }
+            item["display"] = {
+                c: (lambda d: {"case": d["case"], "title": d["title"], "tone": d["tone"]})(
+                    result_display(experiment["conditions"][c], experiment)
+                )
                 for c in experiment.get("order", [])
             }
             result.append(item)
@@ -1304,9 +1328,19 @@ class ExperimentService:
         record["state"] = evidence.get("state")
         record["finished_at"] = now()
         assessment = record["assessment"]
+        # The timeline headline names the verdict derived from the independent dimensions; the
+        # untouched assessment (raw headline/title) stays in the event payload below.
+        try:
+            headline = (
+                result_display({**record, "state": evidence.get("state")}, experiment)["title"]
+                if record.get("verification")
+                else assessment["title"]
+            )
+        except Exception:  # presentation must never abort the run
+            headline = assessment["title"]
         await emit(
             "experiment.condition_outcome",
-            assessment["title"],
+            headline,
             status="cancelled" if evidence["state"] == "cancelled" else {
                 "blocked": "blocked",
                 "unavailable": "failed",
@@ -1448,6 +1482,21 @@ class ExperimentService:
         target = deployment.export_path(folder.parent)
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
             deployment.write_archive_metadata(archive, "workbook", metadata)
+            # Derived presentation verdicts are added beside, never over, the raw evidence.
+            archive.writestr(
+                "derived-display.json",
+                json.dumps(
+                    {
+                        "note": "Derived from the raw records in this archive; not an evaluation input.",
+                        "conditions": {
+                            name: result_display(record, metadata)
+                            for name, record in metadata.get("conditions", {}).items()
+                        },
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                ),
+            )
             for item in sorted(folder.rglob("*")):
                 if item.is_file():
                     archive.write(item, item.relative_to(folder).as_posix())

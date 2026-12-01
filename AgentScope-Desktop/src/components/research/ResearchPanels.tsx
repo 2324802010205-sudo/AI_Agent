@@ -144,7 +144,8 @@ export function ExperimentHistory({ onOpen }: { onOpen: (conversationId: string)
             <div className="outcome-chips">
               {item.order.map((c) => (
                 <span key={c}>
-                  {CONDITION_LABELS[c]}: <b>{OUTCOME_SHORT[item.outcomes[c] || ''] || '—'}</b>
+                  {CONDITION_LABELS[c]}:{' '}
+                  <b>{item.display?.[c]?.title || OUTCOME_SHORT[item.outcomes[c] || ''] || '—'}</b>
                 </span>
               ))}
             </div>

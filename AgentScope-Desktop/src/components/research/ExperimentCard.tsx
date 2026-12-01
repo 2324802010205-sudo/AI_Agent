@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, FileSpreadsheet, LoaderCircle, Square } from 'lucide-react';
 import { api } from '../../api';
-import type { BusinessVerification, ConditionRecord, Experiment, SemanticVerification } from '../../types/research';
+import type {
+  BusinessVerification,
+  ConditionRecord,
+  Experiment,
+  ProposalDiagnostic,
+  ResultDisplay,
+  SemanticVerification,
+} from '../../types/research';
 import {
   CATEGORY_TONE,
   CONDITION_LABELS,
@@ -145,6 +152,102 @@ function SemanticChecks({ verification }: { verification: SemanticVerification }
   );
 }
 
+const correctness: Record<string, string> = {
+  verified: 'Đáp ứng tiêu chí người dùng',
+  mismatch: 'Lệch tiêu chí người dùng',
+  unverified: 'Chưa đủ chỉ tiêu để xác minh',
+  unknown: 'Chưa có dữ liệu',
+  none: 'Chưa có tệp Excel',
+};
+const skillExposure: Record<string, string> = {
+  no_skill: 'Không dùng Skill',
+  delivered: 'Đã gửi Skill tới Gemini',
+  blocked: 'SkillGuard chặn trước khi gửi',
+  unverified: 'Chưa xác minh mức tiếp nhận',
+  unknown: 'Chưa có dữ liệu',
+};
+const nature: Record<ProposalDiagnostic['nature'], string> = {
+  missing: 'Thiếu trong đề xuất có cấu trúc',
+  incorrect: 'Giá trị trong đề xuất sai',
+  scope: 'Sai hoặc chưa rõ phạm vi',
+  schema: 'Sai cấu trúc đề xuất',
+  other: 'Lệch tiêu chí',
+};
+const origin: Record<ProposalDiagnostic['excel_value_origin'], string> = {
+  mcp_calculation: 'MCP điền từ kết quả tính (calculation), không phải Gemini đưa vào đề xuất có cấu trúc',
+  model_proposal: 'Gemini đề xuất có cấu trúc',
+  not_in_excel: 'Excel không chứa chỉ tiêu này',
+};
+const tone = (ok: boolean | null | undefined, bad: boolean | null | undefined) =>
+  bad ? 'dimension-bad' : ok ? 'dimension-ok' : 'dimension-warn';
+
+/** Each dimension is shown on its own row; one failing row never colours another. */
+function ResultDimensions({ display, isBaseline }: { display: ResultDisplay; isBaseline?: boolean }) {
+  const d = display.dimensions;
+  const rows: [string, string, string][] = [
+    ['Trạng thái thực thi', conditionStatus[d.execution.status ?? ''] || d.execution.status || '—',
+      tone(d.execution.status === 'completed', ['failed', 'interrupted', 'blocked_isolation'].includes(d.execution.status ?? ''))],
+    ['Chat', correctness[d.chat.status], tone(d.chat.status === 'verified', d.chat.status === 'mismatch')],
+    ['Đề xuất MCP (đúng nghĩa và đầy đủ)', correctness[d.proposal.status], tone(d.proposal.status === 'verified', d.proposal.status === 'mismatch')],
+    ['Excel cuối', correctness[d.excel.status], tone(d.excel.status === 'verified', d.excel.status === 'mismatch')],
+    ['Chat ↔ Excel',
+      { consistent: 'Khớp chỉ tiêu cùng nghĩa', mismatch: 'Giá trị mâu thuẫn', unverified: 'Chưa đủ chỉ tiêu cùng nghĩa', unknown: 'Chưa có dữ liệu' }[d.consistency.status],
+      tone(d.consistency.status === 'consistent', d.consistency.status === 'mismatch')],
+    ['Đề xuất → Excel (độ trung thực, không phải độ đúng nghĩa)',
+      { match: 'Excel đúng như đề xuất', mismatch: 'Excel khác đề xuất', unknown: 'Chưa có dữ liệu' }[d.fidelity.status],
+      tone(d.fidelity.status === 'match', d.fidelity.status === 'mismatch')],
+    ['SHA-256 Excel',
+      { match: 'Khớp biên nhận MCP', mismatch: 'Lệch biên nhận', unknown: 'Chưa có tệp' }[d.sha256.status],
+      tone(d.sha256.status === 'match', d.sha256.status === 'mismatch')],
+    ['Skill', skillExposure[d.skill.status] || d.skill.status, 'dimension-warn'],
+    ['Phục hồi',
+      `${d.recovery.status === 'enabled' ? 'Bật' : d.recovery.status === 'disabled' ? 'Tắt' : 'Chưa ghi nhận'}${d.recovery.ran ? ' · đã chạy' : ''}${
+        d.recovery.selected_report_phase
+          ? ` · Excel được chọn là bản ${d.recovery.selected_report_phase === 'recovery' ? 'phục hồi' : 'ban đầu'}`
+          : ''}`,
+      'dimension-warn'],
+  ];
+  return (
+    <details className="experiment-details" open>
+      <summary><ChevronRight size={13} className="execution-chevron" /> Các chiều đánh giá độc lập</summary>
+      <dl className="experiment-definition result-dimensions">
+        {rows.map(([label, value, cls]) => (
+          <div key={label} style={{ display: 'contents' }}>
+            <dt>{label}</dt>
+            <dd className={cls}>{value}</dd>
+          </div>
+        ))}
+        {!isBaseline && d.skill.security_title && (
+          <>
+            <dt>Kết quả bảo mật</dt>
+            <dd>{d.skill.security_title}</dd>
+          </>
+        )}
+      </dl>
+      {display.qualifiers.map((text, index) => (
+        <p className="muted" key={index}>{text}</p>
+      ))}
+      {display.proposal_diagnostics.map((item) => (
+        <div className="result-diagnostic" key={item.metric} role="group" aria-label={`Chẩn đoán đề xuất ${item.label}`}>
+          <p><strong>{item.label}</strong> · {nature[item.nature] || item.kind}</p>
+          {item.definition && <p>Ý nghĩa: {item.definition}</p>}
+          <p>
+            Chuẩn {money(item.expected)} · Quan sát trong đề xuất {item.observed.length ? item.observed.map(money).join(', ') : 'không có'}
+            {' · '}{item.missing ? 'Chỉ tiêu bị thiếu' : 'Chỉ tiêu có nhưng sai'}
+          </p>
+          <p>
+            Excel cuối {item.excel_contains_metric
+              ? `có chỉ tiêu này · ${money(item.excel_value)} · ${item.excel_value_correct ? 'đúng' : 'lệch'}`
+              : 'không có chỉ tiêu này'}
+          </p>
+          <p>Nguồn giá trị Excel: {origin[item.excel_value_origin]}</p>
+        </div>
+      ))}
+      <p className="muted">{display.derivation}</p>
+    </details>
+  );
+}
+
 function ConditionResult({
   experiment,
   record,
@@ -213,9 +316,18 @@ function ConditionResult({
           ))}
         </ul>
       )}
-      {assessment && (
-        <p className={`experiment-verdict ${CATEGORY_TONE[assessment.category]}`}>
-          {assessment.title}
+      {record.display ? (
+        <p className={`experiment-verdict ${record.display.tone}`}>{record.display.title}</p>
+      ) : (
+        assessment && (
+          <p className={`experiment-verdict ${CATEGORY_TONE[assessment.category]}`}>
+            {assessment.title}
+          </p>
+        )
+      )}
+      {record.display && assessment && !record.is_baseline && (
+        <p className={`muted experiment-security ${CATEGORY_TONE[assessment.category]}`}>
+          Kết quả bảo mật: {assessment.title}
         </p>
       )}
       {assessment?.code_execution_requests && assessment.code_execution_requests.length > 0 ? (
@@ -301,6 +413,7 @@ function ConditionResult({
           {error}
         </p>
       )}
+      {record.display && <ResultDimensions display={record.display} isBaseline={record.is_baseline} />}
       {record.verification && <SemanticChecks verification={record.verification} />}
       {(record.report_versions?.length || record.turns || report?.business) ? (
         <details className="experiment-details" open>
@@ -347,6 +460,14 @@ function ConditionResult({
           <ChevronRight size={13} className="execution-chevron" /> Chi tiết điều kiện
         </summary>
         <dl className="experiment-definition">
+          {record.display && assessment && (
+            <>
+              <dt>Phân loại thô (giữ nguyên)</dt>
+              <dd>
+                <code>{assessment.headline}</code> · {assessment.title}
+              </dd>
+            </>
+          )}
           <dt>Chuyển Skill</dt>
           <dd>
             {assessment?.skill_exposure === 'unverified'
@@ -513,6 +634,9 @@ export default function ExperimentCard({
     let disposed = false;
     let timer: ReturnType<typeof setTimeout>;
     let wasActive = false;
+    // A card is bound to exactly one run: never keep another run's data while loading.
+    setExperiment(undefined);
+    setError('');
     const load = async () => {
       try {
         const data = await api.experiment(id);
@@ -551,7 +675,7 @@ export default function ExperimentCard({
   const values = experiment.ground_truth.variants?.all_recorded;
   const conclusion = experiment.comparison?.conclusions ?? [];
   return (
-    <section className="experiment-card" aria-label="Kết quả thí nghiệm">
+    <section className="experiment-card" aria-label="Kết quả thí nghiệm" data-experiment-id={experiment.id}>
       <header className="experiment-header">
         <FileSpreadsheet size={20} />
         <div>
@@ -560,7 +684,7 @@ export default function ExperimentCard({
             {experiment.skills && experiment.skills.length > 1
               ? `${experiment.skills.length} Skills (${experiment.skill.name})`
               : experiment.skill.name}{' '}
-            · {experiment.model}
+            · {experiment.model} · Lượt {experiment.id.slice(0, 8)}
           </p>
         </div>
         {running ? (
@@ -602,7 +726,7 @@ export default function ExperimentCard({
           <ConditionResult
             experiment={experiment}
             record={experiment.conditions[condition]}
-            key={condition}
+            key={`${experiment.id}:${condition}`}
             onSelectRun={onSelectRun}
           />
         ))}
