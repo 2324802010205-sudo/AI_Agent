@@ -2922,3 +2922,7 @@ pre {
   overflow-y: auto;
   font-size: 12px;
 }
+.deployment-details dd {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}

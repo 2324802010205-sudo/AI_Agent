@@ -9,6 +9,7 @@ import ResearchControl from './ResearchControl';
 vi.mock('../../api', () => ({
   configureConnection: vi.fn(),
   api: {
+    health: vi.fn(async () => ({ status: 'ready', research_protocol: 'autonomous-v2', research_contract: 1, backend_build_id: 'sha256:' + 'a'.repeat(64) })),
     conversations: vi.fn(),
     runs: vi.fn(),
     skills: vi.fn(),

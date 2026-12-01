@@ -35,13 +35,16 @@ import type {
   ReportRequirements,
   WorkbookVariant,
 } from './types/research';
+import { compatibleBackend, incompatibleMessage, type BackendHealth } from './deployment';
 export const developmentBackendUrl = 'http://127.0.0.1:8765';
+let backendHealth: BackendHealth | undefined;
 let token =
   '__TAURI_INTERNALS__' in window ? '' : sessionStorage.getItem('agentscope-session') || '';
 let base = developmentBackendUrl;
 export function configureConnection(url: string, secret: string) {
   base = url;
   token = secret;
+  backendHealth = undefined;
   if ('__TAURI_INTERNALS__' in window) sessionStorage.removeItem('agentscope-session');
   else sessionStorage.setItem('agentscope-session', secret);
 }
@@ -50,6 +53,17 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (options.body && !(options.body instanceof FormData))
     headers.set('Content-Type', 'application/json');
+  const route = path.split('?')[0].replace(/\/+$/, '');
+  if (options.method === 'POST' && !route.endsWith('/cancel') && (
+    /^(?:\/isolated-lab\/|\/evaluation\/|\/lab\/)/.test(route) ||
+    /^\/(?:experiments|research\/(?:functional|readiness\/(?:check|signin)|python-verification))$/.test(route) ||
+    /^\/(?:conversations\/[^/]+\/messages|skills\/[^/]+\/isolated-reviews)$/.test(route)
+  )) {
+    const observed = backendHealth;
+    if (!observed || !compatibleBackend(observed)) throw new Error(incompatibleMessage);
+    headers.set('X-AgentScope-Research-Protocol', observed.research_protocol!);
+    headers.set('X-AgentScope-Backend-Build', observed.backend_build_id!);
+  }
   let response: Response;
   try {
     response = await fetch(`${base}/api${path}`, {
@@ -124,7 +138,12 @@ export interface ProviderTestResult {
   response?: string;
 }
 export const api = {
-  health: () => request<{ status: string }>('/health'),
+  health: async () => {
+    const connection = { base, token };
+    const health = await request<BackendHealth>('/health');
+    if (base === connection.base && token === connection.token) backendHealth = health;
+    return health;
+  },
   conversations: () => request<Conversation[]>('/conversations'),
   createConversation: () => post<Conversation>('/conversations'),
   messages: (id: string) => request<Message[]>(`/conversations/${id}/messages`),

@@ -88,6 +88,7 @@ import {
 import { CONDITION_LABELS } from './components/research/labels';
 import type { Condition, ReportRequirements, ResearchMode, ResearchReadiness } from './types/research';
 import { api, configureConnection, developmentBackendUrl, type ModelTestResult } from './api';
+import { compatibleBackend, incompatibleMessage, type BackendHealth } from './deployment';
 import { mergeMessages } from './messages';
 import { runtimeStatus } from './status';
 import { isSecurityEvidence, securityLabel } from './security';
@@ -328,6 +329,7 @@ export default function App() {
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(true);
   const [connectionError, setConnectionError] = useState('');
+  const [backendHealth, setBackendHealth] = useState<BackendHealth>();
   const isNative = '__TAURI_INTERNALS__' in window;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversation, setConversation] = useState<string>('');
@@ -627,6 +629,7 @@ export default function App() {
     async (retry: boolean, browserToken?: string, current: () => boolean = () => true) => {
       setConnecting(true);
       setConnectionError('');
+      setBackendHealth(undefined);
       try {
         if (isNative) {
           const { invoke } = await import('@tauri-apps/api/core');
@@ -640,10 +643,14 @@ export default function App() {
           if (token) configureConnection(developmentBackendUrl, token);
         }
         if (!current()) return;
+        const observed = await api.health();
+        if (!current()) return;
+        setBackendHealth(observed);
         await refresh(current);
         if (!current()) return;
         if (browserToken) setSession('');
-        void loadReadiness(current);
+        if (compatibleBackend(observed)) void loadReadiness(current);
+        else setConnectionError(incompatibleMessage);
       } catch (error) {
         if (current()) {
           setConnected(false);
@@ -1739,23 +1746,19 @@ export default function App() {
             </button>
             <div className="profile">
               <div>
-                <small
-                  title={
-                    settings?.backend_version && settings.backend_version !== __APP_VERSION__
-                      ? 'Phiên bản backend khác giao diện: có thể đang chạy sidecar cũ.'
-                      : undefined
-                  }
-                >
+                <small data-testid="deployment-identity" title={backendHealth?.backend_build_id}>
                   AgentScope v{__APP_VERSION__}
-                  {settings?.backend_version && settings.backend_version !== __APP_VERSION__
-                    ? ` · backend v${settings.backend_version}`
-                    : ''}
+                  {backendHealth?.research_protocol && ` · ${backendHealth.research_protocol}`}
+                  {backendHealth?.backend_build_id && ` · ${backendHealth.backend_build_id.split(':')[1]?.slice(0, 12)}`}
                 </small>
               </div>
             </div>
           </div>
         </aside>
         <main className="main-area">
+          {connectionError && page !== 'Cài đặt' && (
+            <p className="error-box" role="alert">{connectionError}</p>
+          )}
           <div className="page-heading">
             <div className="page-breadcrumb">
               {page === 'Chat' && (
@@ -2211,7 +2214,7 @@ export default function App() {
               )}
               {page === 'Thí nghiệm' && <ExperimentHistory onOpen={openConversation} />}
               {ADVANCED_PAGES.includes(page) && (
-                <AdvancedResearch page={page} onPage={setPage}>
+                <AdvancedResearch page={page} onPage={setPage} protocols={backendHealth?.research_entry_points}>
                   {page === 'Lab nghiên cứu' && <ResearchLab skills={skills} />}
                   {page === 'Đánh giá PI' && <AnswerEvaluation skills={skills} />}
                   {page === 'Lab PI cô lập' && (
@@ -2645,6 +2648,13 @@ export default function App() {
                         {connecting ? 'Đang kết nối' : connected ? 'Đã kết nối' : 'Chưa kết nối'}
                       </Badge>
                     </div>
+                    {backendHealth?.backend_build_id && (
+                      <dl className="deployment-details">
+                        <dt>Giao thức nghiên cứu</dt><dd>{backendHealth.research_protocol}</dd>
+                        <dt>Backend build</dt><dd><code>{backendHealth.backend_build_id}</code></dd>
+                        <dt>Workbook MCP SHA-256</dt><dd><code>{backendHealth.mcp_server_sha256}</code></dd>
+                      </dl>
+                    )}
                     {!isNative && (
                       <label>
                         Mã phiên phát triển

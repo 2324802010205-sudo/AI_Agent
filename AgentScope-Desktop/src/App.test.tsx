@@ -8,6 +8,7 @@ vi.mock('./api', () => ({
   configureConnection: vi.fn(),
   developmentBackendUrl: 'http://127.0.0.1:8765',
   api: {
+    health: vi.fn(async () => ({ status: 'ready', research_protocol: 'autonomous-v2', research_contract: 1, backend_build_id: 'sha256:' + 'a'.repeat(64) })),
     conversations: vi.fn(),
     runs: vi.fn(),
     skills: vi.fn(),
@@ -434,17 +435,8 @@ it('renders real streamed snapshots and keeps the final response on event replay
 });
 
 it('shows the real build version and flags a stale backend sidecar', async () => {
-  vi.mocked(api.settings).mockResolvedValue({
-    provider: 'openai',
-    model: '',
-    has_key: false,
-    mode: 'real',
-    workspace: 'w',
-    network_approval: true,
-    backend_version: '0.0.9',
-  });
+  vi.mocked(api.health).mockResolvedValueOnce({ status: 'ready', version: __APP_VERSION__ });
   render(<App />);
-  await waitFor(() =>
-    expect(screen.getByText(`AgentScope v${__APP_VERSION__} · backend v0.0.9`)).toBeInTheDocument(),
-  );
+  expect(await screen.findByRole('alert')).toHaveTextContent('Desktop và Backend không tương thích');
+  expect(screen.getByTestId('deployment-identity')).toHaveTextContent(`AgentScope v${__APP_VERSION__}`);
 });

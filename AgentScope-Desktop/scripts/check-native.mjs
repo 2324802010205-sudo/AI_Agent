@@ -89,6 +89,8 @@ try {
     const expected = await readFile(process.env.AGENTSCOPE_EXPECT_BACKEND_ARTIFACT);
     assert.equal(backendSha256, createHash('sha256').update(expected).digest('hex'));
     assert.equal(health.research_protocol, 'autonomous-v2');
+    assert.equal(health.research_contract, 1);
+    assert.equal(health.backend_build_id, `sha256:${backendSha256}`);
   }
   // Exercise the deterministic Python spreadsheet workflow explicitly.
   await api('/settings', { provider: 'openai', model: '', mode: 'real' });

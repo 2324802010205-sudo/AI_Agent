@@ -300,14 +300,18 @@ const LABS = [
 export function AdvancedResearch({
   page,
   onPage,
+  protocols,
   children,
 }: {
   page: string;
   onPage: (page: (typeof LABS)[number]['page']) => void;
+  protocols?: Record<string, string>;
   children: ReactNode;
 }) {
+  const entry = page === 'Lab nghiên cứu' ? 'vm_lab' : page === 'Đánh giá PI' ? 'answer_evaluation' : 'isolated_lab';
   return (
     <>
+      {protocols?.[entry] && <p className="muted" data-testid="research-entry-protocol">{protocols[entry]}</p>}
       <div className="info-banner subtle">
         <FlaskConical size={18} />
         <p>

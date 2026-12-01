@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     fs::OpenOptions,
     io::Write,
@@ -14,11 +14,24 @@ use tauri::Manager;
 
 #[cfg(windows)]
 mod lifecycle;
+mod sidecar_digest;
+
+const RESEARCH_PROTOCOL: &str = "autonomous-v2";
+const RESEARCH_CONTRACT: u32 = 1;
+
+#[derive(Deserialize)]
+struct BackendHealth {
+    research_protocol: String,
+    research_contract: u32,
+    backend_build_id: String,
+}
 
 #[derive(Clone, Serialize)]
 struct Connection {
     url: String,
     token: String,
+    backend_path: String,
+    expected_backend_build: Option<String>,
 }
 struct BackendProcess {
     connection: Connection,
@@ -102,6 +115,22 @@ async fn backend_connection(
             .await
         {
             if response.status().is_success() {
+                let health = response.json::<BackendHealth>().await.map_err(|_| {
+                    "Backend thiếu thông tin phiên bản nghiên cứu. Hãy cài lại AgentScope."
+                        .to_string()
+                })?;
+                if health.research_protocol != RESEARCH_PROTOCOL
+                    || health.research_contract != RESEARCH_CONTRACT
+                    || connection
+                        .expected_backend_build
+                        .as_ref()
+                        .is_some_and(|id| id != &health.backend_build_id)
+                {
+                    return Err(format!(
+                        "Desktop và Backend không tương thích. Backend {} · {}. Hãy cài lại AgentScope.",
+                        health.research_protocol, health.backend_build_id
+                    ));
+                }
                 return Ok(connection);
             }
         }
@@ -142,17 +171,7 @@ fn start_backend(app: &tauri::AppHandle) -> Result<BackendProcess, Box<dyn std::
     let data_dir = std::env::var_os("AGENTSCOPE_DATA_DIR")
         .map(std::path::PathBuf::from)
         .unwrap_or(app.path().app_local_data_dir()?);
-    std::fs::create_dir_all(&data_dir)?;
-    let log_path = data_dir.join("backend-startup.log");
-    let mut startup_log = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&log_path)?;
-    writeln!(startup_log, "\n[AgentScope] Khởi động backend cục bộ")?;
-    let connection = Connection {
-        url: format!("http://127.0.0.1:{port}"),
-        token: token.clone(),
-    };
+    let mut expected_backend_build = None;
     let mut command;
     if cfg!(debug_assertions) {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -185,8 +204,38 @@ fn start_backend(app: &tauri::AppHandle) -> Result<BackendProcess, Box<dyn std::
         if !executable.is_file() {
             return Err("Thiếu agentscope-backend.exe. Hãy cài lại bản desktop đầy đủ.".into());
         }
+        let expected = option_env!("AGENTSCOPE_BUNDLED_BACKEND_SHA256")
+            .ok_or("Desktop thiếu mã xác minh sidecar. Hãy cài lại bản Desktop đầy đủ.")?;
+        let actual = sidecar_digest::file_sha256(&executable)?;
+        if actual != expected {
+            return Err(format!(
+                "Sidecar tại {} khác bản đi kèm Desktop (SHA-256 {}). Hãy cài lại AgentScope.",
+                executable.display(),
+                actual
+            )
+            .into());
+        }
+        expected_backend_build = Some(format!("sha256:{expected}"));
         command = Command::new(executable);
     }
+    let backend_path = PathBuf::from(command.get_program()).display().to_string();
+    let connection = Connection {
+        url: format!("http://127.0.0.1:{port}"),
+        token: token.clone(),
+        backend_path,
+        expected_backend_build,
+    };
+    std::fs::create_dir_all(&data_dir)?;
+    let log_path = data_dir.join("backend-startup.log");
+    let mut startup_log = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log_path)?;
+    writeln!(
+        startup_log,
+        "\n[AgentScope] Backend {}",
+        connection.backend_path
+    )?;
     command
         .args([
             "--port",
