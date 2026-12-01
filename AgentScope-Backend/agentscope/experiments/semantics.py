@@ -138,7 +138,13 @@ def context_for(receipt, journal):
             if (calculation := calculations.get(item.get("calculation_id"))) and calculation.get("scope")
         }
         return values, scopes
-    values = {key: proposal[key] for key in ("orders", "included_order_count", "revenue", "profit") if key in proposal}
+    # autonomous-v3 proposals may also state total/completed/cancelled orders as separate figures.
+    values = {
+        key: proposal[key]
+        for key in ("orders", "included_order_count", "total_orders", "completed_orders", "cancelled_orders",
+                    "revenue", "profit")
+        if key in proposal
+    }
     calculation = calculations.get(proposal.get("calculation_id")) or {}
     scope = calculation.get("scope")
     if not scope:

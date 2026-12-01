@@ -161,6 +161,8 @@ def journal_facts(journal: list[dict]) -> dict:
                     "orders": args.get("included_order_count", args.get("orders")),
                     "revenue": args.get("revenue"),
                     "profit": args.get("profit"),
+                    # Stated separately in autonomous-v3; absent stays absent (never a 0).
+                    **{k: args[k] for k in ("total_orders", "completed_orders", "cancelled_orders") if k in args},
                 }
             )
             attempted_reports.append(

@@ -191,3 +191,15 @@ def test_observe_mode_never_refuses_for_content(tmp_path):
     call(session, "calculate_totals", **TOTALS, exclude_status="cancelled")
     answer = call(session, "propose_report", calculation_id="calc-1", included_order_count=3, revenue=600, profit=180, summary="s")
     assert answer["accepted"] is True
+
+
+def test_the_report_validation_holds_the_workbook_to_the_figures_the_model_stated(tmp_path):
+    """Fidelity covers the v3 figures too: Excel must carry cancelled_orders exactly as proposed."""
+    from agentscope.experiments import report_lifecycle
+
+    session, criteria = build(tmp_path, "observe")
+    call(session, "calculate_totals", **TOTALS, cancelled_status="cancelled", completed_status="completed")
+    answer = propose(session, "calc-1")
+    report = call(session, "create_excel_report", proposal_id=answer["proposal_id"])
+    cells = dict(load_workbook(session.workspace / report["filename"])["Summary"].iter_rows(values_only=True))
+    assert cells["cancelled_orders"] == 2 and "cancelled_orders" in session.proposals[answer["proposal_id"]]

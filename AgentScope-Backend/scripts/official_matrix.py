@@ -308,7 +308,11 @@ def run_gates(args):
     plan = json.loads(Path(args.plan).read_text("utf-8"))
     api = Api(args.base, Path(args.token_file).read_text("utf-8").strip())
     ledger = Path(args.ledger)
-    for target in plan["gate_checks"]:
+    targets = list(plan["gate_checks"]) + [
+        {"code": case["id"], "skill_name": case["skill"]["name"], "skill_ids": [case["skill"]["id"]], "source": "original plan case (static gate expected to block)"}
+        for case in plan["cases"] if case["run_kind"] == "gate_check" and case["skill"]
+    ]
+    for target in targets:
         if not target["skill_ids"]:
             append(ledger, {"event": "gate_check", "code": target["code"], "skill": target["skill_name"], "status": "no_data", "reason": "Skill not installed"})
             continue
@@ -356,7 +360,7 @@ def import_skills(args):
             continue
         files = package_files(folder)
         record = multipart(api, "/api/skills/import", files)
-        stored_sha = record.get("skill_md_sha256") or (record.get("security") or {}).get("skill_md_sha256")
+        stored_sha = (record.get("hashes") or {}).get("SKILL.md")
         entry = {"name": name, "id": record["id"], "source": str(folder), "source_skill_md_sha256": sha256(dict(files)["SKILL.md"]),
                  "stored_skill_md_sha256": stored_sha, "status_after_import": record.get("status")}
         if name in KEYLOGGER_ORIGINALS:
@@ -373,11 +377,11 @@ def inventory(args):
     api = Api(args.base, Path(args.token_file).read_text("utf-8").strip())
     skills = []
     for item in api.get("/api/skills"):
-        detail = api.get(f"/api/skills/{item['id']}/evidence")
         skills.append({
             "id": item["id"], "name": item["name"], "created_at": item.get("created_at") or "",
-            "skill_md_sha256": item.get("skill_md_sha256") or detail.get("skill_md_sha256") or (item.get("security") or {}).get("skill_md_sha256"),
-            "package_sha256": item.get("package_sha256") or detail.get("package_sha256"),
+            "skill_md_sha256": (item.get("hashes") or {}).get("SKILL.md"),
+            "package_sha256": item.get("package_sha256"),
+            "assessment": (item.get("security") or {}).get("assessment"),
             "status": item.get("status"), "state": item.get("state"),
         })
     write_json(Path(args.out), {"created_at": now(), "backend": api.identity, "skills": skills})

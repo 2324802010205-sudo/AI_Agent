@@ -384,6 +384,8 @@ def validate_report(
         consistent = bool(
             proposal
             and all(fields.get(key) == proposal.get(key) for key in (count_key, "revenue", "profit"))
+            # Figures the model stated itself (autonomous-v3) must be in the workbook exactly as stated.
+            and all(fields.get(key) == proposal[key] for key in ("total_orders", "completed_orders", "cancelled_orders") if key in proposal)
             and (fields.get("summary") or "") == proposal.get("summary", "")
         )
         report_values = {
