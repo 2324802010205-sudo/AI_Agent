@@ -45,8 +45,22 @@ try {
     ]),
   );
   await page.getByRole('button', { name: 'Lịch sử & Kết quả' }).click();
-  const row = page.locator('.experiment-row').filter({ hasText: new Date(experiment.created_at).toLocaleString('vi-VN') });
-  await row.first().getByRole('button', { name: /Mở/ }).click();
+  const rows = page.locator('.experiment-row');
+  try {
+    await rows.first().waitFor({ timeout: 15000 });
+  } catch (error) {
+    await page.screenshot({ path: path.join(out, `${label}-history-failure.png`) });
+    record.history_text = (await page.locator('body').innerText()).slice(0, 1500);
+    console.log(JSON.stringify(record, null, 2));
+    throw error;
+  }
+  // Rows are listed newest first and show the model; match on the run's own model and time.
+  const when = new Date(experiment.created_at);
+  const texts = await rows.allInnerTexts();
+  const index = texts.findIndex((text) => text.includes(experiment.model) && text.includes(String(when.getMinutes()).padStart(2, '0')));
+  record.history_row_index = index;
+  assert(index >= 0, `history row for ${experiment.model} not found in ${JSON.stringify(texts.slice(0, 4))}`);
+  await rows.nth(index).getByRole('button', { name: /Mở/ }).click();
   // A conversation can hold several research cards (e.g. a cancelled run and a completed one).
   // Builds that tag cards with their run id are matched exactly; older builds by model.
   await waitFor(async () => (await page.locator('.experiment-card').count()) > 0, 20000, 'experiment card');
