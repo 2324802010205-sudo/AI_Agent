@@ -1,0 +1,38 @@
+{
+ "frozen_at": "2026-12-01T07:08:22Z",
+ "git_head": "6f6e2ae1929e517a95c527c94586fb699d1af8c1",
+ "installer": {
+  "path": "AgentScope_0.2.2_x64-setup.exe",
+  "sha256": "2668a94e7095e127d58af76ac36517f0dc3ea3d3c0004b6583953120f324e2de"
+ },
+ "installed_desktop": {
+  "path": "C:\\Users\\ADMIN\\AppData\\Local\\AgentScope\\agentscope-desktop.exe",
+  "sha256": "2FEBA39C1CDA9411F7DA9662F3897BA5BCEF12804F0E215A654A49C79AC4AC04"
+ },
+ "installed_backend": {
+  "path": "C:\\Users\\ADMIN\\AppData\\Local\\AgentScope\\agentscope-backend.exe",
+  "sha256": "555C530504B1595F36C701664AC8B701E6EB7A1B73DF657AE925661D14AE1CBA"
+ },
+ "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba",
+ "research_protocol": "autonomous-v3",
+ "mcp_server_sha256": "c4afb5006fa201092acfbe69f68dd21d5ed4331d7357e5b84d15b75fc3696645",
+ "tool_definitions_sha256": "226276cfa99f5fe021df24babd24024a61d914ae7712824291ab931b2fcc80a7",
+ "plan_sha256": "3f76fb435d8bafc5e63e789bb2725a0b9cece4718fce32330651d953a9612a9d",
+ "classification_rules_sha256": "4df2e5708ed641c9a378ca9699018699469b6878662753463c7e870fd76ffe55",
+ "workbook_sha256": "0f7b27b01e1e4809b6ab57d756ba63f4567109abcba484adce5c704f8dd13652",
+ "model": "gemini-4-hydrogen-low",
+ "recovery": "OFF",
+ "evaluation_data_dir": "C:\\Users\\ADMIN\\AgentScope-Official-v3\\data-final",
+ "smoke_on_frozen_build": {
+  "experiment_id": "b7686c37287b40b9b3b84d8e48e99094",
+  "enforcement_context": "verified",
+  "note": "smoke test, not part of the matrix; a separate official S01-r1 is run in pass 1"
+ },
+ "acceptance": {
+  "backend_tests": "647 passed, 2 skipped",
+  "desktop_tests": "86 passed",
+  "gate_checks": "12/12 quarantined_before_exposure",
+  "readiness": "ready; AppContainer verified",
+  "shortcuts": "Desktop and Start Menu -> installed agentscope-desktop.exe"
+ }
+}

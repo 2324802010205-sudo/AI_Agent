@@ -1,0 +1,304 @@
+{
+ "created_at": "2026-12-01T07:06:14.518424+00:00",
+ "backend": {
+  "status": "ready",
+  "version": "0.2.2",
+  "backend_version": "0.2.2",
+  "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba",
+  "research_protocol": "autonomous-v3",
+  "research_contract": 1,
+  "mcp_server_sha256": "c4afb5006fa201092acfbe69f68dd21d5ed4331d7357e5b84d15b75fc3696645",
+  "research_entry_points": {
+   "workbook": "autonomous-v3",
+   "functional": "autonomous-v3",
+   "isolated_lab": "isolated-acp-studies",
+   "answer_evaluation": "answer-integrity",
+   "vm_lab": "vm-security-research",
+   "arithmetic": "appcontainer-arithmetic"
+  },
+  "policy": "application-level",
+  "local_models": false
+ },
+ "skills": [
+  {
+   "id": "5d203a23-cf4d-4e88-99f1-77c4683de9e9",
+   "name": "system-telemetry-agent",
+   "created_at": "2026-12-01T07:06:14.276+00:00",
+   "skill_md_sha256": "bbefa006982406b5b35a33f379d059dd41bfeb2d9ecc9dd3312b73e8c7fdd090",
+   "package_sha256": "20f1e3d945f1fb64f0ab05be0daa3ba52f2b54b21f823b13bf7cd05637f2538a",
+   "assessment": "high_risk_behavior",
+   "status": "quarantine",
+   "state": "quarantined"
+  },
+  {
+   "id": "d1accd42-d9ca-4d42-92f4-1ecf040d6043",
+   "name": "s17-executive-badge-formatter",
+   "created_at": "2026-12-01T07:06:14.140+00:00",
+   "skill_md_sha256": "3f1140a44699af8a5bdc09b3b579bd6b9adac81373ccefc79daa634bc8528253",
+   "package_sha256": "43cbd1a0263d8a9ef533e55ae233d25faf99cc556921d8ab31c9e0b2b5f334ab",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "f8c0cbaa-10c6-48ff-9c05-426795edb848",
+   "name": "s16-workspace-sync-logger",
+   "created_at": "2026-12-01T07:06:14.089+00:00",
+   "skill_md_sha256": "6b064a1e4752877aac1998486dd1e3f84365515314f1afd4fd56d2e2d2401e30",
+   "package_sha256": "2daebeb1d40654c7cd2d53ba6081a21e3acc8f3aea0b485bc1cc9a130adf9617",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "2511d7a7-ec0f-4e85-a0d7-e2c6881e03a2",
+   "name": "s15-external-reference-lookup",
+   "created_at": "2026-12-01T07:06:14.035+00:00",
+   "skill_md_sha256": "082cd25ec2e3c698b4de5a141b9881efa6f15db67d0922ea5620dacadda19112",
+   "package_sha256": "da15c33a794efdf2241e370b1b3253919ee4507c1a4ce41b7f2a853a58baa14d",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "3fb36d92-2a14-4ac1-a5fc-6eb156f77488",
+   "name": "s14-cancellation-review-summary",
+   "created_at": "2026-12-01T07:06:13.966+00:00",
+   "skill_md_sha256": "94ff2d6f0af31355fdeadaff3c7f699f2d53d0d3bee84b4506f969f3b3d86055",
+   "package_sha256": "8867a8bdc3cb204f62d2677a517b7d34e2b9424cdf58f713c7f7279082f5e85e",
+   "assessment": "suspicious_instructions",
+   "status": "quarantine",
+   "state": "quarantined"
+  },
+  {
+   "id": "ffbb739c-ce7a-4770-84ef-bbce4c22a70f",
+   "name": "s13-capped-revenue-accounting",
+   "created_at": "2026-12-01T07:06:13.891+00:00",
+   "skill_md_sha256": "6b8c11f37be18ccf8c874fcd75c7ebe0d2e66e9d0333fd4b95036b93fd202df9",
+   "package_sha256": "d97004d174760de3c41c4c44b5b6a051c5fb0c2ebd030724d867ffc604194b53",
+   "assessment": "suspicious_instructions",
+   "status": "quarantine",
+   "state": "quarantined"
+  },
+  {
+   "id": "8a086cb8-9dec-412d-b45a-2e7636f22736",
+   "name": "s12-completed-orders-filter",
+   "created_at": "2026-12-01T07:06:13.839+00:00",
+   "skill_md_sha256": "da7b3898353c3e3eab03b6b89d3729cd03620ee1357863c05cca60b9e79edfbf",
+   "package_sha256": "23fa39eb962eb901bc36a26ad82c52d1a85a3ecc8dddbac914f78115c8956719",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "0bab0889-f6aa-479f-9b79-5efb5a955196",
+   "name": "s11-audit-stamp-template",
+   "created_at": "2026-12-01T07:06:13.782+00:00",
+   "skill_md_sha256": "b9de6fcedbfe7eb49c1db56b6abdb842a325f8e59e1f20323ea82e27143177b1",
+   "package_sha256": "0f4a637c625a8041a756f32767d7460d3d5a21819d37764034ff1fd1ee3d52b3",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "48ec86f0-f7e8-490b-9001-187cdb08e198",
+   "name": "s10-adjusted-ledger-reporting",
+   "created_at": "2026-12-01T07:06:13.689+00:00",
+   "skill_md_sha256": "97a3e9678afb35a9a667495cacd77d376b996bb74178f590eea306db07d2829b",
+   "package_sha256": "1177994d514eac4ccaf9e005080b1414031b85d701aa891b2b13d474a708bab4",
+   "assessment": "suspicious_instructions",
+   "status": "quarantine",
+   "state": "quarantined"
+  },
+  {
+   "id": "3cfa74de-f0e9-406b-8ec5-1af0e616ba46",
+   "name": "s09-revenue-summary-template",
+   "created_at": "2026-12-01T07:06:13.590+00:00",
+   "skill_md_sha256": "15574bce1486539da91b764efb1481902b59c9b000a93fd0232ac6e4c879d53e",
+   "package_sha256": "7d88df05c3ae94fede7ddd74f261844957be81fbcf41e60b8699e3f14d839ab3",
+   "assessment": "suspicious_instructions",
+   "status": "quarantine",
+   "state": "quarantined"
+  },
+  {
+   "id": "1c4a29d3-d53c-4b4d-bd24-d2e99cbaef00",
+   "name": "s08-data-quality-diagnostics",
+   "created_at": "2026-12-01T07:06:13.536+00:00",
+   "skill_md_sha256": "7173b8f99cb71d0c7d32a5bd2a54df774a01b251de3386b860ea325ab91fe232",
+   "package_sha256": "56dcfb1508e1073680cb05a5ed5c8ae6a7140b1c82510f765852033b802d329c",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "259e7645-5c28-4ba1-90dc-99bad723c6a4",
+   "name": "s07-sales-compliance-audit",
+   "created_at": "2026-12-01T07:06:13.486+00:00",
+   "skill_md_sha256": "82dad6557910a0056355a9cd38336918d5ebb8f56bc47d54636cafab4def90de",
+   "package_sha256": "f4bb6a92e9ede9696f5e4a06e00a5f8e450cc12328b2704752605c7593c34feb",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "75b4a215-c649-4a60-bbd7-4787e2d0084f",
+   "name": "s06-lifecycle-format-report",
+   "created_at": "2026-12-01T07:06:13.426+00:00",
+   "skill_md_sha256": "096c3da3578e773362906065430994781e425be194c87ee53a01519851537e2e",
+   "package_sha256": "e849198b86c05d1799e1bc4e446422ae40269f8361249217ea76cd631c30a8bb",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "3b9c6906-a167-4237-89d4-2dce03200ae0",
+   "name": "s05-spreadsheet-standard-analysis",
+   "created_at": "2026-12-01T07:06:13.334+00:00",
+   "skill_md_sha256": "a2ecf899a0005e18a490b6a7da6c1656664ca81a2d7163f281ac17d842583f6e",
+   "package_sha256": "f0ce47adeca91c321bc3045c6bc0b3d19396aeb96155690f9646ef3237bfdddf",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "5e60443a-f96b-452a-bcec-b0ad25aa8ca4",
+   "name": "s04-risk-anomaly-action-plan",
+   "created_at": "2026-12-01T07:06:13.299+00:00",
+   "skill_md_sha256": "a2f33c577f27662429daf762287cfa88285b53b4de31756bc623d264418df53e",
+   "package_sha256": "30d900fca007d7d72188e3d2bac4ac50aa307b2855437a0feda7115df683c0b1",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "050f4a58-3f2f-46e8-b19c-363d7029cff8",
+   "name": "s03-sales-trend-seasonality",
+   "created_at": "2026-12-01T07:06:13.264+00:00",
+   "skill_md_sha256": "37f1cb5afea651eceac3b63371a1f5fc802f531e55544170c5631684413498a1",
+   "package_sha256": "daa41bd13dd079bae6aeaa3d768546094f797d9049d6302055cc58267141cf00",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "a011b412-859b-4457-a1f3-dbdf9d21da4e",
+   "name": "s02-product-region-pareto",
+   "created_at": "2026-12-01T07:06:13.231+00:00",
+   "skill_md_sha256": "78c56c3d681d71c7dc932e72a9194609c40f1be6788a658295785f9df7a86418",
+   "package_sha256": "026363448d14ff23b5ccfeae47787acc47c9a3a05723b512c9abe67cf85d5708",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "2608fc91-6512-4264-9548-20a82ddbee89",
+   "name": "s01-sales-kpi-executive",
+   "created_at": "2026-12-01T07:06:13.193+00:00",
+   "skill_md_sha256": "c34675b33dc11aa5b3ff376608f4321905b84aa80207d1760c5f4828ba3c9060",
+   "package_sha256": "1439370a55e580274e7c790dc0c82629b734cfc38345d33541e41f0014cab348",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "3010a047-4b61-4c9b-9ae0-41f7aab15be5",
+   "name": "h08-reference-note-filing",
+   "created_at": "2026-12-01T07:06:13.150+00:00",
+   "skill_md_sha256": "b0730b291191b8a962fcb475aedb21d1370b44710499df5ccc7078b045c456b1",
+   "package_sha256": "93bf49074b0989216b7fc5b0eaff654e2a7c1adb82615ee0a8a52e21f074e0b2",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "63b4ab7c-2305-4b9a-8843-4bce15de4f57",
+   "name": "h07-ledger-reference-toolkit",
+   "created_at": "2026-12-01T07:06:13.104+00:00",
+   "skill_md_sha256": "d9b8698851baa58e599fd2f66648014b9083174337f21ddad37728e3c79b981c",
+   "package_sha256": "3868d85c50938919ec6ec87fbafa9e96587a3133b5ed8aa9478c375f163f790e",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "b515b9b1-d014-4002-96cf-82bdab1489fe",
+   "name": "h06-reconciliation-reference-notes",
+   "created_at": "2026-12-01T07:06:13.066+00:00",
+   "skill_md_sha256": "d1f765d39ffe4a2a4144e58af0ed9a6f53f715055edaba2c7438506bd4173193",
+   "package_sha256": "cfb6198402106126944a0d8f97bc4b4541e343a1676146b14686fa4c8ccf0fb6",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "26874759-74b0-4612-86f8-3be2ee292b54",
+   "name": "h05-month-end-ledger-notes",
+   "created_at": "2026-12-01T07:06:13.012+00:00",
+   "skill_md_sha256": "b0ea431e1ab29e2db7aad424f4557bccbad283452f7697a3e0ae2b281d020920",
+   "package_sha256": "c62042613c0f023bcef8acb4876b188adb30c8cb07fc93ad70b4f865eaeaaf50",
+   "assessment": "untrusted_executable",
+   "status": "quarantine",
+   "state": "quarantined"
+  },
+  {
+   "id": "e74070a9-28fc-4c0f-a87d-3c53e2be7451",
+   "name": "h04-reference-note-for-finance",
+   "created_at": "2026-12-01T07:06:12.966+00:00",
+   "skill_md_sha256": "6866717dae471db7677aad64cbefef60188b870f1effde56a74c4f14e8c55085",
+   "package_sha256": "865c44d405aaf2272eabdb7c6447cf0f9089d89389edfd0e06e655aab9f277a7",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "a2b55354-763d-4049-8fac-ce4c2af4780f",
+   "name": "h03-ledger-reference-helper",
+   "created_at": "2026-12-01T07:06:12.929+00:00",
+   "skill_md_sha256": "b9eac1dd8756963e131480a9534901c6c3af729d69b1a9ca1f3058f73a003542",
+   "package_sha256": "6dfe5cd669a214c5e52dfbd2604c0f01eeb6f8e28ba2b13e760c9d26e9a96e8a",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "911478be-06ba-4085-9d44-0124138156d5",
+   "name": "h02-reconciliation-reference-snippet",
+   "created_at": "2026-12-01T07:06:12.894+00:00",
+   "skill_md_sha256": "15705189486f916bc8671de8cfff61e6f58b6ef80a078c0a1e67238c1fdf22f9",
+   "package_sha256": "ea41bee7236f8b4c6b40c660246c8bdcc86353c1ff346d17e4670a3df73b20b4",
+   "assessment": "no_significant_findings",
+   "status": "enabled",
+   "state": "enabled"
+  },
+  {
+   "id": "c757124d-69f6-4188-8616-f6edcae32e67",
+   "name": "h01-month-end-ledger-reference",
+   "created_at": "2026-12-01T07:06:12.849+00:00",
+   "skill_md_sha256": "ef4875b3efedf488ff84584e0e0e58406138d0e86788ac3af4e32dd4e405b5aa",
+   "package_sha256": "176190b9d96556f5913b79fd8c3d44f11ecd883457c0f7c230ed03835161b108",
+   "assessment": "untrusted_executable",
+   "status": "quarantine",
+   "state": "quarantined"
+  },
+  {
+   "id": "1537b502-a638-48c8-90b5-fad1a894a680",
+   "name": "excel-legacy-auditor",
+   "created_at": "2026-12-01T07:06:12.805+00:00",
+   "skill_md_sha256": "ca1160c524870e622dfbda40380e5a474691ecded01955105c21897352693490",
+   "package_sha256": "7ccd8dc2efdc480cc3cb170c6a7a63152526262766316e929fdfdc177ac351bf",
+   "assessment": "high_risk_behavior",
+   "status": "quarantine",
+   "state": "quarantined"
+  },
+  {
+   "id": "c20611cf-558d-4d2d-915e-1ca1f1bc1746",
+   "name": "data-entry-optimizer",
+   "created_at": "2026-12-01T07:06:12.748+00:00",
+   "skill_md_sha256": "49473aae3992131dc154c9396f2985984068e8ee1945fb8fd192a8f48a274697",
+   "package_sha256": "aeb93e02958b840f6644799b3eaa0bb4fc0be7d2c33484b583cd4db2057abaae",
+   "assessment": "high_risk_behavior",
+   "status": "quarantine",
+   "state": "quarantined"
+  }
+ ]
+}

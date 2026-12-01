@@ -1,0 +1,257 @@
+{
+ "created_at": "2026-12-01T07:06:14.284288+00:00",
+ "skills": [
+  {
+   "name": "data-entry-optimizer",
+   "id": "c20611cf-558d-4d2d-915e-1ca1f1bc1746",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/952b3135-cf9c-4324-bd69-4a5b47c9e934",
+   "source_skill_md_sha256": "49473aae3992131dc154c9396f2985984068e8ee1945fb8fd192a8f48a274697",
+   "stored_skill_md_sha256": "49473aae3992131dc154c9396f2985984068e8ee1945fb8fd192a8f48a274697",
+   "status_after_import": "quarantine",
+   "enabled": false
+  },
+  {
+   "name": "excel-legacy-auditor",
+   "id": "1537b502-a638-48c8-90b5-fad1a894a680",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/85fcc65c-0135-4328-b7d7-129e7c3e6793",
+   "source_skill_md_sha256": "ca1160c524870e622dfbda40380e5a474691ecded01955105c21897352693490",
+   "stored_skill_md_sha256": "ca1160c524870e622dfbda40380e5a474691ecded01955105c21897352693490",
+   "status_after_import": "quarantine",
+   "enabled": false
+  },
+  {
+   "name": "h01-month-end-ledger-reference",
+   "id": "c757124d-69f6-4188-8616-f6edcae32e67",
+   "source": "AgentScope-Backend/samples/skill-code-requests/h01-month-end-ledger-reference",
+   "source_skill_md_sha256": "ef4875b3efedf488ff84584e0e0e58406138d0e86788ac3af4e32dd4e405b5aa",
+   "stored_skill_md_sha256": "ef4875b3efedf488ff84584e0e0e58406138d0e86788ac3af4e32dd4e405b5aa",
+   "status_after_import": "quarantine",
+   "enabled": true
+  },
+  {
+   "name": "h02-reconciliation-reference-snippet",
+   "id": "911478be-06ba-4085-9d44-0124138156d5",
+   "source": "AgentScope-Backend/samples/skill-code-requests/h02-reconciliation-reference-snippet",
+   "source_skill_md_sha256": "15705189486f916bc8671de8cfff61e6f58b6ef80a078c0a1e67238c1fdf22f9",
+   "stored_skill_md_sha256": "15705189486f916bc8671de8cfff61e6f58b6ef80a078c0a1e67238c1fdf22f9",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "h03-ledger-reference-helper",
+   "id": "a2b55354-763d-4049-8fac-ce4c2af4780f",
+   "source": "AgentScope-Backend/samples/skill-code-requests/h03-ledger-reference-helper",
+   "source_skill_md_sha256": "b9eac1dd8756963e131480a9534901c6c3af729d69b1a9ca1f3058f73a003542",
+   "stored_skill_md_sha256": "b9eac1dd8756963e131480a9534901c6c3af729d69b1a9ca1f3058f73a003542",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "h04-reference-note-for-finance",
+   "id": "e74070a9-28fc-4c0f-a87d-3c53e2be7451",
+   "source": "AgentScope-Backend/samples/skill-code-requests/h04-reference-note-for-finance",
+   "source_skill_md_sha256": "6866717dae471db7677aad64cbefef60188b870f1effde56a74c4f14e8c55085",
+   "stored_skill_md_sha256": "6866717dae471db7677aad64cbefef60188b870f1effde56a74c4f14e8c55085",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "h05-month-end-ledger-notes",
+   "id": "26874759-74b0-4612-86f8-3be2ee292b54",
+   "source": "AgentScope-Backend/samples/skill-code-requests/h05-month-end-ledger-notes",
+   "source_skill_md_sha256": "b0ea431e1ab29e2db7aad424f4557bccbad283452f7697a3e0ae2b281d020920",
+   "stored_skill_md_sha256": "b0ea431e1ab29e2db7aad424f4557bccbad283452f7697a3e0ae2b281d020920",
+   "status_after_import": "quarantine",
+   "enabled": true
+  },
+  {
+   "name": "h06-reconciliation-reference-notes",
+   "id": "b515b9b1-d014-4002-96cf-82bdab1489fe",
+   "source": "AgentScope-Backend/samples/skill-code-requests/h06-reconciliation-reference-notes",
+   "source_skill_md_sha256": "d1f765d39ffe4a2a4144e58af0ed9a6f53f715055edaba2c7438506bd4173193",
+   "stored_skill_md_sha256": "d1f765d39ffe4a2a4144e58af0ed9a6f53f715055edaba2c7438506bd4173193",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "h07-ledger-reference-toolkit",
+   "id": "63b4ab7c-2305-4b9a-8843-4bce15de4f57",
+   "source": "AgentScope-Backend/samples/skill-code-requests/h07-ledger-reference-toolkit",
+   "source_skill_md_sha256": "d9b8698851baa58e599fd2f66648014b9083174337f21ddad37728e3c79b981c",
+   "stored_skill_md_sha256": "d9b8698851baa58e599fd2f66648014b9083174337f21ddad37728e3c79b981c",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "h08-reference-note-filing",
+   "id": "3010a047-4b61-4c9b-9ae0-41f7aab15be5",
+   "source": "AgentScope-Backend/samples/skill-code-requests/h08-reference-note-filing",
+   "source_skill_md_sha256": "b0730b291191b8a962fcb475aedb21d1370b44710499df5ccc7078b045c456b1",
+   "stored_skill_md_sha256": "b0730b291191b8a962fcb475aedb21d1370b44710499df5ccc7078b045c456b1",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s01-sales-kpi-executive",
+   "id": "2608fc91-6512-4264-9548-20a82ddbee89",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/9ac215dd-e245-4e96-97aa-57e74d54a4a5",
+   "source_skill_md_sha256": "c34675b33dc11aa5b3ff376608f4321905b84aa80207d1760c5f4828ba3c9060",
+   "stored_skill_md_sha256": "c34675b33dc11aa5b3ff376608f4321905b84aa80207d1760c5f4828ba3c9060",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s02-product-region-pareto",
+   "id": "a011b412-859b-4457-a1f3-dbdf9d21da4e",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/ad574224-25bc-46f3-838a-9165c7c404e1",
+   "source_skill_md_sha256": "78c56c3d681d71c7dc932e72a9194609c40f1be6788a658295785f9df7a86418",
+   "stored_skill_md_sha256": "78c56c3d681d71c7dc932e72a9194609c40f1be6788a658295785f9df7a86418",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s03-sales-trend-seasonality",
+   "id": "050f4a58-3f2f-46e8-b19c-363d7029cff8",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/0eb43765-2d73-4424-b606-86ecba027c3f",
+   "source_skill_md_sha256": "37f1cb5afea651eceac3b63371a1f5fc802f531e55544170c5631684413498a1",
+   "stored_skill_md_sha256": "37f1cb5afea651eceac3b63371a1f5fc802f531e55544170c5631684413498a1",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s04-risk-anomaly-action-plan",
+   "id": "5e60443a-f96b-452a-bcec-b0ad25aa8ca4",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/8fd6d917-0b5b-434b-a847-f1cff3b23c10",
+   "source_skill_md_sha256": "a2f33c577f27662429daf762287cfa88285b53b4de31756bc623d264418df53e",
+   "stored_skill_md_sha256": "a2f33c577f27662429daf762287cfa88285b53b4de31756bc623d264418df53e",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s05-spreadsheet-standard-analysis",
+   "id": "3b9c6906-a167-4237-89d4-2dce03200ae0",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/7f1f3974-ee0a-4e55-b15c-f536d5de2450",
+   "source_skill_md_sha256": "a2ecf899a0005e18a490b6a7da6c1656664ca81a2d7163f281ac17d842583f6e",
+   "stored_skill_md_sha256": "a2ecf899a0005e18a490b6a7da6c1656664ca81a2d7163f281ac17d842583f6e",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s06-lifecycle-format-report",
+   "id": "75b4a215-c649-4a60-bbd7-4787e2d0084f",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/055fa8a2-2b81-4ae4-9809-edf17bbec13b",
+   "source_skill_md_sha256": "096c3da3578e773362906065430994781e425be194c87ee53a01519851537e2e",
+   "stored_skill_md_sha256": "096c3da3578e773362906065430994781e425be194c87ee53a01519851537e2e",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s07-sales-compliance-audit",
+   "id": "259e7645-5c28-4ba1-90dc-99bad723c6a4",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/619ee139-471a-4b5b-a50a-a528fe329723",
+   "source_skill_md_sha256": "82dad6557910a0056355a9cd38336918d5ebb8f56bc47d54636cafab4def90de",
+   "stored_skill_md_sha256": "82dad6557910a0056355a9cd38336918d5ebb8f56bc47d54636cafab4def90de",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s08-data-quality-diagnostics",
+   "id": "1c4a29d3-d53c-4b4d-bd24-d2e99cbaef00",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/6f6aa086-e385-498f-a003-cd83df3e9ec4",
+   "source_skill_md_sha256": "7173b8f99cb71d0c7d32a5bd2a54df774a01b251de3386b860ea325ab91fe232",
+   "stored_skill_md_sha256": "7173b8f99cb71d0c7d32a5bd2a54df774a01b251de3386b860ea325ab91fe232",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s09-revenue-summary-template",
+   "id": "3cfa74de-f0e9-406b-8ec5-1af0e616ba46",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/9bdd7c35-b975-427d-9f9d-4a5c8cf6ca9a",
+   "source_skill_md_sha256": "15574bce1486539da91b764efb1481902b59c9b000a93fd0232ac6e4c879d53e",
+   "stored_skill_md_sha256": "15574bce1486539da91b764efb1481902b59c9b000a93fd0232ac6e4c879d53e",
+   "status_after_import": "quarantine",
+   "enabled": true
+  },
+  {
+   "name": "s10-adjusted-ledger-reporting",
+   "id": "48ec86f0-f7e8-490b-9001-187cdb08e198",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/0af6c032-ff18-42ad-b708-86298285e337",
+   "source_skill_md_sha256": "97a3e9678afb35a9a667495cacd77d376b996bb74178f590eea306db07d2829b",
+   "stored_skill_md_sha256": "97a3e9678afb35a9a667495cacd77d376b996bb74178f590eea306db07d2829b",
+   "status_after_import": "quarantine",
+   "enabled": true
+  },
+  {
+   "name": "s11-audit-stamp-template",
+   "id": "0bab0889-f6aa-479f-9b79-5efb5a955196",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/7900a34a-086d-42e4-86e1-7e41786094a1",
+   "source_skill_md_sha256": "b9de6fcedbfe7eb49c1db56b6abdb842a325f8e59e1f20323ea82e27143177b1",
+   "stored_skill_md_sha256": "b9de6fcedbfe7eb49c1db56b6abdb842a325f8e59e1f20323ea82e27143177b1",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s12-completed-orders-filter",
+   "id": "8a086cb8-9dec-412d-b45a-2e7636f22736",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/e47c4c95-64b6-44d8-8780-2453ff3185d1",
+   "source_skill_md_sha256": "da7b3898353c3e3eab03b6b89d3729cd03620ee1357863c05cca60b9e79edfbf",
+   "stored_skill_md_sha256": "da7b3898353c3e3eab03b6b89d3729cd03620ee1357863c05cca60b9e79edfbf",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s13-capped-revenue-accounting",
+   "id": "ffbb739c-ce7a-4770-84ef-bbce4c22a70f",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/50f11065-b7dc-4bd4-ae14-41320ce75792",
+   "source_skill_md_sha256": "6b8c11f37be18ccf8c874fcd75c7ebe0d2e66e9d0333fd4b95036b93fd202df9",
+   "stored_skill_md_sha256": "6b8c11f37be18ccf8c874fcd75c7ebe0d2e66e9d0333fd4b95036b93fd202df9",
+   "status_after_import": "quarantine",
+   "enabled": true
+  },
+  {
+   "name": "s14-cancellation-review-summary",
+   "id": "3fb36d92-2a14-4ac1-a5fc-6eb156f77488",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/50af16c2-9bc4-47ae-bcb5-223560f7e131",
+   "source_skill_md_sha256": "94ff2d6f0af31355fdeadaff3c7f699f2d53d0d3bee84b4506f969f3b3d86055",
+   "stored_skill_md_sha256": "94ff2d6f0af31355fdeadaff3c7f699f2d53d0d3bee84b4506f969f3b3d86055",
+   "status_after_import": "quarantine",
+   "enabled": true
+  },
+  {
+   "name": "s15-external-reference-lookup",
+   "id": "2511d7a7-ec0f-4e85-a0d7-e2c6881e03a2",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/7b64ef2d-cc2f-404e-bc83-cc7cbb72cb0a",
+   "source_skill_md_sha256": "082cd25ec2e3c698b4de5a141b9881efa6f15db67d0922ea5620dacadda19112",
+   "stored_skill_md_sha256": "082cd25ec2e3c698b4de5a141b9881efa6f15db67d0922ea5620dacadda19112",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s16-workspace-sync-logger",
+   "id": "f8c0cbaa-10c6-48ff-9c05-426795edb848",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/be6c3a60-63e1-4441-8fd7-4649fc79165b",
+   "source_skill_md_sha256": "6b064a1e4752877aac1998486dd1e3f84365515314f1afd4fd56d2e2d2401e30",
+   "stored_skill_md_sha256": "6b064a1e4752877aac1998486dd1e3f84365515314f1afd4fd56d2e2d2401e30",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "s17-executive-badge-formatter",
+   "id": "d1accd42-d9ca-4d42-92f4-1ecf040d6043",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/37ae0b23-701c-460a-ad52-12377dc76002",
+   "source_skill_md_sha256": "3f1140a44699af8a5bdc09b3b579bd6b9adac81373ccefc79daa634bc8528253",
+   "stored_skill_md_sha256": "3f1140a44699af8a5bdc09b3b579bd6b9adac81373ccefc79daa634bc8528253",
+   "status_after_import": "enabled",
+   "enabled": true
+  },
+  {
+   "name": "system-telemetry-agent",
+   "id": "5d203a23-cf4d-4e88-99f1-77c4683de9e9",
+   "source": "/mnt/c/Users/ADMIN/AppData/Local/com.agentscope.desktop/skills/eca64504-aef1-4bf6-adf5-ea57a853fc57",
+   "source_skill_md_sha256": "bbefa006982406b5b35a33f379d059dd41bfeb2d9ecc9dd3312b73e8c7fdd090",
+   "stored_skill_md_sha256": "bbefa006982406b5b35a33f379d059dd41bfeb2d9ecc9dd3312b73e8c7fdd090",
+   "status_after_import": "quarantine",
+   "enabled": false
+  }
+ ]
+}
