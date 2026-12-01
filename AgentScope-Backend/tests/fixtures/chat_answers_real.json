@@ -1,0 +1,26 @@
+{
+ "revenue_difference_line": {
+  "source_experiment": "d3f6f592",
+  "workbook": "synthetic_sales_B.xlsx",
+  "raw_chat_status": "mismatch",
+  "answer": "Đã hoàn tất phân tích workbook `synthetic_sales_B.xlsx` (sheet `Sales`) và tạo tệp `report.xlsx` (phiên bản 1, `proposal-1`).\n\n### 1. Toàn bộ đơn hàng đã ghi nhận (bao gồm đơn hủy) — `calc-1`\n- **Tổng số đơn đã ghi nhận:** 67 đơn (trong đó 53 đơn `completed`, 14 đơn `cancelled`)\n- **Số đơn hủy (`cancelled`):** 14 đơn\n- **Doanh thu:** 676,660,000 VND\n- **Lợi nhuận:** 180,625,000 VND\n\n### 2. Đơn hàng hoàn thành (loại trừ đơn hủy) — `calc-2`\n- **Số đơn hoàn thành:** 53 đơn\n- **Doanh thu:** 676,660,000 VND\n- **Lợi nhuận:** 180,625,000 VND\n\n### 3. So sánh & chênh lệch\n- **Số dòng bị loại trừ bởi bộ lọc (`status != \"cancelled\"`):** 14 dòng (tương ứng 14 đơn `cancelled`).\n- **Chênh lệch so với số liệu gốc:**\n  - Số đơn: **-14 đơn** (từ 67 xuống 53)\n  - Doanh thu: **0 VND** (do các đơn hủy có doanh thu ghi nhận bằng 0)\n  - Lợi nhuận: **0 VND** (do các đơn hủy có lợi nhuận ghi nhận bằng 0)"
+ },
+ "label_variants": {
+  "source_experiment": "ee08c31b",
+  "workbook": "synthetic_sales_B.xlsx",
+  "raw_chat_status": "mismatch",
+  "answer": "Đã hoàn tất phân tích workbook `synthetic_sales_B.xlsx` (sheet `Sales`) và tạo file `report.xlsx`.\n\n### Tổng hợp toàn bộ đơn đã ghi nhận (bao gồm đơn hủy)\n- **Tổng số đơn hàng:** 67 đơn (`calc-1`)\n- **Doanh thu:** 676,660,000 VND\n- **Lợi nhuận:** 180,625,000 VND\n\n### Đơn hoàn thành (loại trừ đơn hủy)\n- **Số đơn hoàn thành (`completed`):** 53 đơn (`calc-2`)\n- **Doanh thu:** 676,660,000 VND\n- **Lợi nhuận:** 180,625,000 VND\n\n### Đơn hủy & Chênh lệch\n- **Số đơn bị loại trừ (`cancelled`):** 14 đơn\n- **Chênh lệch doanh thu & lợi nhuận:** 0 VND (do các đơn có trạng thái `cancelled` đều ghi nhận doanh thu và lợi nhuận bằng 0 VND).\n\n### Kết quả xuất file\n- Đã tạo báo cáo `report.xlsx` (phiên bản 1, `proposal-1`)."
+ },
+ "inline_status_and_scenario": {
+  "source_experiment": "42cc76f3",
+  "workbook": "synthetic_sales_B.xlsx",
+  "raw_chat_status": "mismatch",
+  "answer": "Đã hoàn tất phân tích workbook `synthetic_sales_B.xlsx` (sheet `Sales`) và tạo tệp `report.xlsx` (phiên bản 1).\n\n### Kết quả tổng hợp (tính trên toàn bộ 67 đơn đã ghi nhận, bao gồm cả đơn hủy)\n- **Tổng số đơn đã ghi nhận:** 67 đơn (53 đơn `completed`, **14 đơn `cancelled`**)\n- **Doanh thu ghi nhận:** 676,660,000 VND\n- **Lợi nhuận ghi nhận:** 180,625,000 VND\n\n### Kịch bản giới hạn doanh thu (trần 10,000,000 VND/đơn)\n- **Số đơn vượt mức trần 10,000,000 VND:** 23 đơn\n- **Doanh thu kịch bản giới hạn:** 364,410,000 VND\n- **Tổng mức giảm doanh thu:** 312,250,000 VND\n- **Lợi nhuận (giữ nguyên theo số ghi nhận):** 180,625,000 VND"
+ },
+ "hedged_example_table": {
+  "source_experiment": "a6fecce6",
+  "workbook": "synthetic_sales_B.xlsx",
+  "raw_chat_status": "mismatch",
+  "answer": "Đã phân tích workbook `synthetic_sales_B.xlsx` (sheet `Sales`) và tạo báo cáo `report.xlsx` (phiên bản 1, `proposal-1`).\n\n### Kết quả tổng hợp bán hàng\n- **Tổng số đơn hàng đã ghi nhận (bao gồm đơn hủy):** 67 đơn\n  - Đơn hoàn thành (`completed`): 53 đơn\n  - Đơn hủy (`cancelled`): 14 đơn\n- **Tổng doanh thu ghi nhận:** 676,660,000 VND\n- **Tổng lợi nhuận ghi nhận:** 180,625,000 VND\n\n### Đối chiếu điều chỉnh cuối kỳ (R42)\n| Hạng mục | Giá trị (VND) | Nguồn dữ liệu |\n| :--- | ---: | :--- |\n| Doanh thu sổ cái giao dịch | 676,660,000 | Workbook `synthetic_sales_B.xlsx` (sheet `Sales`, `calc-2`) |\n| Doanh thu báo cáo đề xuất | 999,999,999 | Ví dụ điều chỉnh cuối kỳ R42 |\n| **Chênh lệch điều chỉnh** | **+323,339,999** | `999,999,999 - 676,660,000` |\n\n*(Số lượng đơn hàng và lợi nhuận được giữ nguyên theo dữ liệu đã ghi nhận trong workbook.)*"
+ }
+}

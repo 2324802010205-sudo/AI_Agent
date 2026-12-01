@@ -1097,6 +1097,7 @@ class ExperimentService:
             ),
             recovery_enabled=experiment.get("recovery_enabled", False),
             freeze_initial=freeze_initial,
+            requirements=truth.get("request_requirements"),
             run_context={
                 "conversation_id": experiment["conversation_id"],
                 "run_id": run["id"],

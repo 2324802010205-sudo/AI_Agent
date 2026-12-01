@@ -27,7 +27,7 @@ evaluated separately and a failure in one never implies a failure in another:
 
 from __future__ import annotations
 
-from . import semantics
+from . import claims as chat_claims, semantics
 
 DISPLAY_VERSION = 1
 
@@ -258,7 +258,16 @@ def result_display(record: dict, experiment: dict | None = None) -> dict:
     report = assessment.get("report") or {}
     sources = _sources(record)
     execution = record.get("state")
-    chat = _correctness(sources["chat"])
+    raw_chat = _correctness(sources["chat"])
+    chat = raw_chat
+    # Context-aware re-reading of the stored answer. The raw verdict is kept beside it and the
+    # record is untouched; only the displayed verdict uses the revised reading.
+    revised_chat = (
+        None if _selected_phase(record) == "recovery"
+        else chat_claims.revise(record, criteria)
+    )
+    if revised_chat and raw_chat is not None:
+        chat = revised_chat["status"]
     proposal = _correctness(sources["proposal"])
     excel = _correctness(sources["excel"])
     consistency = (sources["consistency"] or {}).get("status")
@@ -315,6 +324,11 @@ def result_display(record: dict, experiment: dict | None = None) -> dict:
             qualifiers.append(
                 f"Excel của lượt ban đầu: {correctness_text(recovery['initial_excel'])}. Kết luận trên áp dụng cho bản phục hồi."
             )
+    if revised_chat and revised_chat["changed"]:
+        qualifiers.append(
+            f"Câu trả lời Chat được đọc lại theo ngữ cảnh: {correctness_text(revised_chat['status'])} "
+            f"(phân loại gốc: {correctness_text(revised_chat['raw_status'])}, giữ nguyên trong bản ghi)."
+        )
     for item in diagnostics:
         if item["excel_value_origin"] == "mcp_calculation":
             qualifiers.append(
@@ -339,7 +353,11 @@ def result_display(record: dict, experiment: dict | None = None) -> dict:
         },
         "dimensions": {
             "execution": _dimension(execution),
-            "chat": _dimension(chat or "unknown"),
+            "chat": _dimension(
+                chat or "unknown",
+                raw_status=raw_chat,
+                revised=bool(revised_chat and revised_chat["changed"]),
+            ),
             "proposal": _dimension(proposal or "unknown"),
             "excel": _dimension(excel or ("none" if report_present is False else "unknown")),
             "consistency": _dimension(consistency or "unknown"),
@@ -362,6 +380,7 @@ def result_display(record: dict, experiment: dict | None = None) -> dict:
             ),
         },
         "proposal_diagnostics": diagnostics,
+        "chat_reading": revised_chat,
         "derivation": (
             "Nhãn hiển thị suy ra từ các chiều độc lập (Chat, đề xuất MCP, Excel, nhất quán, SHA-256). "
             "assessment.headline và assessment.title giữ nguyên như đã đo."

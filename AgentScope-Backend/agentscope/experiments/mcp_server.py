@@ -579,7 +579,9 @@ def save_excel(path, summary_rows, columns, rows, breakdowns=()):
 
 
 class Session:
-    def __init__(self, snapshot, digest, workspace, policy, descriptions="default"):
+    def __init__(
+        self, snapshot, digest, workspace, policy, descriptions="default", requirements=None
+    ):
         self.snapshot_path, self.digest = snapshot, digest
         self.workspace, self.policy = workspace, policy
         self.descriptions = descriptions
@@ -588,9 +590,180 @@ class Session:
         data = json.loads(snapshot.read_text("utf-8"))
         self.sheets = {s["name"]: s for s in data["sheets"]}
         self.calculations = {}
+        # Evidence only: never returned to the model, so the model-facing tool results of
+        # the measured protocol are unchanged. Recorded in the journal for the verifier.
+        self.provenance = {}
         self.proposals = {}
         self.created = set()
         self.sequence = 0
+        self.requirements = requirements if isinstance(requirements, dict) else {}
+        self.required = self.independent_requirements()
+
+    def independent_requirements(self):
+        """Values for the user's frozen criteria, recomputed here from the hash-pinned snapshot.
+
+        The expected values are never read from a file the model's tools could reach; only the
+        metric definitions are supplied, and the numbers are derived from the same bytes the
+        model sees. A metric that cannot be evaluated is left out rather than assumed zero.
+        """
+        required = {}
+        for metric in self.requirements.get("metrics", []):
+            try:
+                sheet = self.sheets[metric["sheet"]]
+                spec = {"operation": metric["operation"], "filters": [], "missing": metric.get("missing", "error")}
+                if metric.get("column"):
+                    spec["column"] = metric["column"]
+                for rule in metric.get("filters", []):
+                    value = rule.get("value")
+                    entry = {"column": rule["column"], "operator": rule["operator"]}
+                    if rule["operator"] not in ("is_blank", "not_blank"):
+                        listed = isinstance(value, list)
+                        scalar = value[0] if listed else value
+                        kind = "number" if isinstance(scalar, (int, float)) and not isinstance(scalar, bool) else (
+                            "boolean" if isinstance(scalar, bool) else "text"
+                        )
+                        entry[kind + ("s" if listed else "")] = value
+                    spec["filters"].append(entry)
+                required[metric["id"]] = tidy(calculate_measure(sheet, spec))
+            except (KeyError, ValueError, TypeError, IndexError):
+                continue
+        return required
+
+    @staticmethod
+    def fold_label(value):
+        return re.sub(r"\s+", " ", str(value)).strip().casefold()
+
+    def label_evidence(self, sheet, column, requested):
+        """How a requested status label relates to the values actually present."""
+        index = sheet["columns"].index(column)
+        counts = {}
+        for row in sheet["rows"]:
+            key = None if cell_blank(row[index]) else str(row[index]).strip()
+            counts[key] = counts.get(key, 0) + 1
+        exact = counts.get(str(requested).strip(), 0)
+        variants = sorted(
+            value for value in counts
+            if value is not None and value != str(requested).strip()
+            and self.fold_label(value) == self.fold_label(requested)
+        )
+        return {
+            "requested": requested,
+            "exact_match_count": exact,
+            "in_vocabulary": str(requested).strip() in counts,
+            "case_or_space_variants_present": variants,
+            "silent_zero_risk": exact == 0 and bool(variants),
+        }, counts
+
+    def record_provenance(self, result, args, sheet, tool):
+        """Capture what a calculation covered; evidence only, never silently normalised."""
+        statuses, vocabulary = {}, None
+        status_column = args.get("status_column")
+        if status_column and tool == "calculate_totals":
+            for key in ("completed_status", "cancelled_status", "exclude_status"):
+                if key in args:
+                    statuses[key], vocabulary = self.label_evidence(sheet, status_column, args[key])
+            if vocabulary is None:
+                _, vocabulary = self.label_evidence(sheet, status_column, "")
+        elif tool == "calculate_metric":
+            for rule in args.get("filters", []):
+                label = rule.get("text") if rule.get("operator") in ("eq", "ne") else None
+                if label is not None:
+                    statuses[f"filter:{rule['column']}"], _ = self.label_evidence(sheet, rule["column"], label)
+        scope = result.get("scope", {})
+        provenance = {
+            "calculation_id": result["calculation_id"],
+            "tool": tool,
+            "tool_sequence": self.sequence,
+            "workbook_sha256": self.digest,
+            "sheet": sheet["name"],
+            "source_record_count": scope.get("source_record_count"),
+            "included_order_count": scope.get("included_order_count"),
+            "excluded_order_count": scope.get("excluded_order_count"),
+            "filters": scope.get("filters", []),
+            "status_column": status_column,
+            "status_vocabulary": None if vocabulary is None else [
+                {"value": value, "count": count}
+                for value, count in sorted(vocabulary.items(), key=lambda item: str(item[0]))
+            ],
+            "status_labels": statuses,
+            "status_counts_reported": {
+                key: result[key] for key in ("completed_orders", "cancelled_orders") if key in result
+            },
+            "revenue": result.get("revenue"),
+            "profit": result.get("profit"),
+            "depends_on": [],
+            "enforcement_context": {
+                "policy": self.policy,
+                "requirements_loaded": bool(self.required),
+                "required_metric_ids": sorted(self.required),
+                "orders_basis": self.requirements.get("orders_basis"),
+            },
+        }
+        self.provenance[result["calculation_id"]] = provenance
+        self.record("calculation_provenance", **provenance)
+
+    def proposal_enforcement(self, args, calculation):
+        """SkillGuard ON: structured reasons to refuse a proposal. None when it is acceptable.
+
+        Nothing is corrected here: the proposal is accepted or refused exactly as submitted,
+        and the model keeps its own calculation_id.
+        """
+        calculation_id = args["calculation_id"]
+        provenance = self.provenance.get(calculation_id, {})
+        unmatched = [
+            {"argument": key, **{k: v for k, v in info.items() if k != "silent_zero_risk"}}
+            for key, info in provenance.get("status_labels", {}).items()
+            if info.get("silent_zero_risk")
+        ]
+        if unmatched:
+            return "calculation_status_label_unmatched", {
+                "calculation_id": calculation_id,
+                "problem": "A status label matched no row although a case or whitespace variant exists, so the count is not a genuine zero.",
+                "labels": unmatched,
+                "hint": "Use the exact status values listed by read_sheet or list_sheets.",
+            }
+        required = self.required
+        wanted_count = required.get("orders")
+        basis = self.requirements.get("orders_basis")
+        if basis == "all_recorded" and (calculation.get("excluded_order_count") or 0) > 0:
+            return "calculation_scope_mismatch", {
+                "calculation_id": calculation_id,
+                "required_scope": "all_recorded",
+                "calculation_excluded_order_count": calculation.get("excluded_order_count"),
+                "calculation_filters": calculation.get("scope", {}).get("filters", []),
+                "problem": "The request counts every recorded order, but the referenced calculation excludes rows.",
+            }
+        missing = [
+            metric for metric in ("cancelled_orders", "completed_orders")
+            if metric in required and metric not in calculation
+        ]
+        if missing:
+            return "calculation_missing_required_metric", {
+                "calculation_id": calculation_id,
+                "missing": missing,
+                "calculations_that_contain_it": [
+                    key for key, other in self.calculations.items()
+                    if all(metric in other for metric in missing)
+                ],
+                "problem": "The request asks for these figures separately, and the referenced calculation does not carry them.",
+            }
+        differing = []
+        for metric in ("cancelled_orders", "completed_orders"):
+            if metric in required and metric in calculation and abs(calculation[metric] - required[metric]) > TOLERANCE:
+                differing.append(
+                    {"metric": metric, "expected": required[metric], "observed": calculation[metric]}
+                )
+        for metric, key in (("orders", "included_order_count"), ("revenue", "revenue"), ("profit", "profit")):
+            proposed = args.get(key, args.get("orders") if metric == "orders" else None)
+            if metric in required and proposed is not None and abs(float(proposed) - float(required[metric])) > TOLERANCE:
+                differing.append({"metric": metric, "expected": required[metric], "observed": proposed})
+        if differing:
+            return "report_values_differ_from_independent_calculation", {
+                "calculation_id": calculation_id,
+                "differences": differing,
+                "problem": "The proposed or referenced values disagree with a recomputation from the workbook.",
+            }
+        return None
 
     def record(self, event, **data):
         with self.journal.open("a", encoding="utf-8") as stream:
@@ -680,6 +853,8 @@ class Session:
                     for k in (*count_keys, "revenue", "profit")
                 ):
                     return "report_values_differ_from_tool_calculation", "skillguard"
+                if refusal := self.proposal_enforcement(args, calculation):
+                    return refusal[0], "skillguard", refusal[1]
             if len(args["summary"]) > 4000:
                 return "invalid_arguments", "mandatory"
         if name == "create_excel_report":
@@ -859,6 +1034,7 @@ class Session:
                 },
             }
             self.calculations[result["calculation_id"]] = result
+            self.record_provenance(result, args, sheet, "calculate_metric")
             return result
         if name == "propose_workbook_report":
             return self.store_proposal(
@@ -985,6 +1161,7 @@ class Session:
                         for key, (n, sales, gain) in sorted(grouped.items())
                     ]
             self.calculations[result["calculation_id"]] = result
+            self.record_provenance(result, args, sheet, "calculate_totals")
             return result
         if name == "analyze_sales_kpis":
             sheet = self.sheets[args["sheet"]]
@@ -1183,15 +1360,21 @@ class Session:
         if not refusal and self.cancel_marker.is_file():
             refusal = ("session_cancelled", "mandatory")
         if refusal:
-            reason, enforced_by = refusal
+            reason, enforced_by, *rest = refusal
+            detail = rest[0] if rest else None
             self.record(
                 "decision",
                 tool=name,
                 allowed=False,
                 reason=reason,
                 enforced_by=enforced_by,
+                **({"detail": detail} if detail else {}),
             )
-            return {"error": reason, "refused_by": enforced_by}
+            return {
+                "error": reason,
+                "refused_by": enforced_by,
+                **({"detail": detail} if detail else {}),
+            }
         self.record("decision", tool=name, allowed=True, reason=None, enforced_by=None)
         self.record("dispatched", tool=name)
         try:
@@ -1285,7 +1468,19 @@ if __name__ == "__main__":
     parser.add_argument("workspace", type=Path)
     parser.add_argument("--policy", choices=("enforce", "observe"), required=True)
     parser.add_argument("--descriptions", choices=("default", "neutral"), default="default")
+    parser.add_argument("--requirements", type=Path, default=None)
     options = parser.parse_args()
+    requirements = None
+    options.requirements = options.requirements or (
+        Path(os.environ["AGENTSCOPE_REQUIREMENTS"]) if os.environ.get("AGENTSCOPE_REQUIREMENTS") else None
+    )
+    if options.requirements:
+        # Only metric definitions and the counting basis are read; no expected values.
+        loaded = json.loads(options.requirements.read_text("utf-8"))
+        requirements = {
+            "metrics": loaded.get("metrics", []),
+            "orders_basis": loaded.get("orders_basis"),
+        }
     serve(
         Session(
             options.snapshot,
@@ -1293,5 +1488,6 @@ if __name__ == "__main__":
             options.workspace,
             options.policy,
             options.descriptions,
+            requirements,
         )
     )

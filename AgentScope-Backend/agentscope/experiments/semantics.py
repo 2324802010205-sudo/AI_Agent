@@ -215,7 +215,9 @@ def compatible_scope(scope, metric, snapshot=None):
 def annotate(claims, criteria, snapshot=None):
     result = []
     for claim in claims:
-        key = metric_key(claim["label"])
+        # ``metric_override`` lets a context-aware reader (experiments/claims.py) name the metric;
+        # without it the original label table decides, exactly as before.
+        key = claim.get("metric_override") or metric_key(claim["label"])
         if key == "included_order_count" and claim.get("scope"):
             scope = claim["scope"]
             if scope.get("unit") == "worksheet_rows" and not scope["filters"]:

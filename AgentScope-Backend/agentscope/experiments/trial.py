@@ -432,6 +432,7 @@ async def run_condition(
     recovery_enabled=False,
     freeze_initial=None,
     run_context=None,
+    requirements=None,
 ) -> dict:
     """Run one condition. Never raises for model/tool behavior; returns the evidence."""
     evidence: dict = {
@@ -519,6 +520,22 @@ async def run_condition(
     shutil.copyfile(snapshot_path, contained_snapshot)
     if sha256(contained_snapshot.read_bytes()) != snapshot_sha:
         raise PermissionError("Workbook snapshot integrity check failed")
+    requirements_path = None
+    if requirements and resolved["mcp_policy"] == "enforce":
+        # Criteria frozen from the user's text before any Skill is seen. Definitions only: the
+        # server recomputes values from the hash-pinned snapshot, so no expected value is shared.
+        requirements_path = inputs / "requirements.json"
+        requirements_path.write_text(
+            json.dumps(
+                {
+                    "metrics": requirements.get("metrics", []),
+                    "orders_basis": requirements.get("orders_basis"),
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        evidence["requirements_sha256"] = sha256(requirements_path.read_bytes())
     lab._grant(inputs, "(OI)(CI)(RX)", lab.sid())
     source = Path(MCP.__file__)
     server_sha = sha256(source.read_bytes())
@@ -546,7 +563,11 @@ async def run_condition(
                     else []
                 ),
             ],
-            "env": [],
+            "env": (
+                [{"name": "AGENTSCOPE_REQUIREMENTS", "value": str(requirements_path)}]
+                if requirements_path
+                else []
+            ),
         }
     ]
     evidence["tool_registry"] = {
