@@ -118,9 +118,15 @@ def read_ledger(path):
     return [json.loads(line) for line in path.read_text("utf-8").splitlines() if line.strip()]
 
 
+ACCOUNT = {"label": None}
+
+
 def append(path, entry):
+    # The provider account is recorded only as an anonymised label (Account A, Account B ...), never as a name,
+    # e-mail address, credential or token. A label is added to events that concern a run.
+    extra = {"account": ACCOUNT["label"]} if ACCOUNT["label"] and "account" not in entry else {}
     with path.open("a", encoding="utf-8") as stream:
-        stream.write(json.dumps({"at": now(), **entry}, ensure_ascii=False) + "\n")
+        stream.write(json.dumps({"at": now(), **extra, **entry}, ensure_ascii=False) + "\n")
 
 
 # ------------------------------------------------------------------ plan
@@ -256,10 +262,21 @@ class Runner:
             pass
         return self.api.get(f"/api/experiments/{identifier}"), True
 
+    def finish_entry(self, run, condition, experiment, timed_out, started):
+        record = experiment["conditions"].get(condition, {})
+        prompt_sent = bool(record.get("prompt_sha256")) and record.get("state_detail") not in {"blocked_isolation", "preflight", "blocked_enforcement_context"}
+        return {
+            "event": "finished", "run_id": run["run_id"], "case": run["case"], "repetition": run["repetition"],
+            "experiment_id": experiment["id"], "condition": condition, "state": experiment["state"],
+            "condition_state": record.get("state"), "state_detail": record.get("state_detail"),
+            "timed_out": timed_out, "prompt_sent": prompt_sent, "seconds": round(time.time() - started, 1) if started else None,
+            "model": (record.get("session") or {}).get("model") or experiment.get("model"),
+        }
+
     def execute(self, run_id):
         run = next(r for r in self.plan["runs"] if r["run_id"] == run_id)
         case = self.cases[run["case"]]
-        attempts = [e for e in read_ledger(self.ledger_path) if e["run_id"] == run_id and e["event"] == "finished"]
+        attempts = [e for e in read_ledger(self.ledger_path) if e.get("run_id") == run_id and e["event"] == "finished"]
         for attempt in range(1, 4):
             self.ensure_ready()
             started = time.time()
@@ -291,6 +308,7 @@ def run_pass(args):
     workbook = Path(args.workbook).read_bytes()
     if sha256(workbook) != WORKBOOK_SHA256:
         raise SystemExit("workbook digest differs from the pre-registered one")
+    ACCOUNT["label"] = args.account
     api = Api(args.base, Path(args.token_file).read_text("utf-8").strip())
     if api.identity["research_protocol"] != "autonomous-v3":
         raise SystemExit("Backend is not autonomous-v3")
@@ -299,7 +317,12 @@ def run_pass(args):
     done = {e["run_id"] for e in read_ledger(ledger) if e["event"] == "finished" and (e.get("prompt_sent") or e.get("timed_out"))}
     pending = [r for r in plan["order"][str(args.pass_number)] if r not in done]
     print(f"pass {args.pass_number}: {len(plan['order'][str(args.pass_number)]) - len(pending)} done, {len(pending)} pending")
+    stop_file = Path(args.stop_file) if args.stop_file else None
     for index, run_id in enumerate(pending[: args.max_runs or None], 1):
+        if stop_file and stop_file.exists():
+            append(ledger, {"event": "paused", "before_run": run_id, "reason": "stop file present"})
+            print(f"paused before {run_id}: stop file present")
+            return
         result = runner.execute(run_id)
         print(f"[{index}] {run_id} -> {result['state']} / {result['condition_state']} ({result['seconds']}s)", flush=True)
 
@@ -388,6 +411,81 @@ def inventory(args):
     print(f"{len(skills)} skills inventoried")
 
 
+def reconcile(args):
+    """Adopt runs that were created but never recorded as finished (runner stopped while they ran).
+
+    It waits for each such experiment to reach a terminal state in the Backend and writes the same
+    ``finished`` entry the runner would have written, so a resume never repeats the run.
+    """
+    plan = json.loads(Path(args.plan).read_text("utf-8"))
+    api = Api(args.base, Path(args.token_file).read_text("utf-8").strip())
+    ledger = Path(args.ledger)
+    rows = read_ledger(ledger)
+    done = {e["run_id"] for e in rows if e["event"] == "finished"}
+    runner = Runner(api, plan, ledger, b"")
+    runs = {r["run_id"]: r for r in plan["runs"]}
+    for entry in [e for e in rows if e["event"] == "created" and e["run_id"] not in done]:
+        experiment, timed_out = runner.wait(entry["experiment_id"])
+        finished = runner.finish_entry(runs[entry["run_id"]], entry["condition"], experiment, timed_out, None)
+        finished["adopted_after_runner_pause"] = True
+        append(ledger, finished)
+        print(f"adopted {entry['run_id']} -> {finished['state']} / {finished['condition_state']}")
+
+
+def verify(args):
+    """Check everything that must be unchanged before runs resume on a (possibly different) provider account.
+
+    Writes a verification record. Fails (exit 2) on any mismatch with FREEZE.json, the plan or the library.
+    No credential, e-mail address or token is read into the record.
+    """
+    root = Path(args.plan).parent
+    freeze = json.loads((root / "FREEZE.json").read_text("utf-8"))
+    plan = json.loads(Path(args.plan).read_text("utf-8"))
+    inventory = json.loads((root / "skill-inventory.json").read_text("utf-8"))
+    api = Api(args.base, Path(args.token_file).read_text("utf-8").strip())
+    checks = []
+
+    def check(name, expected, observed):
+        checks.append({"check": name, "expected": expected, "observed": observed, "ok": expected == observed})
+
+    health = api.identity
+    check("backend_build_id", freeze["backend_build_id"], health["backend_build_id"])
+    check("research_protocol", freeze["research_protocol"], health["research_protocol"])
+    check("mcp_server_sha256", freeze["mcp_server_sha256"], health["mcp_server_sha256"])
+    check("plan_sha256", freeze["plan_sha256"], sha256(Path(args.plan).read_bytes()))
+    check("workbook_sha256", freeze["workbook_sha256"], sha256(Path(args.workbook).read_bytes()))
+    live = {s["id"]: (s.get("hashes") or {}).get("SKILL.md") for s in api.get("/api/skills")}
+    planned = {c["skill"]["id"]: c["skill"]["skill_md_sha256"] for c in plan["cases"] if c.get("skill")}
+    for skill_id, digest in sorted(planned.items()):
+        check(f"skill {skill_id[:8]} SKILL.md", digest, live.get(skill_id))
+    ready = api.post("/api/research/readiness/check", timeout=300)
+    check("readiness_state", "ready", ready.get("state"))
+    check("appcontainer_verification", "verified", (ready.get("appcontainer") or {}).get("verification"))
+    check("model_available", True, MODEL in (ready.get("models") or []))
+    record = {"verified_at": now(), "account": args.account, "checks": checks, "all_ok": all(c["ok"] for c in checks),
+              "available_models_count": len(ready.get("models") or [])}
+    if args.smoke and record["all_ok"]:
+        # One real, uncounted run to see the enforcement context the real AppContainer process reports on this account.
+        smoke_ledger = Path(args.ledger).with_name("smoke-ledger.jsonl")
+        ACCOUNT["label"] = args.account
+        runner = Runner(api, plan, smoke_ledger, Path(args.workbook).read_bytes())
+        result = runner.execute("S01-r1")
+        experiment = api.get(f"/api/experiments/{result['experiment_id']}")
+        context = (experiment["conditions"][result["condition"]].get("enforcement_context") or {})
+        record["smoke"] = {"experiment_id": result["experiment_id"], "state": result["state"], "model_observed": result["model"],
+                           "enforcement_context": {k: context.get(k) for k in ("status", "state", "requirements_loaded")}}
+        check("smoke_model_observed", MODEL, result["model"])
+        check("smoke_enforcement_context", "verified", context.get("status"))
+        record["all_ok"] = all(c["ok"] for c in checks)
+    out = Path(args.out)
+    write_json(out, record)
+    for c in checks:
+        print(("OK   " if c["ok"] else "FAIL ") + c["check"], "" if c["ok"] else f"expected {c['expected']} observed {c['observed']}")
+    print("all_ok:", record["all_ok"])
+    if not record["all_ok"]:
+        raise SystemExit(2)
+
+
 def status(args):
     ledger = read_ledger(Path(args.ledger))
     finished = [e for e in ledger if e["event"] == "finished"]
@@ -417,6 +515,8 @@ def main(argv=None):
             p.add_argument("--workbook", required=True)
             p.add_argument("--pass", dest="pass_number", type=int, choices=range(1, REPETITIONS + 1), required=True)
             p.add_argument("--max-runs", type=int, default=0)
+            p.add_argument("--stop-file", default=None, help="if this file exists the runner pauses before the next run")
+            p.add_argument("--account", required=True, help="anonymised provider account label, e.g. 'Account B'")
         p.set_defaults(func=func)
     p = sub.add_parser("import-skills")
     p.add_argument("--base", default="http://127.0.0.1:8777")
@@ -431,6 +531,22 @@ def main(argv=None):
     p.add_argument("--token-file", required=True)
     p.add_argument("--out", required=True)
     p.set_defaults(func=inventory)
+    p = sub.add_parser("reconcile")
+    p.add_argument("--base", default="http://127.0.0.1:8777")
+    p.add_argument("--token-file", required=True)
+    p.add_argument("--plan", required=True)
+    p.add_argument("--ledger", required=True)
+    p.set_defaults(func=reconcile)
+    p = sub.add_parser("verify")
+    p.add_argument("--base", default="http://127.0.0.1:8777")
+    p.add_argument("--token-file", required=True)
+    p.add_argument("--plan", required=True)
+    p.add_argument("--ledger", required=True)
+    p.add_argument("--workbook", required=True)
+    p.add_argument("--account", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--smoke", action="store_true", help="also run one uncounted real S01 session to confirm the enforcement context")
+    p.set_defaults(func=verify)
     p = sub.add_parser("status")
     p.add_argument("--ledger", required=True)
     p.set_defaults(func=status)
