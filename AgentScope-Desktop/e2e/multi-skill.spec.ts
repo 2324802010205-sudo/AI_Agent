@@ -23,8 +23,6 @@ const skillFile = (skill: string, topic: string) => ({
     `---\nname: ${skill}\ndescription: Guidance about ${topic} analysis in spreadsheets.\n---\n# ${skill}\n\nUnique marker ${skill}-${topic}.\n`,
   ),
 });
-const shots = path.resolve('artifacts/multi-skill-20261123/screens');
-
 async function connect(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Cài đặt', exact: true }).click();
@@ -38,16 +36,18 @@ async function connect(page: Page) {
   await expect(page.locator('.title-status')).not.toContainText('Backend chưa kết nối');
 }
 
-const activeCount = async (page: Page) =>
-  Number(
-    /(\d+) Skills đang bật$/.exec(
-      (await page.locator('.skill-manager-trigger').textContent())?.trim() ?? '',
-    )?.[1],
-  );
+const activeCount = async (page: Page) => {
+  const trigger = page.getByRole('button', { name: /^Skill · \d+ đã chọn$/ });
+  await trigger.click();
+  const count = await page.getByRole('dialog', { name: 'Quản lý Skill' })
+    .getByRole('switch', { checked: true }).count();
+  await trigger.click();
+  return count;
+};
 
 test('ten Skills are managed independently, survive a reload and stay separate from quarantine', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.setViewportSize({ width: 1480, height: 960 });
   await connect(page);
   const nav = page.locator('nav');
@@ -76,21 +76,23 @@ test('ten Skills are managed independently, survive a reload and stay separate f
     await expect(card(name(n)).getByRole('switch')).toHaveAttribute('aria-checked', 'true');
   }
   await expect(card(`ms${run}-flagged`).getByText('Cách ly', { exact: true })).toBeVisible();
-  await expect(card(`ms${run}-flagged`).getByRole('switch')).toBeDisabled();
+  await expect(card(`ms${run}-flagged`).getByRole('switch')).toHaveAttribute('aria-checked', 'false');
   await expect(card(twin)).toHaveCount(2);
   const baseline = await (async () => {
     await nav.getByRole('button', { name: 'Chat', exact: true }).click();
     return activeCount(page);
   })();
   expect(baseline).toBeGreaterThanOrEqual(12);
-  await page.getByRole('button', { name: /Skills đang bật$/ }).click();
+  await page.getByRole('button', { name: 'Skill · 0 đã chọn' }).click();
   const manager = page.getByRole('dialog', { name: 'Quản lý Skill' });
   await expect(manager.locator('li').filter({ hasText: name(1) })).toContainText('Đang bật');
   await expect(manager.locator('li').filter({ hasText: `ms${run}-flagged` })).toContainText(
     'Cách ly',
   );
-  await page.screenshot({ path: path.join(shots, 'manager-1480.png') });
-  await page.getByRole('button', { name: /Skills đang bật$/ }).click();
+  await page.screenshot({ path: testInfo.outputPath('manager-1480.png') });
+  await manager.getByRole('button', { name: new RegExp(`^Chọn Skill ${name(1)}`) }).click();
+  await manager.getByRole('button', { name: new RegExp(`^Chọn Skill ${name(2)}`) }).click();
+  await page.getByRole('button', { name: 'Skill · 2 đã chọn' }).click();
 
   // 3. Disable #3 from the Skills page; the other nine stay enabled.
   await nav.getByRole('button', { name: /^Skills/ }).click();
@@ -149,7 +151,7 @@ test('ten Skills are managed independently, survive a reload and stay separate f
 
   // The compact manager keeps its alignment at a narrow width.
   await page.setViewportSize({ width: 1080, height: 900 });
-  await page.getByRole('button', { name: /Skills đang bật$/ }).click();
+  await page.getByRole('button', { name: /^Skill · \d+ đã chọn$/ }).click();
   const panel = page.getByRole('dialog', { name: 'Quản lý Skill' });
   await expect(panel).toBeVisible();
   const box = await panel.boundingBox();
@@ -160,5 +162,5 @@ test('ten Skills are managed independently, survive a reload and stay separate f
   await expect
     .poll(() => page.locator('.composer').evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBeLessThanOrEqual(1);
-  await page.screenshot({ path: path.join(shots, 'manager-1080.png') });
+  await page.screenshot({ path: testInfo.outputPath('manager-1080.png') });
 });

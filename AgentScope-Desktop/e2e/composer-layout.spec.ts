@@ -20,7 +20,7 @@ test('keeps the composer and advanced options inside a narrow chat column', asyn
 
   await composer.getByRole('radio', { name: 'Unprotected Model Test' }).click();
   await composer.getByRole('button', { name: 'Tùy chọn nâng cao' }).click();
-  await expect(composer.getByText(/SkillGuard OFF gửi nguyên văn/)).toBeVisible();
+  await expect(composer.getByText(/MCP ở chế độ observe, danh sách công cụ ACP và AppContainer/)).toBeVisible();
   const clipped = await composer.evaluate((element) => {
     const bounds = element.getBoundingClientRect();
     return [...element.querySelectorAll('.research-advanced select')].some((select) => {

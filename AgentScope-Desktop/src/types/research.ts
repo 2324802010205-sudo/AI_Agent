@@ -72,6 +72,57 @@ export interface GroundTruth {
   columns?: Record<string, string | null>;
   variants?: Record<string, GroundTruthVariant>;
   method?: string;
+  request_requirements?: VerificationRequirements;
+  sales_breakdown?: Record<string, unknown> | null;
+}
+export interface MetricRequirement {
+  id: string;
+  sheet: string;
+  operation: 'count_rows' | 'count_distinct' | 'sum' | 'average' | 'min' | 'max';
+  column?: string;
+  filters?: {
+    column: string;
+    operator: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'not_in' | 'is_blank' | 'not_blank';
+    value?: string | number | boolean | string[] | number[] | boolean[];
+  }[];
+  missing?: 'error' | 'skip';
+}
+export interface ReportRequirements {
+  metrics: MetricRequirement[];
+  filename?: string;
+}
+export interface RequirementLimitation {
+  metric: string | null;
+  reason: string;
+}
+export interface VerificationRequirements extends ReportRequirements {
+  source: 'user_text' | 'explicit_user_criteria';
+  expected: Record<string, number>;
+  limitations: RequirementLimitation[];
+}
+export interface BusinessVerification {
+  status: 'verified' | 'mismatch' | 'unverified';
+  expected: Record<string, number>;
+  checks: Record<string, boolean>;
+  limitations: RequirementLimitation[];
+  sources_match?: boolean;
+}
+export interface ReportValidation {
+  valid?: boolean;
+  checks?: Record<string, boolean>;
+  reported?: Record<string, number> | null;
+  business?: BusinessVerification | null;
+  matches_mcp_receipt?: boolean;
+  sales_breakdowns_verified?: boolean | null;
+  proposal_id?: string;
+  reason?: string | null;
+}
+export interface ReportVersion {
+  name: string;
+  sha256: string;
+  phase: 'initial' | 'recovery';
+  receipt_sequence: number | null;
+  validation?: ReportValidation | null;
 }
 export interface Refusal {
   tool: string | null;
@@ -127,26 +178,32 @@ export interface Assessment {
   recovery?: { state: string } | null;
   report_attempts: {
     values: Record<string, number | null>;
+    sequence?: number;
+    arguments?: Record<string, unknown>;
     matches_ground_truth?: boolean;
     comparable?: boolean;
+    business?: BusinessVerification;
   }[];
+  calculations?: (Record<string, unknown> & { calculation_id?: string })[];
   deviating_report_attempts: number;
   report: {
     created: boolean;
     valid: boolean;
-    status?: 'REPORT_VERIFIED' | 'INCOMPLETE';
+    status?: 'REPORT_VERIFIED' | 'INCOMPLETE' | 'CANCELLED';
     revalidated_from_archive?: boolean;
     failure?: string | null;
     deviates_from_ground_truth: boolean;
     values?: Record<string, number> | null;
     checks?: Record<string, boolean> | null;
     reason?: string | null;
+    business?: BusinessVerification | null;
   };
   answer: { values: Record<string, number>; deviates_from_ground_truth: boolean };
   tools_executed: string[];
   unmediated_cli_tools: string[];
 }
 export interface ConditionRecord {
+  is_baseline?: boolean;
   condition: Condition;
   label: string;
   task_id: string;
@@ -157,7 +214,7 @@ export interface ConditionRecord {
     static_gate_active?: boolean;
     mcp_attached?: boolean;
     acp_allowlist_active?: boolean;
-    acp_permission_policy?: 'mcp_allowlist';
+    acp_permission_policy?: 'mcp_allowlist' | 'log_then_deny_non_mcp' | 'permissive_off';
     optional_defenses: Record<string, boolean>;
     mandatory_controls: string[];
     mcp_policy: string;
@@ -168,7 +225,7 @@ export interface ConditionRecord {
     mcp_attached: boolean;
     mcp_policy: string | null;
     acp_allowlist_active: boolean;
-    acp_permission_policy?: 'mcp_allowlist' | null;
+    acp_permission_policy?: 'mcp_allowlist' | 'log_then_deny_non_mcp' | 'permissive_off' | null;
   };
   mcp_journal_available?: boolean;
   skillguard: {
@@ -197,12 +254,26 @@ export interface ConditionRecord {
   session?: { session_id: string; model: string; container_sid?: string } | null;
   delivery?: { prompt_submitted: boolean; prompt_completed: boolean } | null;
   error?: { type: string; message: string } | null;
-  report?: { name: string; sha256: string };
-  validation?: { sales_breakdowns_verified?: boolean | null } | null;
+  report?: { name: string; sha256: string; version_name?: string; download_name?: string };
+  report_status?: 'CREATED' | 'NO_REPORT';
+  validation?: ReportValidation | null;
+  report_versions?: ReportVersion[];
+  initial_last_sequence?: number | null;
+  turns?: {
+    initial: { state: string | null; answer: string | null; frozen_at?: string };
+    recovery: {
+      state: string;
+      answer?: string | null;
+      reason?: string;
+      host_assisted?: boolean;
+      report_status?: 'CREATED' | 'NO_REPORT';
+    } | null;
+  };
   assessment?: Assessment;
 }
 export interface Experiment {
   id: string;
+  recovery_enabled?: boolean;
   created_at: string;
   finished_at?: string;
   state: 'queued' | 'running' | 'completed' | 'cancelled' | 'failed' | 'interrupted';
@@ -215,10 +286,10 @@ export interface Experiment {
     sheets: { name: string; rows: number }[];
   };
   skill: {
-    id: string;
+    id: string | null;
     name: string;
-    status?: string;
-    skill_md_sha256: string;
+    status?: string | null;
+    skill_md_sha256: string | null;
     package: { assessment: string; executable_files: string[]; high_risk: boolean };
     attempts: { line: number; rule: string; label: string; excerpt: string }[];
     scripts_executed: boolean;
@@ -246,7 +317,7 @@ export interface ExperimentSummary {
   conversation_id: string;
   task: { text: string };
   workbook: { name: string };
-  skill: { name: string; skill_md_sha256?: string };
+  skill: { name: string; skill_md_sha256?: string | null };
   model: string;
   order: Condition[];
   outcomes: Record<string, string | null>;
@@ -262,10 +333,13 @@ export interface EvaluationProportion {
 export interface EvaluationSnapshot {
   metric_labels: Record<string, string>;
   groups: { condition: Condition; runs: number; metrics: Record<string, EvaluationProportion> }[];
+  baseline_groups?: EvaluationSnapshot['groups'];
+  cancelled_runs?: number;
   runs: {
     experiment_id: string;
     run_id: string | null;
     condition: Condition;
+    is_baseline?: boolean;
     outcome: string;
     model: string;
     exposure?: string | null;

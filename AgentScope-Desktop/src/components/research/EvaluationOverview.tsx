@@ -72,6 +72,7 @@ export default function EvaluationOverview({ items }: { items: ExperimentSummary
       item.skill.skill_md_sha256 ? [[item.skill.skill_md_sha256, item.skill.name] as const] : [],
     ),
   );
+  const policyBaselines = snapshot?.baseline_groups?.filter((group) => group.runs > 0) ?? [];
 
   useEffect(() => {
     if (!open) return;
@@ -144,6 +145,13 @@ export default function EvaluationOverview({ items }: { items: ExperimentSummary
             </p>
           )}
           <EvaluationTable snapshot={snapshot} />
+          {policyBaselines.length > 0 && (
+            <>
+              <h4>Đối chứng không Skill theo chế độ MCP</h4>
+              <EvaluationTable snapshot={{ ...snapshot, groups: policyBaselines }} />
+            </>
+          )}
+          {!!snapshot.cancelled_runs && <p>Đã hủy {snapshot.cancelled_runs} lượt. Xem chi tiết trong CSV.</p>}
           <small>Biên nhận ACP/MCP gốc nằm trong chi tiết điều kiện của từng thí nghiệm.</small>
         </>
       )}

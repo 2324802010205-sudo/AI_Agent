@@ -4,7 +4,7 @@ Desktop depends on HTTP/WebSocket contracts, not Python imports. Runtime types a
 
 - REST base: `http://127.0.0.1:<port>/api`. Every call needs `Authorization: Bearer <session>`. Development defaults to port 8765; native Rust chooses a free loopback port and returns the token/base through the private `backend_connection` command.
 - `GET /health`, `/conversations`, `/conversations/{id}/messages`, `/conversations/{id}/attachments`, `/tasks`, `/tasks/{id}/events`, `/skills`, `/settings`, `/audit`.
-- `POST /conversations/{id}/messages` with `{content, attachment_ids, mode, skill_id}` returns `{run,message}`. A turn can select up to five workbook IDs. Omit `attachment_ids` to reuse the saved selection. Send `[]` for a turn without workbooks. The attachments endpoint also recovers references from legacy messages.
+- `POST /conversations/{id}/messages` accepts `{content, attachment_ids, mode, skill_ids}` and returns `{run,message}`. Omit `skill_ids` or send an empty list for a turn without Skills. The singular `skill_id` remains available to older clients. A turn can select up to five workbook IDs. Omit `attachment_ids` to reuse the saved selection. Send `[]` for a turn without workbooks. The attachments endpoint also recovers references from legacy messages.
 - Multipart `POST /files?conversation_id={id}` (`file`) registers a workbook in the conversation at upload time. Authenticated `GET /files/{id}/download` returns the actual file. Verified local workbooks are listed individually in `run.reports` with their source IDs. The legacy `run.result` remains available to existing clients.
 - Multipart `POST /skills/import` (`files`) returns the installed Skill, registry status and scan findings. `POST /skills/{id}/enable` or `/disable` and `DELETE /skills/{id}` manage registry state.
 - `POST /tasks/{id}/control` with `{action: pause|resume|cancel}`. `POST /approvals/{id}` with `{allowed:boolean}` resolves a specific permission request.
@@ -16,6 +16,10 @@ Desktop depends on HTTP/WebSocket contracts, not Python imports. Runtime types a
 - Authenticated `POST /shutdown` is used by the native lifecycle manager. Session secrets and provider keys must never appear in logs or source control.
 
 ## Isolated research evidence
+
+`GET /api/health` returns `research_protocol=autonomous-v1` for the current backend. `POST /api/experiments` accepts the selected `skill_ids`, the workbook attachment, the requested conditions and an optional `recovery_enabled` flag. Desktop sends the flag from the advanced options and defaults it to false.
+
+Each condition returns an original outcome and optional host-assisted recovery. The default report download uses the original report. The version query selects a report by its recorded version name. If the original turn produced no report, the condition shows `NO_REPORT` and the default download returns 404. The experiment ZIP contains the ACP exchanges, Skills, workbook snapshot, MCP receipts, independent checks and both report stages.
 
 `GET /api/research/readiness` exposes `appcontainer.mode`, `required` and the recorded isolation check result independently of provider sign-in. New `model.session_started` and `research.mcp_process_attested` events include the observed PID, AppContainer SID and integrity SID when those fields are available. The event projection keeps the general secret redaction rules in place.
 

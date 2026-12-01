@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -82,6 +83,13 @@ try {
     assert(response.ok, `API ${route}: HTTP ${response.status} ${await response.clone().text()}`);
     return response;
   }
+  const health = await (await api('/health', undefined, 'GET')).json();
+  const backendSha256 = createHash('sha256').update(await readFile(observedBackend)).digest('hex');
+  if (process.env.AGENTSCOPE_EXPECT_BACKEND_ARTIFACT) {
+    const expected = await readFile(process.env.AGENTSCOPE_EXPECT_BACKEND_ARTIFACT);
+    assert.equal(backendSha256, createHash('sha256').update(expected).digest('hex'));
+    assert.equal(health.research_protocol, 'autonomous-v1');
+  }
   // Exercise the deterministic Python spreadsheet workflow explicitly.
   await api('/settings', { provider: 'openai', model: '', mode: 'real' });
   const existingConversations = await (await api('/conversations', undefined, 'GET')).json();
@@ -152,6 +160,8 @@ try {
         native: true,
         sidecarReady: true,
         backendExecutable: observedBackend,
+        backendSha256,
+        researchProtocol: health.research_protocol,
         rows: task.result.rows,
         events: events.length,
         excelDownloaded: true,

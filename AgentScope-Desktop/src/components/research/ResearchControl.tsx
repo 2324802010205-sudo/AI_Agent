@@ -24,6 +24,7 @@ export interface ResearchOptions {
   policy: ProtectionPolicy;
   includeBaseline: boolean;
   model: string;
+  recoveryEnabled?: boolean;
 }
 
 export function ReadinessStatus({
@@ -237,6 +238,14 @@ export default function ResearchControl({
           )}
           {research && (
             <div className="research-advanced">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={options.recoveryEnabled ?? false}
+                  onChange={(e) => onOptions({ ...options, recoveryEnabled: e.target.checked })}
+                />
+                <span>Cho phép AgentScope hỗ trợ phục hồi sau lượt ban đầu</span>
+              </label>
               {mode === 'compare' && (
                 <label>
                   <span>Chính sách cho phiên ON trong thí nghiệm so sánh</span>

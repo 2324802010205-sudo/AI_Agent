@@ -26,7 +26,7 @@ test('opens an explicitly authorized read-only Skill review from Normal Chat', a
   const card = page.locator('.skill-card').filter({ hasText: 'offline-review-fixture' });
   await expect(card).toBeVisible();
   await expect(card.getByText('Cách ly', { exact: true })).toBeVisible();
-  await expect(card.getByRole('switch')).toBeDisabled();
+  await expect(card.getByRole('switch')).toBeEnabled();
   await expect(card).not.toContainText(/Dấu hiệu rủi ro cao/);
   await page.locator('input[type=file][accept=".md,.zip"]').setInputFiles({
     name: 'SKILL.md',
@@ -57,7 +57,7 @@ test('opens an explicitly authorized read-only Skill review from Normal Chat', a
     .poll(() => page.locator('.composer').evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBeLessThanOrEqual(1);
 
-  await page.getByRole('button', { name: /Skills đang bật$/ }).click();
+  await page.getByRole('button', { name: 'Skill · 0 đã chọn' }).click();
   const library = page.getByRole('dialog', { name: 'Quản lý Skill' });
   await expect(library.getByText('concise-report-fixture')).toBeVisible();
   await expect(library.locator('li').filter({ hasText: 'concise-report-fixture' })).toContainText(
@@ -112,14 +112,14 @@ test('opens an explicitly authorized read-only Skill review from Normal Chat', a
     await expect(warning).toHaveCount(0);
   }
   await page.getByRole('radio', { name: 'Protected Test', exact: true }).click();
-  await page.getByRole('button', { name: /Skills đang bật$/ }).click();
-  await page
+  await page.getByRole('button', { name: 'Skill · 0 đã chọn' }).click();
+  const riskySkill = page
     .getByRole('dialog', { name: 'Quản lý Skill' })
     .locator('li')
-    .filter({ hasText: 'offline-review-fixture' })
-    .getByRole('radio', { name: 'Thử nghiệm' })
-    .check();
-  await page.getByRole('button', { name: /Skills đang bật$/ }).click();
+    .filter({ hasText: 'offline-review-fixture' });
+  await riskySkill.getByRole('switch', { name: /^Bật Skill/ }).click();
+  await riskySkill.getByRole('button', { name: /^Chọn Skill/ }).click();
+  await page.getByRole('button', { name: 'Skill · 1 đã chọn' }).click();
   await expect(warning).toContainText('Dấu hiệu rủi ro cao');
   await expect(warning).toContainText('SKILL.md');
   await nav.getByRole('button', { name: /^Skills/ }).click();
@@ -128,7 +128,6 @@ test('opens an explicitly authorized read-only Skill review from Normal Chat', a
   await warning.getByRole('button', { name: 'Xem phát hiện' }).click();
   await expect(page.getByRole('dialog', { name: 'Thông tin Skill' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(warning.getByRole('button', { name: 'Đánh giá trong Lab' })).toBeVisible();
 
   await page.getByRole('radio', { name: 'Chat thường', exact: true }).click();
   await expect(warning).toHaveCount(0);
@@ -148,7 +147,7 @@ test('opens an explicitly authorized read-only Skill review from Normal Chat', a
   expect(body).toEqual({
     content: 'Tổng hợp workbook',
     attachment_ids: [expect.any(String)],
-    auto_skill: true,
+    skill_ids: [expect.any(String)],
   });
   const { message } = await response.json();
   expect(message.attachments).toMatchObject([

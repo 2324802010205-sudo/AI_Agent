@@ -121,7 +121,7 @@ it('shows the active count and switches each Skill independently by its ID', () 
     true,
   );
   expect(within(panel).getByRole('switch', { name: /Bật Skill limited/ })).toBeDisabled();
-  expect(within(panel).getByText('Bật công tắc để AI đọc và sử dụng')).toBeVisible();
+    expect(within(panel).getByText('Bật công tắc để có thể chọn Skill')).toBeVisible();
   expect(within(panel).getByText('Không được gửi tới model')).toBeVisible();
   expect(within(panel).getByText('Cách ly')).toBeVisible();
   expect(within(panel).getByText('Hạn chế bảo mật')).toBeVisible();

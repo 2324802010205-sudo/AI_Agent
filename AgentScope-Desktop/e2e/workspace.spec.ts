@@ -44,9 +44,9 @@ test('desktop workspace: import Skill, execute real CSV, download report and rem
   await page
     .locator('input[type=file][accept=".md,.zip"]')
     .setInputFiles('e2e/fixtures/spreadsheet-analysis/SKILL.md');
-  await expect(page.locator('.skill-card').getByText('Đang bật', { exact: true })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
   const skillCard = page.locator('.skill-card').filter({ hasText: 'spreadsheet-analysis' });
+  await expect(skillCard.getByText('Đang bật', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await skillCard.getByRole('button', { name: 'Chi tiết Skill' }).click();
   const details = page.getByRole('dialog', { name: 'Thông tin Skill' });
   await details.getByRole('button', { name: 'Mở Skill', exact: true }).click();
@@ -62,13 +62,15 @@ test('desktop workspace: import Skill, execute real CSV, download report and rem
     .getByLabel('Tin nhắn cho AI Assistant')
     .fill('Phân tích doanh thu và tạo báo cáo Excel');
   await expect(page.getByLabel('Skill cho tác vụ')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '1 Skills đang bật' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skill · 0 đã chọn' }).click();
+  await page.getByRole('button', { name: /^Chọn Skill spreadsheet-analysis/ }).click();
+  await page.getByRole('button', { name: 'Skill · 1 đã chọn' }).click();
   const submission = page.waitForRequest((request) =>
     request.method() === 'POST' && /\/api\/conversations\/[^/]+\/messages$/.test(request.url()),
   );
   await page.getByRole('button', { name: 'Gửi tin nhắn' }).click();
   const payload = (await submission).postDataJSON();
-  expect(payload.auto_skill).toBe(true);
+  expect(payload.skill_ids).toEqual([expect.any(String)]);
   expect(payload).not.toHaveProperty('skill_id');
   await expect(page.getByText(/Đã phân tích 9 dòng dữ liệu/)).toBeVisible({ timeout: 15000 });
   await expect(

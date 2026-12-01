@@ -64,6 +64,7 @@ export interface Run {
   updated_at: string;
   skill_id?: string;
   skill_name?: string;
+  is_baseline?: boolean;
   loaded_skills?: { id: string; name: string; sha256?: string }[];
   skill_selection_mode?: 'all_enabled';
   result?: RunReport;

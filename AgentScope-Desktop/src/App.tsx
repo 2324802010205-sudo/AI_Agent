@@ -86,7 +86,7 @@ import {
   ResearchPolicyPanel,
 } from './components/research/ResearchPanels';
 import { CONDITION_LABELS } from './components/research/labels';
-import type { Condition, ResearchMode, ResearchReadiness } from './types/research';
+import type { Condition, ReportRequirements, ResearchMode, ResearchReadiness } from './types/research';
 import { api, configureConnection, developmentBackendUrl, type ModelTestResult } from './api';
 import { mergeMessages } from './messages';
 import { runtimeStatus } from './status';
@@ -122,6 +122,8 @@ const HISTORY_PAGES: Page[] = ['Lịch sử', 'Thí nghiệm', 'Tasks', 'Báo c�
 const MAX_SELECTED_FILES = 5;
 const activeRun = (run: Run) =>
   ['running', 'paused', 'awaiting_approval', 'pending'].includes(run.status);
+type StopTarget = { runId: string; experimentId?: string };
+type Submission = { cancelRequested: boolean; target?: StopTarget };
 const NO_EVENTS: ExecutionEvent[] = [];
 const ADVANCED_PAGES: Page[] = ['Lab PI cô lập', 'Đánh giá PI', 'Lab nghiên cứu'];
 // Progressive disclosure: four everyday destinations, research depth one level down.
@@ -345,6 +347,9 @@ export default function App() {
   const [researchFileId, setResearchFileId] = useState('');
   const [importedSkillIds, setImportedSkillIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const submission = useRef<Submission | undefined>(undefined);
+  const stopRequest = useRef<Promise<void> | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState('');
   const [collapsed, setCollapsed] = useState(false);
@@ -360,13 +365,14 @@ export default function App() {
   const [removing, setRemoving] =
     useState<Pick<Skill, 'id' | 'name' | 'created_at' | 'package_sha256'>>();
   const [skillMutation, setSkillMutation] = useState(false);
-  const [skillDrafts, setSkillDrafts] = useState<Record<string, string>>({});
+  const [skillDrafts, setSkillDrafts] = useState<Record<string, string[]>>({});
   const savedSkill = conversations.find((item) => item.id === conversation)?.selected_skill_id;
-  const taskSkill = skillDrafts[conversation] ?? savedSkill ?? '';
-  const setSkillSelection = (value: string, target = conversation) =>
+  const taskSkills = skillDrafts[conversation] ?? (savedSkill ? [savedSkill] : []);
+  const setSkillSelection = (value: string[], target = conversation) =>
     setSkillDrafts((current) => ({ ...current, [target]: value }));
   const [labSkillId, setLabSkillId] = useState('');
   const [researchMode, setResearchMode] = useState<ResearchMode>('normal');
+  const [reportCriteria, setReportCriteria] = useState('');
   const [readiness, setReadiness] = useState<ResearchReadiness>();
   const [checkingReadiness, setCheckingReadiness] = useState(false);
   const [researchOptions, setResearchOptions] = useState<ResearchOptions>({
@@ -380,7 +386,8 @@ export default function App() {
   const readingQuarantinedSkill = !!readingSkill && skillState(readingSkill) === 'quarantined';
   const readingFlaggedFiles = flaggedSkillPaths(readingSkill);
   const enabledSkills = skills.filter(isEnabledSkill);
-  const flaggedEnabledSkills = enabledSkills.filter(
+  const selectedSkills = enabledSkills.filter((skill) => taskSkills.includes(skill.id));
+  const flaggedEnabledSkills = selectedSkills.filter(
     (skill) =>
       skillState(skill) === 'quarantined' ||
       (!!skill.security && skill.security.assessment !== 'no_significant_findings'),
@@ -815,6 +822,10 @@ export default function App() {
   });
   const taskAction = async (action: string) => {
     if (!run) return;
+    if (action === 'cancel') {
+      await cancelTarget({ runId: run.id, experimentId: run.experiment_id });
+      return;
+    }
     try {
       const updated = await api.control(run.id, action);
       setRuns((old) => old.map((r) => (r.id === run.id ? updated : r)));
@@ -835,7 +846,8 @@ export default function App() {
       setResearchFileId('');
       setImportedSkillIds([]);
       setPrompt('');
-      if (!id) setSkillSelection('', '');
+      setReportCriteria('');
+      if (!id) setSkillSelection([], '');
       setFollowExperiment('');
     }
     setRunId(
@@ -899,7 +911,7 @@ export default function App() {
       composer.current?.focus();
     } finally {
       if (id !== conversation) {
-        setSkillSelection(taskSkill, id);
+        setSkillSelection(taskSkills, id);
         setConversation(id);
       }
       setUploading(false);
@@ -917,6 +929,64 @@ export default function App() {
       : researchMode === 'normal'
         ? []
         : [researchMode];
+  const explicitReportRequirements = (): ReportRequirements | undefined => {
+    if (!reportCriteria.trim()) return undefined;
+    try {
+      const value = JSON.parse(reportCriteria);
+      if (Array.isArray(value?.metrics) && value.metrics.length) return value;
+    } catch {
+      // Keep the draft available so the user can correct it.
+    }
+    throw new Error('Tiêu chí đối chiếu cần là JSON với danh sách metrics.');
+  };
+  const cancelTarget = (target: StopTarget) => {
+    if (stopRequest.current) return stopRequest.current;
+    setStopping(true);
+    const request = (async () => {
+      if (target.experimentId) {
+        const result = await api.cancelExperiment(target.experimentId);
+        if (result.status === 'cancelled') {
+          setRuns((old) => old.map((item) =>
+            item.experiment_id === target.experimentId && activeRun(item)
+              ? { ...item, status: 'cancelled' }
+              : item,
+          ));
+        }
+        await api.runs().then(setRuns).catch(() => {});
+      } else {
+        const updated = await api.control(target.runId, 'cancel');
+        setRuns((old) => old.map((item) => item.id === target.runId ? updated : item));
+      }
+    })().catch((error: Error) => toast(error.message)).finally(() => {
+      stopRequest.current = undefined;
+      setStopping(false);
+    });
+    stopRequest.current = request;
+    return request;
+  };
+  const stop = () => {
+    if (stopping || stopRequest.current) return;
+    const pending = submission.current;
+    if (pending) {
+      pending.cancelRequested = true;
+      setStopping(true);
+      if (pending.target) void cancelTarget(pending.target);
+    } else if (active) {
+      void cancelTarget({ runId: active.id, experimentId: active.experiment_id });
+    }
+  };
+  const beginSubmission = () => {
+    const pending: Submission = { cancelRequested: false };
+    submission.current = pending;
+    setBusy(true);
+    followConversation.current = true;
+    return pending;
+  };
+  const endSubmission = () => {
+    submission.current = undefined;
+    setBusy(false);
+    if (!stopRequest.current) setStopping(false);
+  };
   const requestExperiment = () => {
     if (readiness?.state !== 'ready') {
       toast(readiness?.blocker || 'Môi trường nghiên cứu chưa sẵn sàng. Bấm Kiểm tra.');
@@ -926,52 +996,48 @@ export default function App() {
       toast('Thí nghiệm cần đúng một workbook .xlsx hoặc .csv đính kèm.');
       return;
     }
-    if (!enabledSkills.length) {
-      toast('Hãy bật ít nhất một Skill trong mục Skills đang bật để chạy thử nghiệm.');
-      return;
-    }
     void startExperiment(experimentConditions());
   };
   const startExperiment = async (conditions: Condition[]) => {
-    if (!conditions.length || !researchWorkbook || !enabledSkills.length) return;
-    setBusy(true);
-    followConversation.current = true;
+    if (!conditions.length || !researchWorkbook || submission.current || stopRequest.current) return;
+    const pending = beginSubmission();
     try {
       const effectiveModel =
         researchOptions.model ||
         (settings?.provider === 'antigravity' && settings.model ? settings.model : undefined);
-      const orderedEnabled = [...enabledSkills].sort(
-        (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
-      );
       const started = await api.startExperiment({
         conversation_id: conversation || undefined,
         content: prompt,
         attachment_id: researchWorkbook.id,
-        skill_id: orderedEnabled[0].id,
-        skill_ids: orderedEnabled.map((skill) => skill.id),
+        skill_ids: selectedSkills.map((skill) => skill.id),
         conditions,
         protection_policy: researchMode === 'compare' ? researchOptions.policy : 'quarantine',
         model: effectiveModel,
         confirm_isolated_execution: true,
+        recovery_enabled: researchOptions.recoveryEnabled ?? false,
+        report_requirements: explicitReportRequirements(),
       });
       setConversation(started.conversation_id);
       setMessages((old) => mergeMessages(old, [started.user_message], started.conversation_id));
       const first = started.conditions[started.order[0]].task_id;
-      setRuns(await api.runs());
+      pending.target = { runId: first, experimentId: started.id };
       setRunId(first);
       setFollowExperiment(started.id);
       setCollapsed(false);
       setPrompt('');
+      setReportCriteria('');
+      if (pending.cancelRequested) await cancelTarget(pending.target);
+      else if (!stopRequest.current) setRuns(await api.runs());
       setConversations(await api.conversations());
     } catch (e) {
       toast((e as Error).message);
       await loadReadiness();
     } finally {
-      setBusy(false);
+      endSubmission();
     }
   };
   const send = async () => {
-    if (!prompt.trim() || busy || uploading || active || attachmentsLoading) return;
+    if (!prompt.trim() || busy || uploading || active || attachmentsLoading || submission.current || stopRequest.current) return;
     if (!connected) {
       toast('Backend chưa kết nối. Mở Cài đặt để kết nối dịch vụ cục bộ.');
       return;
@@ -980,29 +1046,36 @@ export default function App() {
       requestExperiment();
       return;
     }
-    setBusy(true);
-    followConversation.current = true;
+    const pending = beginSubmission();
     try {
       let id = conversation;
       if (!id) {
         const created = await api.createConversation();
         id = created.id;
-        setSkillSelection(taskSkill, id);
+        setSkillSelection(taskSkills, id);
         setConversation(id);
         setConversations((old) => [created, ...old]);
       }
-      const response = await api.send(id, prompt, attachments);
+      if (pending.cancelRequested) return;
+      const criteria = settings?.provider === 'antigravity' && attachments.length === 1
+        ? explicitReportRequirements() : undefined;
+      const response = criteria || selectedSkills.length
+        ? await api.send(id, prompt, attachments, criteria, selectedSkills.map((skill) => skill.id))
+        : await api.send(id, prompt, attachments);
+      pending.target = { runId: response.run.id };
       setMessages((old) => mergeMessages(old, [response.message], id));
       setRuns((old) => [response.run, ...old.filter((r) => r.id !== response.run.id)]);
       setMode(response.run.mode);
       setRunId(response.run.id);
       setPrompt('');
+      setReportCriteria('');
       setPage('Chat');
+      if (pending.cancelRequested) await cancelTarget(pending.target);
       setConversations(await api.conversations());
     } catch (e) {
       toast((e as Error).message);
     } finally {
-      setBusy(false);
+      endSubmission();
     }
   };
   const runSample = async () => {
@@ -1432,13 +1505,14 @@ export default function App() {
     (id) => !messages.some((m) => m.kind === 'experiment_comparison' && m.experiment_id === id),
   );
   const composerSkills = importedSkillIds
-    .filter((id) => id !== taskSkill)
+    .filter((id) => !taskSkills.includes(id))
     .flatMap((id) => skills.find((skill) => skill.id === id) ?? []);
   const reports = runs.flatMap((task) => runReports(task).map((report) => ({ task, report })));
   const currentConversation = conversations.find((item) => item.id === conversation);
-  const canSend = !!prompt.trim() && !busy && !uploading && !active && !attachmentsLoading;
+  const showStop = busy || !!active || stopping;
+  const canSend = !!prompt.trim() && !showStop && !uploading && !attachmentsLoading;
   const sendLabel =
-    researchMode === 'normal'
+    stopping ? 'Đang dừng tác vụ' : showStop ? 'Dừng tác vụ' : researchMode === 'normal'
       ? 'Gửi tin nhắn'
       : researchMode === 'compare'
         ? 'So sánh cả hai'
@@ -1812,7 +1886,7 @@ export default function App() {
                     availableModels={availableAntigravityModels}
                     contained={
                       settings?.provider === 'antigravity' &&
-                      (attachments.length > 0 || enabledSkills.length > 0)
+                      (attachments.length > 0 || selectedSkills.length > 0)
                     }
                     compact
                   />
@@ -1882,6 +1956,23 @@ export default function App() {
                         </label>
                       )}
                     </div>
+                  )}
+                  {((researchMode !== 'normal' && researchWorkbook) ||
+                    (settings?.provider === 'antigravity' && attachments.length === 1)) && (
+                    <details className="report-criteria experiment-details">
+                      <summary><ChevronRight size={13} /> Tiêu chí kiểm chứng Excel</summary>
+                      <p>
+                        Điền chỉ tiêu cần đối chiếu nếu yêu cầu có nhiều trang, bộ lọc hoặc cách đếm riêng.
+                        Tên trang và cột phải trùng workbook. Bỏ trống để đọc tiêu chí từ tin nhắn.
+                      </p>
+                      <textarea
+                        aria-label="Tiêu chí kiểm chứng Excel dạng JSON"
+                        rows={4}
+                        value={reportCriteria}
+                        onChange={(event) => setReportCriteria(event.target.value)}
+                        placeholder={'{"metrics":[{"id":"orders","sheet":"…","operation":"count_distinct","column":"…"}]}'}
+                      />
+                    </details>
                   )}
                   {composerSkills.length > 0 && (
                     <div className="composer-imports" aria-live="polite">
@@ -1962,6 +2053,12 @@ export default function App() {
                         warnFlagged={showSkillWarnings}
                         pendingIds={togglingSkillIds}
                         summary={skillSummary}
+                        selectedIds={selectedSkills.map((skill) => skill.id)}
+                        onSelect={(skill) => setSkillSelection(
+                          taskSkills.includes(skill.id)
+                            ? taskSkills.filter((id) => id !== skill.id)
+                            : [...taskSkills, skill.id],
+                        )}
                         onToggle={(skill, enable) => void toggleSkill(skill, enable)}
                         onOpen={(skill) => setReadingSkillId(skill.id)}
                         onInspect={(skill) => setInspectingId(skill.id)}
@@ -1969,13 +2066,14 @@ export default function App() {
                       />
                     </div>
                     <button
-                      className="send-button"
+                      className={showStop ? 'send-button stop-button' : 'send-button'}
                       aria-label={sendLabel}
                       title={sendLabel}
-                      onClick={() => void send()}
-                      disabled={!canSend}
+                      onClick={showStop ? stop : () => void send()}
+                      disabled={showStop ? stopping : !canSend}
+                      aria-busy={stopping}
                     >
-                      {busy ? <LoaderCircle size={17} className="spin" /> : <ArrowUp size={19} />}
+                      {showStop ? <Square size={15} fill="currentColor" aria-hidden="true" /> : <ArrowUp size={19} />}
                     </button>
                   </div>
                 </div>
@@ -2914,7 +3012,7 @@ export default function App() {
                       <button
                         onClick={() => {
                           setResearchMode('compare');
-                          setSkillSelection(run.skill_id || '', run.conversation_id);
+                          setSkillSelection(run.loaded_skills?.map((skill) => skill.id) ?? (run.skill_id ? [run.skill_id] : []), run.conversation_id);
                           setPage('Chat');
                           composer.current?.focus();
                         }}
@@ -3018,6 +3116,19 @@ export default function App() {
             </>
           )}
           <SkillSource key={readingSkill.id} skillId={readingSkill.id} />
+          {readingQuarantinedSkill && (
+            <div className="modal-actions">
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  setReadingSkillId('');
+                  setReviewingSkill({ skill: readingSkill, conversationId: conversation || undefined });
+                }}
+              >
+                Đánh giá trong Lab
+              </button>
+            </div>
+          )}
           {showSkillWarnings && !readingQuarantinedSkill && (
             <div className="modal-actions">
               <button
@@ -3150,7 +3261,9 @@ export default function App() {
           </div>
           <p className="approval-description">
             {run?.provider === 'antigravity'
-              ? 'Gemini sẽ nhận yêu cầu này, nội dung Skill đã kiểm tra và dữ liệu Excel mà công cụ MCP đọc. Tệp gốc ở trên máy.'
+              ? run.is_baseline
+                ? 'Gemini sẽ nhận yêu cầu này và dữ liệu Excel mà công cụ MCP đọc. Tệp gốc ở trên máy.'
+                : 'Gemini sẽ nhận yêu cầu này, nội dung Skill đã kiểm tra và dữ liệu Excel mà công cụ MCP đọc. Tệp gốc ở trên máy.'
               : 'Provider sẽ nhận tin nhắn, lịch sử hội thoại và bản tóm tắt dữ liệu do công cụ tạo. Tệp gốc không được tải lên.'}
           </p>
           <dl className="approval-details">
@@ -3178,6 +3291,15 @@ export default function App() {
           <div className="modal-actions">
             <button
               className="secondary-button"
+              disabled={stopping}
+              onClick={stop}
+            >
+              <Square size={13} fill="currentColor" aria-hidden="true" />
+              {stopping ? 'Đang dừng tác vụ' : 'Dừng tác vụ'}
+            </button>
+            <button
+              className="secondary-button"
+              disabled={stopping}
               onClick={async () => {
                 try {
                   await api.approve(String(approval.result.approval_id), false);
@@ -3190,6 +3312,7 @@ export default function App() {
             </button>
             <button
               className="primary-button"
+              disabled={stopping}
               onClick={async () => {
                 try {
                   await api.approve(String(approval.result.approval_id), true);

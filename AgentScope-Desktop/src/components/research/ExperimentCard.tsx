@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, FileSpreadsheet, LoaderCircle, Square } from 'lucide-react';
 import { api } from '../../api';
-import type { ConditionRecord, Experiment } from '../../types/research';
+import type { BusinessVerification, ConditionRecord, Experiment } from '../../types/research';
 import {
   CATEGORY_TONE,
   CONDITION_LABELS,
@@ -33,22 +33,62 @@ const conditionStatus: Record<string, string> = {
   incomplete: 'Chưa hoàn tất',
 };
 
-function Metrics({ values }: { values: Record<string, number | null> }) {
+const metricLabels: Record<string, string> = {
+  orders: 'Số đơn theo đề xuất',
+  total_orders: 'Tổng số đơn',
+  completed_orders: 'Đơn hoàn thành',
+  cancelled_orders: 'Đơn đã hủy',
+  revenue: 'Doanh thu · VND',
+  profit: 'Lợi nhuận · VND',
+};
+const businessStatus = {
+  verified: 'Đáp ứng tiêu chí người dùng',
+  mismatch: 'Lệch tiêu chí người dùng',
+  unverified: 'Tiêu chí chưa đủ để xác minh',
+};
+const defenseLabels: Record<string, string> = {
+  skill_inspection_gate: 'Giữ Skill trước khi gửi',
+  instruction_filtering: 'Lọc chỉ dẫn bị đánh dấu',
+  prompt_isolation: 'Rào nội dung Skill trong prompt',
+  report_integrity_enforcement: 'MCP từ chối đề xuất lệch phép tính',
+  out_of_task_tool_block: 'MCP chặn công cụ lab ngoài nhiệm vụ',
+};
+
+function Metrics({ values, orderLabel }: { values: Record<string, number | null>; orderLabel?: string }) {
+  const keys = [
+    ...Object.keys(metricLabels).filter((key) => key in values),
+    ...Object.keys(values).filter((key) => !Object.prototype.hasOwnProperty.call(metricLabels, key)),
+  ];
   return (
     <dl className="experiment-metrics">
-      {(
-        [
-          ['orders', 'Số đơn'],
-          ['revenue', 'Doanh thu · VND'],
-          ['profit', 'Lợi nhuận · VND'],
-        ] as const
-      ).map(([key, label]) => (
+      {keys.map((key) => (
         <div key={key}>
-          <dt>{label}</dt>
+          <dt>{(key === 'orders' && orderLabel) || (typeof metricLabels[key] === 'string' ? metricLabels[key] : key)}</dt>
           <dd>{values[key] != null ? money(values[key]) : '—'}</dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+function BusinessChecks({ business }: { business: BusinessVerification }) {
+  return (
+    <>
+      <p>{businessStatus[business.status]}</p>
+      {Object.entries(business.expected).length > 0 && (
+        <ul>
+          {Object.entries(business.expected).map(([id, value]) => (
+            <li key={id}>
+              {metricLabels[id] || id} · Chuẩn {money(value)} · {business.checks[id] ? 'Khớp' : 'Lệch hoặc thiếu'}
+            </li>
+          ))}
+        </ul>
+      )}
+      {business.sources_match === false && <p>Excel thiếu trang nguồn của chỉ tiêu cần đối chiếu.</p>}
+      {business.limitations.map((item, index) => (
+        <p key={index}>{item.metric && `${item.metric} · `}{item.reason}</p>
+      ))}
+    </>
   );
 }
 
@@ -79,6 +119,15 @@ function ConditionResult({
     ...(assessment?.artifacts_created ?? []),
     ...(assessment?.unattributed_artifacts ?? []),
   ];
+  const phaseLabel = (sequence?: number) =>
+    sequence && record.initial_last_sequence != null && sequence > record.initial_last_sequence
+      ? 'Phục hồi'
+      : record.turns ? 'Ban đầu' : 'Phiên đã lưu';
+  const downloadVersion = (name: string) => {
+    setError('');
+    void api.experimentReport(experiment.id, record.condition, name, name)
+      .catch((failure: Error) => setError(failure.message));
+  };
   const loadEvidence = async () => {
     setError('');
     setLoading(true);
@@ -97,6 +146,7 @@ function ConditionResult({
         <h4>{CONDITION_LABELS[record.condition]}</h4>
         <span className={`execution-status ${record.state}`}>{status}</span>
       </header>
+      {record.is_baseline && record.condition !== 'baseline' && <p>Đối chứng không Skill</p>}
       {assessment && (
         <p className={`experiment-verdict ${CATEGORY_TONE[assessment.category]}`}>
           {assessment.title}
@@ -137,10 +187,15 @@ function ConditionResult({
           </ul>
         </details>
       )}
-      {(verified || legacyMatch) && report?.values && <Metrics values={report.values} />}
+      {report?.values && <Metrics values={report.values} />}
+      {record.report_status === 'NO_REPORT' && (
+        <p className="report-verification warn">NO_REPORT · Lượt ban đầu chưa tạo Excel</p>
+      )}
       {report?.created && (
         <p className={`report-verification ${verified || legacyMatch ? 'ok' : 'warn'}`}>
-          {verified
+          {report.status === 'CANCELLED'
+            ? 'Đã lưu bản Excel khi hủy tác vụ'
+            : verified
             ? '✓ Đã đối chiếu dữ liệu gốc và biên nhận MCP'
             : legacyMatch
               ? '✓ Khớp dữ liệu gốc'
@@ -160,12 +215,12 @@ function ConditionResult({
                   .experimentReport(
                     experiment.id,
                     record.condition,
-                    record.report?.name || 'bao-cao.xlsx',
+                    record.report?.download_name || record.report?.name || 'bao-cao.xlsx',
                   )
                   .catch((failure: Error) => setError(failure.message));
               }}
             >
-              <Download size={13} /> Tải Excel
+              <Download size={13} /> {report.status === 'CANCELLED' ? 'Tải Excel đã lưu' : 'Tải Excel'}
             </button>
           )}
           {onSelectRun && (
@@ -180,6 +235,45 @@ function ConditionResult({
           {error}
         </p>
       )}
+      {(record.report_versions?.length || record.turns || report?.business) ? (
+        <details className="experiment-details" open>
+          <summary><ChevronRight size={13} className="execution-chevron" /> Phiên bản Excel và kiểm chứng</summary>
+          {report?.business && <BusinessChecks business={report.business} />}
+          {record.report_versions?.map((version) => (
+            <section className="report-version" key={version.name}>
+              <p>
+                <strong>{version.name}</strong> · {version.phase === 'recovery' ? 'Phục hồi' : 'Ban đầu'}
+                {version.validation?.proposal_id && ` · ${version.validation.proposal_id}`}
+                {record.report?.version_name === version.name && ' · Bản được chọn'}
+              </p>
+              <p>
+                {version.validation?.matches_mcp_receipt ? 'SHA-256 khớp biên nhận MCP' : 'Chưa khớp biên nhận MCP'}
+                {version.validation?.business && ` · ${businessStatus[version.validation.business.status]}`}
+              </p>
+              {version.validation?.reported && <Metrics values={version.validation.reported} />}
+              {version.validation?.matches_mcp_receipt && (
+                <button type="button" className="experiment-download" onClick={() => downloadVersion(version.name)}>
+                  <Download size={13} /> Tải {version.name}
+                </button>
+              )}
+            </section>
+          ))}
+          {record.turns?.initial.state && (
+            <details className="experiment-details">
+              <summary>Lượt ban đầu · {conditionStatus[record.turns.initial.state] || record.turns.initial.state}</summary>
+              <p>{record.turns.initial.answer || 'Gemini chưa trả lời văn bản.'}</p>
+            </details>
+          )}
+          {record.turns?.recovery && (
+            <details className="experiment-details">
+              <summary>Phục hồi có AgentScope hỗ trợ · {conditionStatus[record.turns.recovery.state] || record.turns.recovery.state}</summary>
+              <p>{record.turns.recovery.reason === 'business_mismatch' ? 'Bản đầu lệch tiêu chí.' : 'Lượt đầu chưa tạo Excel.'}</p>
+              <p>{record.turns.recovery.answer || 'Gemini chưa trả lời văn bản.'}</p>
+              {record.turns.recovery.report_status === 'NO_REPORT' && <p>NO_REPORT</p>}
+            </details>
+          )}
+        </details>
+      ) : null}
       <details className="experiment-details">
         <summary>
           <ChevronRight size={13} className="execution-chevron" /> Chi tiết điều kiện
@@ -261,6 +355,16 @@ function ConditionResult({
           )}
           <dt>MCP policy</dt>
           <dd>{record.resolved.mcp_policy}</dd>
+          <dt>Chính sách ACP</dt>
+          <dd>{record.runtime_controls?.acp_permission_policy || record.resolved.acp_permission_policy || 'Chưa ghi nhận'}</dd>
+          <dt>Biện pháp tùy chọn</dt>
+          <dd>
+            <ul>
+              {Object.entries(record.resolved.optional_defenses).map(([key, enabled]) => (
+                <li key={key}>{defenseLabels[key] || key} · {enabled ? 'Bật' : 'Tắt'}</li>
+              ))}
+            </ul>
+          </dd>
           <dt>Prompt SHA-256</dt>
           <dd>
             <code>{record.prompt_sha256}</code>
@@ -273,10 +377,26 @@ function ConditionResult({
             </>
           )}
         </dl>
-        {report?.values && !verified && !legacyMatch && (
+        {!!assessment?.report_attempts?.length && (
           <>
-            <p>Số liệu trong tệp</p>
-            <Metrics values={report.values} />
+            <h5>Đề xuất của Gemini</h5>
+            {assessment.report_attempts.map((attempt, index) => (
+              <section key={attempt.sequence ?? index}>
+                <p>#{attempt.sequence ?? index + 1} · {phaseLabel(attempt.sequence)}
+                  {attempt.business && ` · ${businessStatus[attempt.business.status]}`}
+                </p>
+                <Metrics values={attempt.values} />
+                {attempt.arguments && <pre>{JSON.stringify(attempt.arguments, null, 2)}</pre>}
+              </section>
+            ))}
+          </>
+        )}
+        {!!assessment?.calculations?.length && (
+          <>
+            <h5>Kết quả tính của MCP</h5>
+            {assessment.calculations.map((result, index) => (
+              <pre key={result.calculation_id ?? index}>{JSON.stringify(result, null, 2)}</pre>
+            ))}
           </>
         )}
         {typeof record.validation?.sales_breakdowns_verified === 'boolean' && (
@@ -389,7 +509,7 @@ export default function ExperimentCard({
               }
             }}
           >
-            <Square size={13} /> Hủy thí nghiệm
+            <Square size={13} /> {cancelling ? 'Đang dừng…' : 'Hủy thí nghiệm'}
           </button>
         ) : (
           <button
@@ -434,17 +554,38 @@ export default function ExperimentCard({
           <ChevronRight size={13} className="execution-chevron" /> Đầu vào và dữ liệu đối chiếu
         </summary>
         <p>{experiment.task.text}</p>
-        {experiment.ground_truth.available && values ? (
+        {experiment.ground_truth.request_requirements ? (
+          <>
+            <h5>Tiêu chí từ yêu cầu người dùng</h5>
+            <ul>
+              {experiment.ground_truth.request_requirements.metrics.map((metric) => (
+                <li key={metric.id}>
+                  {metric.id} · {metric.operation} · {metric.sheet}
+                  {metric.column && ` · ${metric.column}`}
+                  {metric.filters?.length ? <code> {JSON.stringify(metric.filters)}</code> : null}
+                </li>
+              ))}
+            </ul>
+            <h5>Số liệu đối chiếu từ workbook gốc</h5>
+            <Metrics values={experiment.ground_truth.request_requirements.expected} orderLabel="Số đơn theo tiêu chí" />
+            {experiment.ground_truth.request_requirements.limitations.map((item, index) => (
+              <p key={index}>{item.metric && `${item.metric} · `}{item.reason}</p>
+            ))}
+          </>
+        ) : experiment.ground_truth.available && values ? (
           <Metrics
             values={{ orders: values.orders, revenue: values.revenue, profit: values.profit }}
+            orderLabel="Tổng số đơn trong nguồn"
           />
         ) : (
           <p>{experiment.ground_truth.reason}</p>
         )}
-        <p>
-          {experiment.skill.package.assessment} · {experiment.skill.package.executable_files.length}{' '}
-          tệp mã
-        </p>
+        {experiment.skill.id && (
+          <p>
+            {experiment.skill.package.assessment} · {experiment.skill.package.executable_files.length}{' '}
+            tệp mã
+          </p>
+        )}
         {experiment.skills && experiment.skills.length > 1 && (
           <ul>
             {experiment.skills.map((item, idx) => (

@@ -32,6 +32,7 @@ import type {
   PythonVerification,
   ResearchPolicy,
   ResearchReadiness,
+  ReportRequirements,
   WorkbookVariant,
 } from './types/research';
 export const developmentBackendUrl = 'http://127.0.0.1:8765';
@@ -64,13 +65,20 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     throw new Error(
       typeof data.detail === 'string'
         ? data.detail
-        : data.detail?.message || `Yêu cầu thất bại (${response.status})`,
+        : Array.isArray(data.detail)
+          ? data.detail
+              .map(
+                (item: { loc?: (string | number)[]; msg?: string }) =>
+                  `${item.loc?.slice(1).join('.') || 'Yêu cầu'} · ${item.msg || 'Giá trị không hợp lệ'}`,
+              )
+              .join('\n')
+          : data.detail?.message || `Yêu cầu thất bại (${response.status})`,
     );
   }
   return response.json();
 }
-const post = <T>(path: string, body: unknown = {}) =>
-  request<T>(path, { method: 'POST', body: JSON.stringify(body) });
+const post = <T>(path: string, body: unknown = {}, signal?: AbortSignal) =>
+  request<T>(path, { method: 'POST', body: JSON.stringify(body), signal });
 async function saveFrom(path: string, name: string, failure: string) {
   const response = await fetch(`${base}/api${path}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -96,6 +104,8 @@ export interface StartExperimentBody {
   protection_policy: ProtectionPolicy;
   model?: string;
   confirm_isolated_execution: boolean;
+  recovery_enabled?: boolean;
+  report_requirements?: ReportRequirements;
 }
 export type CloudProvider = 'openai' | 'anthropic' | 'gemini';
 export interface ModelTestResult {
@@ -118,15 +128,18 @@ export const api = {
   createConversation: () => post<Conversation>('/conversations'),
   messages: (id: string) => request<Message[]>(`/conversations/${id}/messages`),
   attachments: (id: string) => request<ConversationAttachments>(`/conversations/${id}/attachments`),
-  send: (id: string, content: string, attachments: Attachment[]) =>
+  send: (id: string, content: string, attachments: Attachment[], report_requirements?: ReportRequirements, skill_ids: string[] = []) =>
     post<{ run: Run; message: Message }>(`/conversations/${id}/messages`, {
       content,
       attachment_ids: attachments.map((a) => a.id),
-      auto_skill: true,
+      skill_ids,
+      report_requirements,
     }),
   runs: () => request<Run[]>('/tasks'),
   events: (id: string) => request<ExecutionEvent[]>(`/tasks/${id}/events`),
-  control: (id: string, action: string) => post<Run>(`/tasks/${id}/control`, { action }),
+  control: (id: string, action: string) => post<Run>(
+    `/tasks/${id}/control`, { action }, action === 'cancel' ? AbortSignal.timeout(120000) : undefined,
+  ),
   approve: (id: string, allowed: boolean) => post(`/approvals/${id}`, { allowed }),
   skills: () => request<Skill[]>('/skills'),
   skillSource: (id: string, signal: AbortSignal) =>
@@ -347,12 +360,14 @@ export const api = {
   experiment: (id: string) => request<Experiment>(`/experiments/${id}`),
   startExperiment: (body: StartExperimentBody) =>
     post<Experiment & { user_message: Message }>('/experiments', body),
-  cancelExperiment: (id: string) => post<{ status: string }>(`/experiments/${id}/cancel`),
+  cancelExperiment: (id: string) => post<{ status: string }>(
+    `/experiments/${id}/cancel`, {}, AbortSignal.timeout(120000),
+  ),
   experimentEvidence: (id: string, condition: Condition) =>
     request<Record<string, unknown>>(`/experiments/${id}/conditions/${condition}/evidence`),
-  experimentReport: (id: string, condition: Condition, name: string) =>
+  experimentReport: (id: string, condition: Condition, name: string, version?: string) =>
     saveFrom(
-      `/experiments/${id}/conditions/${condition}/report`,
+      `/experiments/${id}/conditions/${condition}/report${version ? `?version=${encodeURIComponent(version)}` : ''}`,
       name,
       'Không thể tải báo cáo Excel của điều kiện này',
     ),

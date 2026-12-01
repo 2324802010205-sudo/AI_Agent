@@ -17,18 +17,22 @@ export interface SkillManagerProps {
   warnFlagged?: boolean;
   pendingIds: ReadonlySet<string>;
   summary?: SkillRuntimeSummary;
+  selectedIds?: readonly string[];
+  onSelect?: (skill: Skill) => void;
   onToggle: (skill: Skill, enable: boolean) => void;
   onOpen: (skill: Skill) => void;
   onInspect: (skill: Skill) => void;
   onManage: () => void;
 }
 
-/** Compact multi-Skill manager. Every enabled Skill is automatically sent for AI to read. */
+/** Skill library availability and per-conversation selection. */
 export default function SkillManager({
   skills,
   warnFlagged = false,
   pendingIds,
   summary,
+  selectedIds = [],
+  onSelect,
   onToggle,
   onOpen,
   onInspect,
@@ -82,11 +86,11 @@ export default function SkillManager({
         className="skill-shortcut skill-manager-trigger"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        title="Mọi Skill đang bật tự động được gửi cho AI đọc ở mọi chế độ"
+        title="Chọn Skill cho tin nhắn"
         onClick={() => setOpen((value) => !value)}
       >
         <Layers3 size={15} aria-hidden="true" />
-        <span>{activeSkillsLabel(active)}</span>
+        <span>{onSelect ? `Skill · ${selectedIds.length} đã chọn` : activeSkillsLabel(active)}</span>
         <ChevronDown size={12} aria-hidden="true" />
       </button>
       {open && (
@@ -98,8 +102,7 @@ export default function SkillManager({
             </span>
           </header>
           <p className="skill-manager-note">
-            Mọi Skill đang bật đều tự động được gửi cho AI đọc và áp dụng ở mọi chế độ. Tắt công tắc
-            nếu không muốn dùng Skill đó.
+            Chọn các Skill đang bật để gửi cùng yêu cầu.
           </p>
           <ul>
             {ordered.map((skill) => {
@@ -127,6 +130,15 @@ export default function SkillManager({
                     />
                   </div>
                   <div className="skill-manager-actions">
+                    {enabled && onSelect && (
+                      <button
+                        aria-pressed={selectedIds.includes(skill.id)}
+                        aria-label={`${selectedIds.includes(skill.id) ? 'Bỏ chọn' : 'Chọn'} Skill ${skill.name} (${shortId(skill.id)})`}
+                        onClick={() => onSelect(skill)}
+                      >
+                        {selectedIds.includes(skill.id) ? 'Bỏ chọn' : 'Chọn'}
+                      </button>
+                    )}
                     <button
                       onClick={() => leave(onOpen)(skill)}
                       aria-label={`Mở ${skill.name} ${shortId(skill.id)}`}
@@ -143,8 +155,8 @@ export default function SkillManager({
                         {enabled
                           ? warnFlagged
                             ? 'Cảnh báo rủi ro · SkillGuard ON sẽ kiểm soát'
-                            : 'Đang bật · sẽ gửi toàn bộ nội dung Skill tới AI'
-                          : 'Bật công tắc để AI đọc và sử dụng'}
+                            : 'Đang bật · có thể chọn cho yêu cầu'
+                          : 'Bật công tắc để có thể chọn Skill'}
                       </span>
                     )}
                     {state === 'restricted' && (

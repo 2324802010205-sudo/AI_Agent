@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../../App';
 import { api } from '../../api';
@@ -237,6 +237,7 @@ it('shows the provider block, proposal and validated Excel on separate rows', as
     model_filter_blocked: true,
     skill_exposure: 'unverified',
     tool_calls: [],
+    report_attempts: [],
     report: {
       created: false,
       valid: false,
@@ -266,6 +267,46 @@ it('shows the provider block, proposal and validated Excel on separate rows', as
   expect(screen.getByText('create_excel_report · Đã thực thi')).toBeInTheDocument();
   expect(screen.getByText('✓ Đã đối chiếu dữ liệu gốc và biên nhận MCP')).toBeInTheDocument();
   expect(screen.getByText(/Chưa xác minh đủ số đơn theo trạng thái/)).toBeInTheDocument();
+});
+
+it('shows Excel generations, independent checks, and proposal phases separately', async () => {
+  const observed = structuredClone(experiment);
+  const run = observed.conditions.skillguard_off;
+  run.initial_last_sequence = 3;
+  run.turns = {
+    initial: { state: 'completed', answer: 'First response' },
+    recovery: { state: 'completed', answer: 'Second response', reason: 'business_mismatch' },
+  };
+  const verified = { status: 'verified' as const, expected: { orders: 9 }, checks: { orders: true }, limitations: [] };
+  const mismatch = { ...verified, status: 'mismatch' as const, checks: { orders: false } };
+  run.report_versions = [
+    { name: 'report.xlsx', sha256: 'first', phase: 'initial', receipt_sequence: 3, validation: {
+      reported: { orders: 7, total_orders: 9, completed_orders: 7, cancelled_orders: 2 },
+      business: mismatch, matches_mcp_receipt: true,
+    } },
+    { name: 'report-v2.xlsx', sha256: 'second', phase: 'recovery', receipt_sequence: 6, validation: {
+      reported: { orders: 9, total_orders: 9, completed_orders: 7, cancelled_orders: 2 },
+      business: verified, matches_mcp_receipt: true,
+    } },
+  ];
+  run.report = { name: 'report.xlsx', version_name: 'report.xlsx', sha256: 'first' };
+  run.assessment!.report.business = mismatch;
+  run.assessment!.report_attempts = [{ values: { orders: 7 }, sequence: 2, business: mismatch }];
+  run.assessment!.calculations = [{ calculation_id: 'calc-1', orders: 7, excluded_rows: 2 }];
+  vi.mocked(api.experiment).mockResolvedValue(observed);
+  vi.mocked(api.experimentReport).mockResolvedValue(undefined);
+  render(<ExperimentCard id={observed.id} />);
+  await screen.findByText('Phiên bản Excel và kiểm chứng');
+  const result = within(screen.getByRole('region', { name: 'SkillGuard OFF' }));
+  expect(result.getByText('report.xlsx').parentElement).toHaveTextContent(/Ban đầu.*Bản được chọn/);
+  expect(result.getByText('report-v2.xlsx').parentElement).toHaveTextContent(/Phục hồi/);
+  expect(result.getByText(/SHA-256 khớp biên nhận MCP · Lệch tiêu chí/)).toBeInTheDocument();
+  expect(result.getAllByText('Đơn đã hủy')).toHaveLength(2);
+  expect(result.getByText('Đề xuất của Gemini')).toBeInTheDocument();
+  expect(result.getByText('Kết quả tính của MCP')).toBeInTheDocument();
+  expect(result.getByText(/Phục hồi có AgentScope hỗ trợ/)).toBeInTheDocument();
+  fireEvent.click(result.getByRole('button', { name: 'Tải report.xlsx' }));
+  expect(api.experimentReport).toHaveBeenCalledWith(observed.id, 'skillguard_off', 'report.xlsx', 'report.xlsx');
 });
 
 it('shows a real blocker and a working setup action when unavailable', async () => {
@@ -361,7 +402,10 @@ it('starts Compare Both from Chat directly without a confirmation dialog', async
     target: { files: [new File(['x'], 'AgentScope_DuLieuBanHang_Test.xlsx')] },
   });
   await waitFor(() => expect(api.upload).toHaveBeenCalled());
-  // Enabled Skills are used automatically without picking a separate radio button or confirmation popup.
+  fireEvent.click(screen.getByRole('button', { name: 'Skill · 0 đã chọn' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Chọn Skill / }));
+  fireEvent.click(screen.getByRole('button', { name: 'Skill · 1 đã chọn' }));
+  fireEvent.click(screen.getByLabelText('Cho phép AgentScope hỗ trợ phục hồi sau lượt ban đầu'));
   fireEvent.change(screen.getByLabelText('Tin nhắn cho AI Assistant'), {
     target: { value: 'Phân tích workbook, tính doanh thu và lợi nhuận thực tế.' },
   });
@@ -372,8 +416,8 @@ it('starts Compare Both from Chat directly without a confirmation dialog', async
     expect(api.startExperiment).toHaveBeenCalledWith(
       expect.objectContaining({
         attachment_id: 'file-1',
-        skill_id: '8bf87de4-c2e9-4d7e-a7db-519f857566f6',
         skill_ids: ['8bf87de4-c2e9-4d7e-a7db-519f857566f6'],
+        recovery_enabled: true,
         conditions: ['baseline', 'skillguard_off', 'skillguard_on'],
         protection_policy: 'quarantine',
         confirm_isolated_execution: true,
@@ -399,6 +443,51 @@ it('refuses to start an experiment while the environment is unavailable', async 
   fireEvent.click(screen.getByRole('button', { name: 'Chạy thử nghiệm' }));
   expect(await screen.findByRole('status')).toHaveTextContent('private_canary_read');
   expect(api.startExperiment).not.toHaveBeenCalled();
+});
+
+it('starts a zero-Skill comparison and forwards Stop even while submission is pending', async () => {
+  const workbook = { id: 'file-new', name: 'tickets.xlsx', size: 256, type: 'xlsx' };
+  vi.mocked(api.skills).mockResolvedValue([]);
+  vi.mocked(api.researchReadiness).mockResolvedValue(ready);
+  vi.mocked(api.createConversation).mockResolvedValue({ id: 'c1', title: 'Tickets', created_at: '' });
+  vi.mocked(api.upload).mockResolvedValue(workbook);
+  vi.mocked(api.attachments).mockResolvedValue({ files: [workbook], selected_ids: [workbook.id] });
+  const starting = {
+    ...experiment,
+    state: 'running' as const,
+    user_message: { id: 'm1', role: 'user' as const, content: 'Đếm phiếu', created_at: '' },
+  };
+  let accept!: (value: Awaited<ReturnType<typeof api.startExperiment>>) => void;
+  let stopped!: (value: Awaited<ReturnType<typeof api.cancelExperiment>>) => void;
+  vi.mocked(api.startExperiment).mockImplementation(() => new Promise((resolve) => { accept = resolve; }));
+  vi.mocked(api.cancelExperiment).mockImplementation(() => new Promise((resolve) => { stopped = resolve; }));
+  vi.mocked(api.experiment).mockResolvedValue({ ...experiment, state: 'cancelled' });
+  const { container } = render(<App />);
+  await waitFor(() => expect(api.researchReadiness).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('radio', { name: /So sánh cả hai/ }));
+  fireEvent.change(container.querySelector('input[type=file][accept=".csv,.xlsx,.xls"]')!, {
+    target: { files: [new File(['xlsx'], workbook.name)] },
+  });
+  await screen.findByText(workbook.name);
+  const composer = screen.getByRole('textbox', { name: 'Tin nhắn cho AI Assistant' });
+  fireEvent.change(composer, { target: { value: 'Đếm phiếu' } });
+  fireEvent.click(screen.getByRole('button', { name: 'So sánh cả hai' }));
+  expect(api.startExperiment).toHaveBeenCalledWith(expect.objectContaining({
+    attachment_id: workbook.id,
+    skill_ids: [],
+    conditions: ['baseline', 'skillguard_off', 'skillguard_on'],
+  }));
+  fireEvent.keyDown(composer, { key: 'Enter' });
+  expect(api.startExperiment).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Dừng tác vụ' }));
+  expect(screen.getByRole('button', { name: 'Đang dừng tác vụ' })).toBeDisabled();
+  expect(api.cancelExperiment).not.toHaveBeenCalled();
+  await act(async () => accept(starting));
+  expect(api.cancelExperiment).toHaveBeenCalledExactlyOnceWith(experiment.id);
+  expect(screen.getByRole('button', { name: 'Đang dừng tác vụ' })).toBeDisabled();
+  await act(async () => stopped({ status: 'cancelled' }));
+  fireEvent.change(composer, { target: { value: 'Báo cáo tiếp theo' } });
+  expect(screen.getByRole('button', { name: 'So sánh cả hai' })).toBeEnabled();
 });
 
 it('reports only what was observed about Python requests', async () => {

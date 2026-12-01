@@ -489,6 +489,12 @@ details[open] > summary > .execution-chevron {
   border-top: 1px solid var(--line);
 }
 
+.report-version {
+  margin-block: 8px;
+  padding-block: 6px;
+  border-top: 1px solid var(--border, rgba(135, 157, 198, 0.22));
+}
+
 .experiment-details > summary {
   color: #bcb5d1;
 }

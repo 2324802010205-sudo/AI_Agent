@@ -157,17 +157,18 @@ describe('AgentScope workspace', () => {
     };
     vi.mocked(api.skills).mockResolvedValue([quarantinedSkill]);
     render(<App />);
-    const trigger = await screen.findByRole('button', { name: /1 Skills đang bật/ });
+    const trigger = await screen.findByRole('button', { name: 'Skill · 0 đã chọn' });
     expect(screen.queryByRole('combobox', { name: 'Skill cho tác vụ' })).not.toBeInTheDocument();
     fireEvent.click(trigger);
     const manager = screen.getByRole('dialog', { name: 'Quản lý Skill' });
     expect(within(manager).getByText('Cách ly')).toBeVisible();
-    expect(within(manager).getByText('Đang bật · sẽ gửi toàn bộ nội dung Skill tới AI')).toBeVisible();
+    expect(within(manager).getByText('Đang bật · có thể chọn cho yêu cầu')).toBeVisible();
     expect(
       within(manager).getByRole('switch', { name: /Tắt Skill spreadsheet-review/ }),
     ).toBeEnabled();
     expect(within(manager).queryByRole('radio', { name: 'Thử nghiệm' })).not.toBeInTheDocument();
     expect(within(manager).queryByRole('button', { name: /Đánh giá trong Lab/ })).not.toBeInTheDocument();
+    fireEvent.click(within(manager).getByRole('button', { name: /^Chọn Skill spreadsheet-review/ }));
     fireEvent.click(trigger);
 
     // Switching to SkillGuard ON immediately warns the user about enabled risky Skills.
@@ -177,7 +178,7 @@ describe('AgentScope workspace', () => {
 
     vi.mocked(api.skillSource).mockResolvedValue({ content: 'Read-only test fixture.' });
     fireEvent.click(screen.getByRole('radio', { name: 'Chat thường' }));
-    fireEvent.click(screen.getByRole('button', { name: /1 Skills đang bật/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skill · 1 đã chọn' }));
     fireEvent.click(screen.getByRole('button', { name: /^Mở spreadsheet-review/ }));
     expect(screen.getByRole('dialog', { name: 'Nội dung Skill' })).toBeVisible();
     fireEvent.keyDown(window, { key: 'Escape' });
