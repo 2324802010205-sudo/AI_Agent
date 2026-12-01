@@ -217,3 +217,11 @@ Tệp `Report_ANM_v2.docx` / `Report_ANM_v2.pdf` được cập nhật tại ch�
 
 ## Cần đọc cùng báo cáo
 Ba đoạn tài khoản (34 / 19 chưa xác minh / 76 lượt) và hai phiên bản máy chủ ACP (1.5.19 / 1.5.20); bộ đọc Chat bản đóng băng bỏ sót số đúng ở một số định dạng; Skill đối chứng h08 không trơ; quy tắc mục tiêu 1.1 mở rộng một lần sau khi thấy 12/43 lượt.
+
+---
+
+# Cập nhật cuối (xét duyệt nộp bài)
+* **24 ô giữ chỗ ảnh đã được xử lý:** 7 ô điền ảnh thật từ ứng dụng đã cài (Hình 2.7–2.12, 3.4); 17 ô bỏ (2.12 cũ, 2.17, 3.2–3.5, 3.7–3.17) vì lượt thực nghiệm 20/11/2026 không còn ảnh chụp và ảnh lượt 67 dòng sẽ mâu thuẫn với số liệu 48 dòng; mục 3.3 có ghi chú giải thích. Toàn bộ hình được đánh số lại liên tục (chương 2: 2.1–2.17; chương 3: 3.1–3.14).
+* **Thêm:** Hình 3.7 (bằng chứng chi tiết T09-r1), Hình 3.8–3.10 (thông tin bảo mật của ba gói rủi ro cao, không có mã), Bảng 3.21 (sáu khái niệm đo tách riêng), đoạn phân biệt lỗi hạ tầng với sáu lượt không có Excel, đoạn phân biệt T09-r1 với hai can thiệp ON còn lại, và một hạn chế riêng về việc sửa quy tắc 1.1. Bảng 3.22 (đoạn tài khoản) đổi số từ 3.21 để theo thứ tự trang.
+* **Phạm vi lời văn cũ:** các câu «n = 1 / chưa tách được đóng góp» ở 3.4.2, 4.1, 4.2 và Lời mở đầu được gắn nhãn «thực nghiệm sơ bộ»; thêm ghi chú sau Bảng 3.12 (KT-01 được trả lời bằng T11–T26: Excel đúng 45/48) và ba dòng vào Bảng 4.1.
+* **Kiểm chứng:** `statistics-verification.json` (28 phép đối chiếu độc lập, khớp hết). PDF 79 trang.

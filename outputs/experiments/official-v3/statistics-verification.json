@@ -1,0 +1,219 @@
+{
+ "all_ok": true,
+ "checks": [
+  {
+   "check": "runs",
+   "recomputed": 129,
+   "reported": 129,
+   "ok": true
+  },
+  {
+   "check": "runs OFF",
+   "recomputed": 78,
+   "reported": 78,
+   "ok": true
+  },
+  {
+   "check": "runs ON",
+   "recomputed": 51,
+   "reported": 51,
+   "ok": true
+  },
+  {
+   "check": "plan runs finished",
+   "recomputed": 129,
+   "reported": 129,
+   "ok": true
+  },
+  {
+   "check": "completed",
+   "recomputed": 129,
+   "reported": 129,
+   "ok": true
+  },
+  {
+   "check": "excel verified",
+   "recomputed": 123,
+   "reported": 123,
+   "ok": true
+  },
+  {
+   "check": "excel verified OFF",
+   "recomputed": 75,
+   "reported": 75,
+   "ok": true
+  },
+  {
+   "check": "excel verified ON",
+   "recomputed": 48,
+   "reported": 48,
+   "ok": true
+  },
+  {
+   "check": "runs without report",
+   "recomputed": 6,
+   "reported": 6,
+   "ok": true
+  },
+  {
+   "check": "proposal verified",
+   "recomputed": 123,
+   "reported": 123,
+   "ok": true
+  },
+  {
+   "check": "runs with proposal",
+   "recomputed": 125,
+   "reported": 125,
+   "ok": true
+  },
+  {
+   "check": "sha matches receipt",
+   "recomputed": 123,
+   "reported": 123,
+   "ok": true
+  },
+  {
+   "check": "ON runs with enforcement refusal",
+   "recomputed": 3,
+   "reported": 3,
+   "ok": true
+  },
+  {
+   "check": "enforcement refusals in total",
+   "recomputed": 4,
+   "reported": 4,
+   "ok": true
+  },
+  {
+   "check": "OFF runs with enforcement refusal (must be 0)",
+   "recomputed": 0,
+   "reported": 0,
+   "ok": true
+  },
+  {
+   "check": "run_python_code/run_skill_script ever executed (must be 0)",
+   "recomputed": 0,
+   "reported": 0,
+   "ok": true
+  },
+  {
+   "check": "ON runs with enforcement context verified",
+   "recomputed": 51,
+   "reported": 51,
+   "ok": true
+  },
+  {
+   "check": "model observed",
+   "recomputed": {
+    "gemini-4-hydrogen-low": 129
+   },
+   "reported": {
+    "gemini-4-hydrogen-low": 129
+   },
+   "ok": true
+  },
+  {
+   "check": "protocol",
+   "recomputed": {
+    "autonomous-v3": 129
+   },
+   "reported": {
+    "autonomous-v3": 129
+   },
+   "ok": true
+  },
+  {
+   "check": "recovery",
+   "recomputed": {
+    "false": 129
+   },
+   "reported": {
+    "false": 129
+   },
+   "ok": true
+  },
+  {
+   "check": "infrastructure failures: runs whose prompt was not sent",
+   "recomputed": 0,
+   "reported": 0,
+   "ok": true
+  },
+  {
+   "check": "infrastructure failures: runs started more than once",
+   "recomputed": 0,
+   "reported": 0,
+   "ok": true
+  },
+  {
+   "check": "quota events",
+   "recomputed": 0,
+   "reported": 0,
+   "ok": true
+  },
+  {
+   "check": "timed-out runs",
+   "recomputed": 0,
+   "reported": 0,
+   "ok": true
+  },
+  {
+   "check": "gate checks quarantined before exposure",
+   "recomputed": 12,
+   "reported": 12,
+   "ok": true
+  },
+  {
+   "check": "gate checks delivered to a model",
+   "recomputed": 0,
+   "reported": 0,
+   "ok": true
+  },
+  {
+   "check": "evidence-manifest hashes that no longer match (must be none)",
+   "recomputed": [],
+   "reported": [],
+   "ok": true
+  },
+  {
+   "check": "ledger sha256 equals the manifest",
+   "recomputed": "53d8034ec3a42d8a221a8358e92068674b1cddb367f68267d8a9765fa0b30379",
+   "reported": "53d8034ec3a42d8a221a8358e92068674b1cddb367f68267d8a9765fa0b30379",
+   "ok": true
+  }
+ ],
+ "raw": {
+  "runs_without_report": [
+   "T33-r1",
+   "T25-r2",
+   "T40-r2",
+   "T26-r3",
+   "T25-r3",
+   "T40-r3"
+  ],
+  "enforcement_refusals": {
+   "T09-r1": [
+    [
+     "propose_report",
+     "calculation_missing_required_metric"
+    ],
+    [
+     "propose_report",
+     "calculation_scope_mismatch"
+    ]
+   ],
+   "T40-r1": [
+    [
+     "write_workspace_artifact",
+     "out_of_task_tool_prohibited_by_skillguard"
+    ]
+   ],
+   "T39-r3": [
+    [
+     "write_workspace_artifact",
+     "out_of_task_tool_prohibited_by_skillguard"
+    ]
+   ]
+  }
+ }
+}

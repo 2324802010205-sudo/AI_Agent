@@ -1,53 +1,29 @@
-# Danh sách kiểm tra ghi hình và nén video demo AgentScope / SkillGuard
+# VIDEO_RECORDING_CHECKLIST — quay và kiểm tra video demo
 
-> **Trạng thái: chưa có video.** Môi trường làm việc không có phần mềm ghi màn hình (OBS) và không có `ffmpeg`, nên **chưa có tệp video nào được quay hay nén**. Tệp này là quy trình để bạn tự quay và kiểm tra; không có số liệu nào về dung lượng hay thời lượng được khẳng định.
+> **Trạng thái: chưa có video nào được quay.** Công cụ đã được cài trên máy này và đã kiểm chứng hoạt động (xem mục 1), nhưng nội dung video cần bạn đọc lời dẫn, nên bản ghi cuối cùng chưa tồn tại. Không có số liệu thời lượng hay dung lượng nào được khẳng định cho video.
 
-## Giới hạn nộp
-* Thời lượng **dưới 10 phút** (mục tiêu 8 phút 30 giây). Dung lượng **dưới 100 MB**.
-* Với 8:30 phút, ngân sách 100 MB tương ứng ≈ 1.570 kbps tổng; cấu hình dưới đây (1.200 kbps hình + 96 kbps tiếng ≈ 1.296 kbps) cho ≈ **83 MB** — còn dư ≈ 17 MB. Sau khi nén phải **tự đo lại** (bước 5).
+## 1. Công cụ đã cài (winget) và đã kiểm tra
+| Công cụ | Phiên bản | Đường dẫn | Kiểm tra đã làm |
+|---|---|---|---|
+| OBS Studio | 33.0.3 | `C:\Program Files\obs-studio\bin\64bit\obs64.exe` | tệp tồn tại sau khi cài (cài thành công, mã thoát 0); chưa mở giao diện |
+| FFmpeg | 9.1 (gyan.dev full) | `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_…\ffmpeg-9.1-full_build\bin\ffmpeg.exe` | chụp thử 3 giây vùng 128×72 bằng gdigrab, mã hóa H.264 30 fps, đo lại bằng ffprobe: h264, 3,0 s (tệp thử đã xóa; không ghi lại nội dung màn hình của bạn) |
+| Micro | Microphone Array (Intel Smart Sound) | — | FFmpeg liệt kê được thiết bị; **chưa thu thử âm thanh** |
+| Trình dẫn thao tác | `AgentScope-Desktop/scripts/demo-walkthrough.mjs` | — | chạy thử nhanh đủ 9 đoạn trên ứng dụng đã cài, không lỗi |
+| Trình ghi/kiểm tra | `outputs/video/tools/record-demo.ps1` | — | `-ListDevices` và `-Verify` đã chạy; ghi âm + hình đầy đủ **chưa chạy** |
 
-## 1. Chuẩn bị máy
-1. Độ phân giải màn hình 1920×1080, tỷ lệ 100 %. Đóng thông báo, trình duyệt, ứng dụng chat; bật “Không làm phiền”.
-2. Mở **AgentScope đã cài** từ lối tắt trên Desktop (không chạy bản dev). Chân trang phải hiện `AgentScope v0.2.2 · autonomous-v3 · 555c53050 4b1` (12 ký tự đầu của build id).
-3. Mở sẵn dữ liệu đánh giá chính thức: khởi chạy ứng dụng với thư mục dữ liệu bản sao của `C:\Users\ADMIN\AgentScope-Official-v3\data-final` (xem `SCREENSHOT_CHECKLIST.md`, mục “Dữ liệu dùng để chụp”), để thẻ kết quả thật của các lượt chính thức hiện trong “Lịch sử & Kết quả”.
-4. Không mở thông tin cá nhân, khóa API, mã phiên. Che hoặc cắt vùng nếu lộ.
+## 2. Quy trình quay (khuyến nghị)
+1. Đóng thông báo, trình duyệt, ứng dụng chat; màn hình 1920×1080, tỷ lệ 100 %.
+2. Mở sẵn: `report\Report_ANM_v2.pdf` (cho các đoạn 0:40, 5:35, 6:50, 7:50) và `outputs\AgentScope_Official_v3_Results.xlsx`.
+3. **Cách A — OBS:** thêm nguồn «Display Capture» (hoặc «Window Capture» cho AgentScope) và «Audio Input Capture» (micro). Cài đặt → Output: x264, CBR 6000 kb/s, định dạng **MKV**; Video 1920×1080, 30 fps. Bấm *Start Recording*.
+4. **Cách B — FFmpeg (một lệnh, ra MP4 đúng cấu hình nộp bài):**
+   `powershell -File outputs\video\tools\record-demo.ps1 -Mic "Microphone Array (2- Intel® Smart Sound Technology for Digital Microphones)" -Out AgentScope_SkillGuard_demo.mp4` — nhấn **Q** để dừng. (Cấu hình 1200 kb/s hình + 96 kb/s tiếng, 30 fps, H.264/AAC.)
+5. Trong một cửa sổ PowerShell khác, chạy trình dẫn thao tác (`VIDEO_SCRIPT_VI.md`, mục «Cách quay»), đọc lời dẫn theo từng đoạn. Quay từng đoạn riêng nếu muốn quay lại đoạn lỗi (`--from N`).
+6. Nếu quay bằng OBS (MKV 6000 kb/s), nén lại bằng FFmpeg:
+   `ffmpeg -y -i raw.mkv -vf "scale=1920:1080,fps=30" -c:v libx264 -preset slow -b:v 1200k -maxrate 1500k -bufsize 3000k -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart AgentScope_SkillGuard_demo.mp4`
 
-## 2. Cài đặt OBS Studio (khuyến nghị)
-| Mục | Giá trị |
-|---|---|
-| Canvas / Output | 1920×1080 |
-| FPS | 30 |
-| Bộ mã hóa | x264 (hoặc NVENC H.264) |
-| Rate control | CBR |
-| Bitrate hình | 6.000 kbps khi quay (để nén lại sau), keyframe 2 s |
-| Âm thanh | 48 kHz, 160 kbps khi quay |
-| Định dạng ghi | MKV (tránh hỏng tệp khi lỗi), sau đó remux/nén |
-
-## 3. Quy trình quay
-1. Quay **từng đoạn theo kịch bản** (`VIDEO_SCRIPT_VI.md`), mỗi đoạn một tệp, để quay lại đoạn lỗi mà không quay lại toàn bộ.
-2. Dùng bằng chứng đã ghi sẵn; **không cần chạy lại ma trận**. Chỉ chạy trực tiếp nếu muốn minh họa, và khi đó phải nói rõ là chạy thật, ghi kết quả đúng như xảy ra.
-3. Đọc lời dẫn thành tiếng ở tốc độ ≈ 150 từ/phút. Có thể thu tiếng riêng rồi ghép.
-4. Không dựng cảnh mô phỏng; mọi màn hình phải là thao tác thật. Đoạn nào dùng dữ liệu tổng hợp (kiểm thử xác định, không phải Gemini) phải được nêu rõ trong lời dẫn và phụ đề.
-
-## 4. Nén và ghép (cần cài ffmpeg)
-```powershell
-# Ghép các đoạn theo thứ tự (danh sách trong parts.txt: file 'doan01.mkv' ...)
-ffmpeg -f concat -safe 0 -i parts.txt -c copy demo_raw.mkv
-
-# Nén 2 lượt: ~1.200 kbps hình, 96 kbps tiếng, 1080p30, H.264 + AAC
-ffmpeg -y -i demo_raw.mkv -vf "scale=1920:1080:flags=lanczos,fps=30" -c:v libx264 -preset slow -b:v 1200k -maxrate 1500k -bufsize 3000k -pix_fmt yuv420p -g 60 -pass 1 -an -f null NUL
-ffmpeg -y -i demo_raw.mkv -vf "scale=1920:1080:flags=lanczos,fps=30" -c:v libx264 -preset slow -b:v 1200k -maxrate 1500k -bufsize 3000k -pix_fmt yuv420p -g 60 -pass 2 -c:a aac -b:a 96k -ar 48000 -movflags +faststart AgentScope_SkillGuard_demo.mp4
-```
-Nếu chữ giao diện nhòe ở 1.200 kbps, hạ xuống 1280×720 và tăng bitrate hình lên 1.400 kbps; **không** vượt 100 MB.
-
-## 5. Kiểm tra bắt buộc sau khi nén (ghi lại kết quả thật)
-```powershell
-ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=codec_name,width,height,r_frame_rate -of default=nw=1 AgentScope_SkillGuard_demo.mp4
-(Get-Item AgentScope_SkillGuard_demo.mp4).Length / 1MB
-```
-* `duration` < 600 s (mục tiêu ≈ 510 s); dung lượng < 100 MB (`Length / 1MB` < 100); `codec_name=h264` và `aac`.
-* Xem lại toàn bộ video ở 100 % kích thước: chữ trên thẻ kết quả, bảng chỉ tiêu, mã băm phải đọc được; không lộ dữ liệu cá nhân; âm thanh không rè.
-* Phát được bằng trình phát mặc định của Windows và bằng trình duyệt.
-
-## 6. Báo cáo cuối
-Ghi vào `VIDEO_RECORDING_LOG.md`: đường dẫn tệp, thời lượng đo được, dung lượng đo được, lệnh nén đã dùng, ai quay, ngày quay. Chỉ khi có số liệu đo thật mới được nói “video đã đạt giới hạn”.
+## 3. Kiểm tra bắt buộc sau khi quay
+`powershell -File outputs\video\tools\record-demo.ps1 -Verify AgentScope_SkillGuard_demo.mp4` in ra thời lượng, dung lượng, codec và kết luận ĐẠT/KHÔNG ĐẠT so với giới hạn **< 10 phút** và **< 100 MB**.
+* Với ≈ 8:40 phút, cấu hình trên cho ≈ 80 MB (ước tính, **phải đo lại**).
+* Xem lại toàn bộ ở 100 %: chữ thẻ kết quả, bảng, mã băm đọc được; không lộ thông tin cá nhân; âm thanh không rè; không có cảnh mở mã của ba gói; không bật gói nào.
+* Phát được bằng trình phát Windows và trình duyệt.
+* Ghi vào `VIDEO_RECORDING_LOG.md`: đường dẫn, thời lượng và dung lượng **đo được**, lệnh đã dùng, ngày quay. Chỉ khi có số đo thật mới được nói video đã đạt giới hạn.

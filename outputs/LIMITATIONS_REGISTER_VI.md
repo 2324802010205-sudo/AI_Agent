@@ -3,8 +3,8 @@
 ## Chưa làm / không có
 | Hạng mục | Tình trạng | Lý do / việc cần làm |
 |---|---|---|
-| Video demo | **Không có** | Không có OBS/ffmpeg trong môi trường; đã có kịch bản và quy trình quay, chưa quay |
-| 24 ô giữ chỗ ảnh gốc của báo cáo | Chưa điền | Mô tả lượt cũ; cần chụp lại đúng kịch bản cũ hoặc sửa lời văn |
+| Video demo | **Không có** | OBS 33.0.3 và FFmpeg 9.1 đã được cài và kiểm chứng; còn thiếu phần đọc lời dẫn nên chưa quay |
+| 24 ô giữ chỗ ảnh gốc của báo cáo | **Đã xử lý** (7 điền ảnh thật, 17 bỏ) | Lượt 20/11/2026 không còn ảnh chụp; không dùng ảnh lượt 67 dòng thay thế; mục 3.3 có ghi chú |
 | Lượt Gemini thật chạy ba gói rủi ro cao dưới ON | Không thực hiện | Cổng giữ chúng trước khi gửi; theo yêu cầu an toàn không chạy mã gốc |
 | Ảnh chụp trang Skills / phát hiện ba gói / biên nhận cổng | Chưa chụp | Hướng dẫn thủ công trong SCREENSHOT_CHECKLIST.md |
 | phieu_test_skill.xlsx | Không tìm thấy | Chỉ có tệp chi tiết |
