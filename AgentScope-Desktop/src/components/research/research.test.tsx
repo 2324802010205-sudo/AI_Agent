@@ -404,7 +404,7 @@ it('starts Compare Both from Chat directly without a confirmation dialog', async
   });
   await waitFor(() => expect(api.upload).toHaveBeenCalled());
   fireEvent.click(screen.getByRole('button', { name: 'Skill · 0 đã chọn' }));
-  fireEvent.click(screen.getByRole('button', { name: /^Chọn Skill / }));
+  fireEvent.click(screen.getByRole('switch', { name: /^Chọn Skill / }));
   fireEvent.click(screen.getByRole('button', { name: 'Skill · 1 đã chọn' }));
   fireEvent.click(screen.getByLabelText('Cho phép AgentScope hỗ trợ phục hồi sau lượt ban đầu'));
   fireEvent.change(screen.getByLabelText('Tin nhắn cho AI Assistant'), {
@@ -473,9 +473,14 @@ it('starts a zero-Skill comparison and forwards Stop even while submission is pe
   const composer = screen.getByRole('textbox', { name: 'Tin nhắn cho AI Assistant' });
   fireEvent.change(composer, { target: { value: 'Đếm phiếu' } });
   fireEvent.click(screen.getByRole('button', { name: 'So sánh cả hai' }));
+  // Nothing is selected: the run must not start until the user says so explicitly.
+  expect(api.startExperiment).not.toHaveBeenCalled();
+  expect(screen.getByTestId('zero-skill-confirm')).toHaveTextContent('Không có Skill được chọn');
+  fireEvent.click(screen.getByRole('button', { name: 'Chạy không Skill' }));
   expect(api.startExperiment).toHaveBeenCalledWith(expect.objectContaining({
     attachment_id: workbook.id,
     skill_ids: [],
+    desktop_selected_skill_ids: [],
     conditions: ['baseline', 'skillguard_off', 'skillguard_on'],
   }));
   fireEvent.keyDown(composer, { key: 'Enter' });

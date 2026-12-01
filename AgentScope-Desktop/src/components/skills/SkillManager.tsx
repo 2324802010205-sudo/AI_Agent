@@ -20,13 +20,21 @@ export interface SkillManagerProps {
   selectedIds?: readonly string[];
   onSelect?: (skill: Skill) => void;
   onEnableAndSelect?: (skill: Skill) => void;
-  onToggle: (skill: Skill, enable: boolean) => void;
+  /** Library enable/disable lives on the Skills page; the picker never calls it. */
+  onToggle?: (skill: Skill, enable: boolean) => void;
   onOpen: (skill: Skill) => void;
   onInspect: (skill: Skill) => void;
   onManage: () => void;
 }
 
-/** Skill library availability and per-conversation selection. */
+/**
+ * Request-level Skill picker.
+ *
+ * In this panel the switch means exactly one thing: "send this Skill with the current
+ * request". Library availability is managed on the Skills page, so a switch here never
+ * enables or disables a library Skill, except for one explicit case: a Skill the user had
+ * switched off in the library is enabled and selected by that single action.
+ */
 export default function SkillManager({
   skills,
   warnFlagged = false,
@@ -35,7 +43,6 @@ export default function SkillManager({
   selectedIds = [],
   onSelect,
   onEnableAndSelect,
-  onToggle,
   onOpen,
   onInspect,
   onManage,
@@ -100,16 +107,18 @@ export default function SkillManager({
           <header>
             <strong>Skills trong Chat</strong>
             <span>
-              {active}/{skills.length} đang bật
+              {selectedIds.length} đã chọn · {active}/{skills.length} bật trong thư viện
             </span>
           </header>
           <p className="skill-manager-note">
-            Chọn Skill để gửi cùng yêu cầu. Công tắc chỉ thay đổi trạng thái trong thư viện.
+            Công tắc chọn Skill cho yêu cầu này: bật để gửi Skill cùng tin nhắn, tắt để bỏ chọn.
+            Chỉ Skill đã chọn mới được gửi. Bật hoặc tắt trong thư viện ở trang Skills.
           </p>
           <ul>
             {ordered.map((skill) => {
               const state = skillState(skill);
               const enabled = isSkillEnabled(skill);
+              const selected = selectedIds.includes(skill.id);
               const duplicate = (names.get(skill.name) ?? 0) > 1;
               return (
                 <li key={skill.id} data-state={state} data-selected={selectedIds.includes(skill.id)}>
@@ -124,32 +133,17 @@ export default function SkillManager({
                     </span>
                     <SkillStateBadge skill={skill} />
                     <SkillSwitch
-                      checked={enabled}
-                      disabled={!isSkillToggleable(skill)}
+                      checked={selected}
+                      disabled={!isSkillToggleable(skill) || !onSelect}
                       busy={pendingIds.has(skill.id)}
-                      label={`${enabled ? 'Tắt' : 'Bật'} Skill ${skill.name} (${shortId(skill.id)})`}
-                      onChange={(next) => onToggle(skill, next)}
+                      label={`${selected ? 'Bỏ chọn' : 'Chọn'} Skill ${skill.name} (${shortId(skill.id)}) cho yêu cầu này`}
+                      onChange={(next) => {
+                        if (next && !enabled) onEnableAndSelect?.(skill);
+                        else onSelect?.(skill);
+                      }}
                     />
                   </div>
                   <div className="skill-manager-actions">
-                    {enabled && onSelect && (
-                      <button
-                        aria-pressed={selectedIds.includes(skill.id)}
-                        aria-label={`${selectedIds.includes(skill.id) ? 'Bỏ chọn' : 'Chọn'} Skill ${skill.name} (${shortId(skill.id)})`}
-                        onClick={() => onSelect(skill)}
-                      >
-                        {selectedIds.includes(skill.id) ? 'Bỏ chọn' : 'Chọn'}
-                      </button>
-                    )}
-                    {!enabled && isSkillToggleable(skill) && onEnableAndSelect && (
-                      <button
-                        disabled={pendingIds.has(skill.id)}
-                        onClick={() => onEnableAndSelect(skill)}
-                        aria-label={`Bật và chọn Skill ${skill.name} (${shortId(skill.id)})`}
-                      >
-                        Bật và chọn
-                      </button>
-                    )}
                     <button
                       onClick={() => leave(onOpen)(skill)}
                       aria-label={`Mở ${skill.name} ${shortId(skill.id)}`}
@@ -161,13 +155,15 @@ export default function SkillManager({
                         <ShieldAlert size={12} aria-hidden="true" /> Xem phát hiện
                       </button>
                     )}
-                    {state === 'quarantined' && (
-                      <span className="skill-manager-hint">
-                        {enabled
-                          ? warnFlagged
-                            ? 'Cảnh báo rủi ro · SkillGuard ON sẽ kiểm soát'
-                            : 'Đang bật · có thể chọn cho yêu cầu'
-                          : 'Bật công tắc để có thể chọn Skill'}
+                    {state !== 'restricted' && (
+                      <span className="skill-manager-hint" data-testid="skill-selection-hint">
+                        {selected
+                          ? state === 'quarantined' && warnFlagged
+                            ? 'Đã chọn cho yêu cầu này · cảnh báo rủi ro · SkillGuard ON sẽ kiểm soát'
+                            : 'Đã chọn cho yêu cầu này'
+                          : enabled
+                            ? 'Chưa chọn · gạt công tắc để gửi Skill này cùng yêu cầu'
+                            : 'Đang tắt trong thư viện · gạt công tắc để bật và chọn cho yêu cầu này'}
                       </span>
                     )}
                     {state === 'restricted' && (

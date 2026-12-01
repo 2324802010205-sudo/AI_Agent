@@ -18,6 +18,7 @@ import {
   money,
 } from './labels';
 import CopyValue from '../CopyValue';
+import { SKILL_LABELS, hasNoSelectedSkill, skillRows } from './skillDelivery';
 
 const ACTIVE = new Set(['queued', 'running']);
 const stages = {
@@ -261,6 +262,7 @@ function ConditionResult({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const assessment = record.assessment;
+  const skills = skillRows(experiment, record);
   const report = assessment?.report;
   const verified = report?.status === 'REPORT_VERIFIED';
   const legacyMatch = !!(report?.valid && !report.status);
@@ -302,16 +304,17 @@ function ConditionResult({
         <h4>{CONDITION_LABELS[record.condition]}</h4>
         <span className={`execution-status ${record.state}`}>{status}</span>
       </header>
-      {record.is_baseline && record.condition !== 'baseline' && <p>Đối chứng không Skill</p>}
-      {record.selection_trace && record.selection_trace.received_ids.length > 0 && (
-        <ul className="experiment-skill-delivery">
-          {record.selection_trace.received_ids.map((id) => (
-            <li key={id}>
-              {experiment.skills?.find((skill) => skill.id === id)?.name || id} · {
-                record.selection_trace?.blocked_ids.includes(id) ? 'SkillGuard đã chặn trước khi gửi'
-                : record.selection_trace?.delivered_ids.includes(id) ? 'Đã gửi qua ACP'
-                : record.is_baseline ? 'Đối chứng không gửi Skill' : 'Đã chọn · chưa ghi nhận gửi'
-              }
+      {record.is_baseline && record.condition !== 'baseline' && hasNoSelectedSkill(record) && (
+        <p>Đối chứng không Skill</p>
+      )}
+      {record.selection_trace && (
+        <ul className="experiment-skill-delivery" aria-label="Skill của lượt này">
+          {skills.length === 0 && <li>{SKILL_LABELS.none}</li>}
+          {skills.map((row) => (
+            <li key={row.id} data-skill-id={row.id}>
+              <strong>{row.name}</strong> · {SKILL_LABELS.selected} · {row.status}
+              {row.sha256 && <code title={row.sha256}> SKILL.md SHA-256 {row.sha256.slice(0, 12)}</code>}
+              {row.note && <small> · {row.note}</small>}
             </li>
           ))}
         </ul>

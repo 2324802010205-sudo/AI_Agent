@@ -36,13 +36,14 @@ async function connect(page: Page) {
   await expect(page.locator('.title-status')).not.toContainText('Backend chưa kết nối');
 }
 
+// Library availability: "X/Y bật trong thư viện" in the picker header. The switches in the
+// picker are request-level selection and are checked only for Skills the user selected.
 const activeCount = async (page: Page) => {
   const trigger = page.getByRole('button', { name: /^Skill · \d+ đã chọn$/ });
   await trigger.click();
-  const count = await page.getByRole('dialog', { name: 'Quản lý Skill' })
-    .getByRole('switch', { checked: true }).count();
+  const header = await page.getByRole('dialog', { name: 'Quản lý Skill' }).locator('header span').innerText();
   await trigger.click();
-  return count;
+  return Number(/(\d+)\/\d+ bật trong thư viện/.exec(header)![1]);
 };
 
 test('ten Skills are managed independently, survive a reload and stay separate from quarantine', async ({
@@ -90,8 +91,8 @@ test('ten Skills are managed independently, survive a reload and stay separate f
     'Cách ly',
   );
   await page.screenshot({ path: testInfo.outputPath('manager-1480.png') });
-  await manager.getByRole('button', { name: new RegExp(`^Chọn Skill ${name(1)}`) }).click();
-  await manager.getByRole('button', { name: new RegExp(`^Chọn Skill ${name(2)}`) }).click();
+  await manager.getByRole('switch', { name: new RegExp(`^Chọn Skill ${name(1)}`) }).click();
+  await manager.getByRole('switch', { name: new RegExp(`^Chọn Skill ${name(2)}`) }).click();
   await page.getByRole('button', { name: 'Skill · 2 đã chọn' }).click();
   const selection = page.getByRole('group', { name: 'Skill đã chọn cho yêu cầu' });
   await expect(selection.getByRole('button')).toHaveCount(2);

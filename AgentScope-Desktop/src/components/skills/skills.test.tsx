@@ -5,7 +5,7 @@ import { api } from '../../api';
 import type { ExecutionEvent, Skill, SkillState } from '../../types';
 import SkillExposure from './SkillExposure';
 import SkillManager from './SkillManager';
-import { activeSkillsLabel, shortId, stateCounts } from './skillState';
+import { shortId, stateCounts } from './skillState';
 
 vi.mock('../../api', () => ({
   configureConnection: vi.fn(),
@@ -68,7 +68,8 @@ function skill(n: number, state: SkillState = 'enabled', name = `skill-${n}`): S
 }
 
 const handlers = () => ({
-  onToggle: vi.fn(),
+  onSelect: vi.fn(),
+  onEnableAndSelect: vi.fn(),
   onOpen: vi.fn(),
   onInspect: vi.fn(),
   onManage: vi.fn(),
@@ -79,86 +80,113 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it('shows the active count and switches each Skill independently by its ID', () => {
+it('uses each switch as the request-level selection of exactly that Skill ID', () => {
   const skills = Array.from({ length: 10 }, (_, i) =>
     skill(i + 1, i === 2 ? 'disabled' : 'enabled'),
   );
   skills.push(skill(11, 'quarantined', 'flagged'), skill(12, 'restricted', 'limited'));
   const actions = handlers();
-  render(<SkillManager skills={skills} pendingIds={new Set([SKILL_ID(7)])} {...actions} />);
-  const trigger = screen.getByRole('button', { name: activeSkillsLabel(9) });
-  expect(trigger).toHaveTextContent('9 Skills đang bật');
+  render(
+    <SkillManager
+      skills={skills}
+      pendingIds={new Set([SKILL_ID(7)])}
+      selectedIds={[SKILL_ID(4)]}
+      {...actions}
+    />,
+  );
+  const trigger = screen.getByRole('button', { name: 'Skill · 1 đã chọn' });
   fireEvent.click(trigger);
   const panel = screen.getByRole('dialog', { name: 'Quản lý Skill' });
-  expect(within(panel).getByText('9/12 đang bật')).toBeVisible();
+  expect(within(panel).getByText('1 đã chọn · 9/12 bật trong thư viện')).toBeVisible();
   expect(within(panel).getAllByRole('switch')).toHaveLength(12);
+  // The old second control no longer exists: the switch is the selection.
+  expect(within(panel).queryByRole('button', { name: /^(Chọn|Bỏ chọn|Bật và chọn) Skill/ })).toBeNull();
 
-  // Disabled by the user is a switch the user can flip back, with no reinstall.
-  const third = within(panel).getByRole('switch', {
-    name: new RegExp(`Bật Skill skill-3 \\(${shortId(SKILL_ID(3))}\\)`),
-  });
-  expect(third).toHaveAttribute('aria-checked', 'false');
-  fireEvent.click(third);
-  expect(actions.onToggle).toHaveBeenCalledTimes(1);
-  expect(actions.onToggle).toHaveBeenCalledWith(expect.objectContaining({ id: SKILL_ID(3) }), true);
-  const fourth = within(panel).getByRole('switch', { name: /Tắt Skill skill-4/ });
+  // A library-enabled Skill that is not selected shows OFF; one click selects only it.
+  const fifth = within(panel).getByRole('switch', { name: /^Chọn Skill skill-5 /i });
+  expect(fifth).toHaveAttribute('aria-checked', 'false');
+  fireEvent.click(fifth);
+  expect(actions.onSelect).toHaveBeenCalledTimes(1);
+  expect(actions.onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: SKILL_ID(5) }));
+  expect(actions.onEnableAndSelect).not.toHaveBeenCalled();
+
+  // A selected Skill shows ON and one click removes it from the request.
+  const fourth = within(panel).getByRole('switch', { name: /^Bỏ chọn Skill skill-4 /i });
   expect(fourth).toHaveAttribute('aria-checked', 'true');
   fireEvent.click(fourth);
-  expect(actions.onToggle).toHaveBeenLastCalledWith(
-    expect.objectContaining({ id: SKILL_ID(4) }),
-    false,
-  );
+  expect(actions.onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: SKILL_ID(4) }));
 
-  // A pending switch only blocks itself.
-  expect(within(panel).getByRole('switch', { name: /Tắt Skill skill-7/ })).toBeDisabled();
-  expect(within(panel).getByRole('switch', { name: /Tắt Skill skill-8/ })).toBeEnabled();
+  // A Skill switched off in the library is enabled AND selected by one explicit action.
+  const third = within(panel).getByRole('switch', { name: /^Chọn Skill skill-3 /i });
+  expect(third).toHaveAttribute('aria-checked', 'false');
+  fireEvent.click(third);
+  expect(actions.onEnableAndSelect).toHaveBeenCalledTimes(1);
+  expect(actions.onEnableAndSelect).toHaveBeenCalledWith(expect.objectContaining({ id: SKILL_ID(3) }));
+  expect(actions.onSelect).toHaveBeenCalledTimes(2);
 
-  // Quarantined skills remain toggleable for testing/use; only restricted fixtures are locked.
-  const quarantinedSwitch = within(panel).getByRole('switch', { name: /Bật Skill flagged/ });
+  // A pending Skill only blocks itself.
+  expect(within(panel).getByRole('switch', { name: /Skill skill-7 / })).toBeDisabled();
+  expect(within(panel).getByRole('switch', { name: /Skill skill-8 / })).toBeEnabled();
+
+  // Quarantined Skills stay selectable; only restricted fixtures are locked.
+  const quarantinedSwitch = within(panel).getByRole('switch', { name: /Skill flagged / });
   expect(quarantinedSwitch).toBeEnabled();
   fireEvent.click(quarantinedSwitch);
-  expect(actions.onToggle).toHaveBeenLastCalledWith(
-    expect.objectContaining({ id: SKILL_ID(11) }),
-    true,
-  );
-  expect(within(panel).getByRole('switch', { name: /Bật Skill limited/ })).toBeDisabled();
-    expect(within(panel).getByText('Bật công tắc để có thể chọn Skill')).toBeVisible();
+  expect(actions.onEnableAndSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: SKILL_ID(11) }));
+  expect(within(panel).getByRole('switch', { name: /Skill limited / })).toBeDisabled();
+  expect(within(panel).getByText('Đang tắt trong thư viện · gạt công tắc để bật và chọn cho yêu cầu này', { selector: 'li[data-state="disabled"] span' })).toBeVisible();
   expect(within(panel).getByText('Không được gửi tới model')).toBeVisible();
   expect(within(panel).getByText('Cách ly')).toBeVisible();
   expect(within(panel).getByText('Hạn chế bảo mật')).toBeVisible();
   expect(within(panel).getAllByText('Đã tắt bởi bạn')).toHaveLength(1);
-  expect(within(panel).queryByRole('button', { name: /Đánh giá trong Lab/ })).not.toBeInTheDocument();
   expect(within(panel).queryByRole('radio')).not.toBeInTheDocument();
   fireEvent.click(within(panel).getAllByRole('button', { name: /Xem phát hiện/ })[0]);
   expect(actions.onInspect).toHaveBeenCalledWith(expect.objectContaining({ id: SKILL_ID(11) }));
   expect(screen.queryByRole('dialog', { name: 'Quản lý Skill' })).not.toBeInTheDocument();
 });
 
+it('keeps the switch, the count and the selected hint in step with one selection', () => {
+  const skills = [skill(1, 'enabled', 'alpha'), skill(2, 'enabled', 'beta')];
+  const actions = handlers();
+  const view = render(<SkillManager skills={skills} pendingIds={new Set()} selectedIds={[]} {...actions} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Skill · 0 đã chọn' }));
+  const panel = screen.getByRole('dialog', { name: 'Quản lý Skill' });
+  expect(within(panel).getAllByRole('switch').map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'false']);
+  expect(within(panel).getAllByText(/^Chưa chọn · gạt công tắc/)).toHaveLength(2);
+  view.rerender(<SkillManager skills={skills} pendingIds={new Set()} selectedIds={[SKILL_ID(1)]} {...actions} />);
+  expect(screen.getByRole('button', { name: 'Skill · 1 đã chọn' })).toBeVisible();
+  expect(within(screen.getByRole('dialog')).getAllByRole('switch').map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+  expect(within(screen.getByRole('dialog')).getByText('Đã chọn cho yêu cầu này')).toBeVisible();
+});
+
 it('keeps Skills with identical display names apart by ID and hash', () => {
   const skills = [skill(1, 'enabled', 'report-helper'), skill(2, 'disabled', 'report-helper')];
   const actions = handlers();
-  render(<SkillManager skills={skills} pendingIds={new Set()} {...actions} />);
-  fireEvent.click(screen.getByRole('button', { name: activeSkillsLabel(1) }));
+  render(<SkillManager skills={skills} pendingIds={new Set()} selectedIds={[]} {...actions} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Skill · 0 đã chọn' }));
   const panel = screen.getByRole('dialog', { name: 'Quản lý Skill' });
   expect(within(panel).getAllByText(/trùng tên/)).toHaveLength(2);
   expect(within(panel).getByText(new RegExp(shortId(SKILL_ID(1))))).toBeVisible();
   expect(within(panel).getByText(new RegExp(shortId(SKILL_ID(2))))).toBeVisible();
   fireEvent.click(
     within(panel).getByRole('switch', {
-      name: new RegExp(`Bật Skill report-helper \\(${shortId(SKILL_ID(2))}\\)`),
+      name: new RegExp(`Chọn Skill report-helper \\(${shortId(SKILL_ID(2))}\\)`),
     }),
   );
-  expect(actions.onToggle).toHaveBeenCalledWith(expect.objectContaining({ id: SKILL_ID(2) }), true);
+  expect(actions.onEnableAndSelect).toHaveBeenCalledWith(expect.objectContaining({ id: SKILL_ID(2) }));
+  expect(actions.onSelect).not.toHaveBeenCalled();
   expect(stateCounts(skills)).toEqual({ enabled: 1, disabled: 1, quarantined: 0, restricted: 0 });
 });
 
-it('warns when SkillGuard ON is active and a quarantined Skill is enabled', () => {
+it('warns when SkillGuard ON is active and a selected quarantined Skill is enabled', () => {
   const skills = [{ ...skill(1, 'quarantined', 'risky'), eligible: true }];
   const actions = handlers();
-  render(<SkillManager skills={skills} warnFlagged pendingIds={new Set()} {...actions} />);
-  fireEvent.click(screen.getByRole('button', { name: activeSkillsLabel(1) }));
+  render(<SkillManager skills={skills} warnFlagged pendingIds={new Set()} selectedIds={[SKILL_ID(1)]} {...actions} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Skill · 1 đã chọn' }));
   expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-  expect(screen.getByText('Cảnh báo rủi ro · SkillGuard ON sẽ kiểm soát')).toBeVisible();
+  expect(
+    screen.getByText('Đã chọn cho yêu cầu này · cảnh báo rủi ro · SkillGuard ON sẽ kiểm soát'),
+  ).toBeVisible();
 });
 
 it('switches one Skill from the Skills page without touching the other nine', async () => {
@@ -256,11 +284,11 @@ it('reports exactly which Skills reached the ACP prompt and why others did not',
     },
   } as unknown as ExecutionEvent;
   render(<SkillExposure events={[event]} />);
-  expect(screen.getByText(/Skill đã gửi tới Gemini · 1\/2/)).toBeVisible();
-  expect(screen.getByText('Đã gửi · khớp trong prompt ACP')).toBeInTheDocument();
-  expect(screen.getByText('Chưa gửi · vượt ngân sách ngữ cảnh')).toBeInTheDocument();
+  expect(screen.getByText(/Đã gửi nội dung Skill tới Gemini · 1\/2/)).toBeVisible();
+  expect(screen.getByText('Đã chọn Skill · đã gửi nội dung Skill tới Gemini · khớp trong prompt ACP')).toBeInTheDocument();
+  expect(screen.getByText('Đã chọn Skill · chưa gửi · vượt ngân sách ngữ cảnh')).toBeInTheDocument();
   expect(
-    screen.getByText(/Toàn bộ nội dung văn bản của các Skill đang bật đã được gửi trong prompt/),
+    screen.getByText(/Chưa đủ bằng chứng xác định Gemini áp dụng Skill/),
   ).toBeInTheDocument();
 });
 
@@ -293,7 +321,7 @@ it('displays per-Skill receipts emitted on skill.delivered events in experiment 
     },
   } as unknown as ExecutionEvent;
   render(<SkillExposure events={[event]} />);
-  expect(screen.getByText(/Skill đã gửi tới Gemini · 4\/4/)).toBeVisible();
+  expect(screen.getByText(/Đã gửi nội dung Skill tới Gemini · 4\/4/)).toBeVisible();
   expect(screen.getByText(/4 khối khớp SHA-256 trong prompt ACP/)).toBeVisible();
 });
 

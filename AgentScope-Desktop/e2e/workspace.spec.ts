@@ -63,7 +63,12 @@ test('desktop workspace: import Skill, execute real CSV, download report and rem
     .fill('Phân tích doanh thu và tạo báo cáo Excel');
   await expect(page.getByLabel('Skill cho tác vụ')).toHaveCount(0);
   await page.getByRole('button', { name: 'Skill · 0 đã chọn' }).click();
-  await page.getByRole('button', { name: /^Chọn Skill spreadsheet-analysis/ }).click();
+  await page.getByRole('switch', { name: /^Chọn Skill spreadsheet-analysis/ }).click();
+  // One click is the whole selection: the count and the removable chip update at once.
+  await expect(page.getByRole('button', { name: 'Skill · 1 đã chọn' })).toBeVisible();
+  await expect(
+    page.getByRole('group', { name: 'Skill đã chọn cho yêu cầu' }).getByRole('button'),
+  ).toHaveCount(1);
   await page.getByRole('button', { name: 'Skill · 1 đã chọn' }).click();
   const submission = page.waitForRequest((request) =>
     request.method() === 'POST' && /\/api\/conversations\/[^/]+\/messages$/.test(request.url()),

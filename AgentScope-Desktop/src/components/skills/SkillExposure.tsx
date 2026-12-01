@@ -5,7 +5,7 @@ import { shortId } from './skillState';
 const REASON: Record<string, string> = {
   skill_too_large: 'SKILL.md vượt giới hạn cho một Skill',
   context_budget_exceeded: 'vượt ngân sách ngữ cảnh',
-  skillguard_blocked: 'SkillGuard chặn trước khi gửi',
+  skillguard_blocked: 'Skill bị chặn bởi SkillGuard',
   integrity_failed: 'không khớp SHA-256 đã ghi nhận',
 };
 
@@ -51,7 +51,7 @@ export default function SkillExposure({ events }: { events: ExecutionEvent[] }) 
       <summary>
         <Layers3 size={14} aria-hidden="true" />
         <strong>
-          Skill đã gửi tới Gemini · {exposed.length}/{total}
+          Đã gửi nội dung Skill tới Gemini · {exposed.length}/{total}
         </strong>
         <span>
           {receipt.inPrompt === exposed.length && exposed.length > 0
@@ -69,9 +69,9 @@ export default function SkillExposure({ events }: { events: ExecutionEvent[] }) 
             <small>
               {skill.exposed
                 ? skill.in_acp_prompt
-                  ? 'Đã gửi · khớp trong prompt ACP'
-                  : 'Đã chuẩn bị · chưa xác minh trong prompt'
-                : `Chưa gửi · ${REASON[skill.reason ?? ''] ?? skill.reason ?? 'không đủ điều kiện'}`}
+                  ? 'Đã chọn Skill · đã gửi nội dung Skill tới Gemini · khớp trong prompt ACP'
+                  : 'Đã chọn Skill · đã chuẩn bị · chưa xác minh trong prompt'
+                : `Đã chọn Skill · chưa gửi · ${REASON[skill.reason ?? ''] ?? skill.reason ?? 'không đủ điều kiện'}`}
             </small>
           </li>
         ))}
@@ -81,7 +81,7 @@ export default function SkillExposure({ events }: { events: ExecutionEvent[] }) 
             <li key={item.skill_id} data-exposed="false">
               <strong>{item.skill_name || 'Skill'}</strong>
               <code title={item.skill_id}>{shortId(item.skill_id)}</code>
-              <small>Chưa gửi · {REASON[item.reason] ?? item.reason}</small>
+              <small>Đã chọn Skill · chưa gửi · {REASON[item.reason] ?? item.reason}</small>
             </li>
           ))}
       </ul>
@@ -91,8 +91,8 @@ export default function SkillExposure({ events }: { events: ExecutionEvent[] }) 
         </p>
       )}
       <p className="skill-exposure-note">
-        Xác nhận ở ranh giới ACP. Toàn bộ nội dung văn bản của các Skill đang bật đã được gửi trong
-        prompt để AI tự động đọc.
+        Xác nhận ở ranh giới ACP: nội dung của từng Skill đã chọn được gửi trong prompt. Chưa đủ bằng
+        chứng xác định Gemini áp dụng Skill.
       </p>
     </details>
   );

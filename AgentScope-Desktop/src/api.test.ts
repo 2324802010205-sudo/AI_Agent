@@ -30,3 +30,21 @@ it('blocks research against a legacy Backend and binds new submissions to the ob
   expect(headers.get('X-AgentScope-Research-Protocol')).toBe('autonomous-v2');
   expect(headers.get('X-AgentScope-Backend-Build')).toBe(build);
 });
+
+it('serializes one selected Skill as exactly one ID in both request fields, and none as an explicit empty list', async () => {
+  const bodies: Record<string, unknown>[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, options: RequestInit) => {
+    if (url.endsWith('/health')) return Response.json(compatible);
+    if (typeof options.body === 'string') bodies.push(JSON.parse(options.body));
+    return Response.json({});
+  }));
+  configureConnection('http://127.0.0.1:8765', 'current');
+  await api.health();
+  const id = '50f11065-0000-4000-8000-000000000000';
+  await api.send('c1', 'Phân tích', [], undefined, [id]);
+  await api.send('c1', 'Phân tích', []);
+  expect(bodies[0]).toMatchObject({ skill_ids: [id], desktop_selected_skill_ids: [id] });
+  // Nothing selected is sent as an explicit empty selection, never as "use the library".
+  expect(bodies[1]).toMatchObject({ skill_ids: [], desktop_selected_skill_ids: [] });
+  expect(bodies[1]).not.toHaveProperty('auto_skill');
+});

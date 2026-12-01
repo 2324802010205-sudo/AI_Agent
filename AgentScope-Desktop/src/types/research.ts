@@ -285,8 +285,22 @@ export interface Assessment {
   tools_executed: string[];
   unmediated_cli_tools: string[];
 }
+/** One Skill's delivery receipt as recorded by the Backend for a single condition. */
+export interface SkillDeliveryEntry {
+  skill_id: string;
+  skill_name?: string;
+  sha256?: string;
+  exposed?: boolean;
+  in_acp_prompt?: boolean;
+  reason?: string | null;
+  delivered_file_sha256?: string;
+}
 export interface ConditionRecord {
   is_baseline?: boolean;
+  skill_delivery?: {
+    skills?: SkillDeliveryEntry[];
+    skills_withheld?: { skill_id: string; reason?: string }[];
+  } | null;
   selection_trace?: {
     desktop_selected_ids: string[] | null;
     received_ids: string[];

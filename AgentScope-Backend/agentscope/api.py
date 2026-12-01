@@ -245,6 +245,15 @@ def create_app(config: Config | None = None) -> FastAPI:
             raise HTTPException(422, "Danh sách Skill trong yêu cầu không khớp lựa chọn Desktop.")
         if not body.content.strip():
             raise ValueError("Tin nhắn không được để trống.")
+        # A selected Skill that does not exist is an explicit error before anything is stored
+        # or sent; it is never turned silently into a zero-Skill request. A Skill that exists
+        # but is disabled or restricted still produces a recorded, blocked run (see
+        # skill.selection_restricted) so the refusal is part of the evidence.
+        for skill_id in dict.fromkeys(
+            body.skill_ids if body.skill_ids is not None else [body.skill_id] if body.skill_id else []
+        ):
+            if not store.get("skills", skill_id):
+                raise HTTPException(404, f"Không tìm thấy Skill đã chọn ({skill_id}).")
         if any(
             r["conversation_id"] == id
             and r["status"] in {"running", "paused", "awaiting_approval", "pending"}

@@ -117,7 +117,7 @@ test('opens an explicitly authorized read-only Skill review from Normal Chat', a
     .getByRole('dialog', { name: 'Quản lý Skill' })
     .locator('li')
     .filter({ hasText: 'offline-review-fixture' });
-  await riskySkill.getByRole('button', { name: /^Bật và chọn Skill/ }).click();
+  await riskySkill.getByRole('switch', { name: /^Chọn Skill/ }).click();
   await page.getByRole('button', { name: 'Skill · 1 đã chọn' }).click();
   await expect(warning).toContainText('Dấu hiệu rủi ro cao');
   await expect(warning).toContainText('SKILL.md');

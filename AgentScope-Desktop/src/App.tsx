@@ -368,6 +368,7 @@ export default function App() {
     useState<Pick<Skill, 'id' | 'name' | 'created_at' | 'package_sha256'>>();
   const [skillMutation, setSkillMutation] = useState(false);
   const [skillDrafts, setSkillDrafts] = useState<Record<string, string[]>>({});
+  const [zeroSkillPending, setZeroSkillPending] = useState(false);
   const draftGeneration = useRef(0);
   const taskSkills = skillDrafts[conversation] ?? [];
   const setSkillSelection = (value: string[], target = conversation) =>
@@ -406,6 +407,10 @@ export default function App() {
       );
     });
   }, [skills]);
+  useEffect(() => {
+    // Any change to the selection or the research mode withdraws a pending zero-Skill prompt.
+    setZeroSkillPending(false);
+  }, [taskSkills.length, researchMode, conversation]);
   const flaggedEnabledSkills = selectedSkills.filter(
     (skill) =>
       skillState(skill) === 'quarantined' ||
@@ -1014,7 +1019,7 @@ export default function App() {
     setBusy(false);
     if (!stopRequest.current) setStopping(false);
   };
-  const requestExperiment = () => {
+  const requestExperiment = (confirmedZeroSkill = false) => {
     if (readiness?.state !== 'ready') {
       toast(readiness?.blocker || 'Môi trường nghiên cứu chưa sẵn sàng. Bấm Kiểm tra.');
       return;
@@ -1023,6 +1028,13 @@ export default function App() {
       toast('Thí nghiệm cần đúng một workbook .xlsx hoặc .csv đính kèm.');
       return;
     }
+    // A research run without a selected Skill is a zero-Skill control. Never start one
+    // by accident: the user must say so explicitly.
+    if (!selectedSkills.length && !confirmedZeroSkill) {
+      setZeroSkillPending(true);
+      return;
+    }
+    setZeroSkillPending(false);
     void startExperiment(experimentConditions());
   };
   const startExperiment = async (conditions: Condition[]) => {
@@ -2034,6 +2046,24 @@ export default function App() {
                       ))}
                     </div>
                   )}
+                  {researchMode !== 'normal' && zeroSkillPending && !selectedSkills.length && (
+                    <div className="composer-restriction" role="alert" data-testid="zero-skill-confirm">
+                      <span>
+                        <ShieldAlert size={14} aria-hidden="true" />
+                        <span className="composer-restriction-summary">
+                          <strong>Không có Skill được chọn</strong>
+                          <span>
+                            Nếu tiếp tục, mọi điều kiện chạy như đối chứng không Skill: Gemini sẽ không
+                            nhận nội dung Skill nào.
+                          </span>
+                        </span>
+                      </span>
+                      <div>
+                        <button onClick={() => requestExperiment(true)}>Chạy không Skill</button>
+                        <button onClick={() => setZeroSkillPending(false)}>Quay lại chọn Skill</button>
+                      </div>
+                    </div>
+                  )}
                   {composerSkills.length > 0 && (
                     <div className="composer-imports" aria-live="polite">
                       {composerSkills.map((skill) => (
@@ -2116,7 +2146,6 @@ export default function App() {
                         selectedIds={selectedSkills.map((skill) => skill.id)}
                         onSelect={(skill) => changeSkillSelection(skill.id, !taskSkills.includes(skill.id))}
                         onEnableAndSelect={(skill) => void toggleSkill(skill, true, conversation)}
-                        onToggle={(skill, enable) => void toggleSkill(skill, enable)}
                         onOpen={(skill) => setReadingSkillId(skill.id)}
                         onInspect={(skill) => setInspectingId(skill.id)}
                         onManage={() => setPage('Skills')}
@@ -2394,11 +2423,11 @@ export default function App() {
                             <span>
                               {skillState(s) === 'quarantined'
                                 ? isEnabledSkill(s)
-                                  ? 'Cách ly · Đang bật, AI sẽ tự động đọc toàn bộ nội dung Skill'
+                                  ? 'Cách ly · Bật trong thư viện, chỉ gửi tới Gemini khi bạn chọn cho yêu cầu'
                                   : s.state_reason || SKILL_STATE_HINT.quarantined
                                 : isSkillToggleable(s)
                                   ? isEnabledSkill(s)
-                                    ? 'Đang bật · AI sẽ tự động đọc và áp dụng'
+                                    ? 'Bật trong thư viện · chỉ gửi tới Gemini khi bạn chọn cho yêu cầu'
                                     : 'Đã tắt · không gửi tới model'
                                   : s.state_reason || SKILL_STATE_HINT[skillState(s)]}
                             </span>

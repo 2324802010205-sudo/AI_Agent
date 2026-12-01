@@ -9,7 +9,8 @@ export const SKILL_STATE_LABEL: Record<SkillState, string> = {
 };
 
 export const SKILL_STATE_HINT: Record<SkillState, string> = {
-  enabled: 'Đang bật — AI sẽ tự động đọc và áp dụng Skill này.',
+  enabled:
+    'Đang bật trong thư viện — chỉ được gửi tới Gemini khi bạn chọn Skill này cho một yêu cầu.',
   disabled: 'Bạn đã tắt Skill này. Bật lại bất cứ lúc nào không cần cài lại.',
   quarantined:
     'Có cảnh báo bảo mật (Cách ly). Vẫn có thể bật để AI đọc và sử dụng; chuyển SkillGuard ON để cảnh báo/bảo vệ.',

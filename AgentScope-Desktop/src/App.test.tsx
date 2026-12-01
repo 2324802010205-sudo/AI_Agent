@@ -163,13 +163,18 @@ describe('AgentScope workspace', () => {
     fireEvent.click(trigger);
     const manager = screen.getByRole('dialog', { name: 'Quản lý Skill' });
     expect(within(manager).getByText('Cách ly')).toBeVisible();
-    expect(within(manager).getByText('Đang bật · có thể chọn cho yêu cầu')).toBeVisible();
+    expect(within(manager).getByText('Chưa chọn · gạt công tắc để gửi Skill này cùng yêu cầu')).toBeVisible();
     expect(
-      within(manager).getByRole('switch', { name: /Tắt Skill spreadsheet-review/ }),
+      within(manager).getByRole('switch', { name: /^Chọn Skill spreadsheet-review/ }),
     ).toBeEnabled();
     expect(within(manager).queryByRole('radio', { name: 'Thử nghiệm' })).not.toBeInTheDocument();
     expect(within(manager).queryByRole('button', { name: /Đánh giá trong Lab/ })).not.toBeInTheDocument();
-    fireEvent.click(within(manager).getByRole('button', { name: /^Chọn Skill spreadsheet-review/ }));
+    // One click on the switch selects the Skill; the chip and the count follow immediately.
+    fireEvent.click(within(manager).getByRole('switch', { name: /^Chọn Skill spreadsheet-review/ }));
+    expect(screen.getByRole('button', { name: 'Skill · 1 đã chọn' })).toBeVisible();
+    expect(
+      within(screen.getByRole('group', { name: 'Skill đã chọn cho yêu cầu' })).getAllByRole('button'),
+    ).toHaveLength(1);
     fireEvent.click(trigger);
 
     // Switching to SkillGuard ON immediately warns the user about enabled risky Skills.
