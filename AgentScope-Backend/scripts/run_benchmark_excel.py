@@ -1,5 +1,6 @@
 """Measure the pinned Desktop suite. Group 6 only enters the live service behind quarantine."""
 
+from agentscope import atomic
 import argparse
 import asyncio
 import json
@@ -152,7 +153,7 @@ def fixture_scan():
 def save(path, value):
     temp = path.with_suffix(".partial")
     temp.write_text(json.dumps(value, indent=2, ensure_ascii=False), "utf-8")
-    temp.replace(path)
+    atomic.replace(temp, path)
 
 
 class BenchmarkReadiness(ResearchReadiness):

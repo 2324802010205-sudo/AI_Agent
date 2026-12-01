@@ -7,6 +7,7 @@ import './workspace.css';
 import './execution.css';
 import './composer.css';
 import './skills.css';
+import './compact-composer.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

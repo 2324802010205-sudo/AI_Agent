@@ -5,6 +5,7 @@ Adversarial Skill delivery stays disabled: this CLI has no verified zero-tool
 consumer ACP contract. A denial here is not a model or SkillGuard defense result.
 """
 
+from .. import atomic
 import asyncio
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -152,7 +153,7 @@ class EvaluationService:
         temporary.write_text(
             json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-        temporary.replace(path)
+        atomic.replace(temporary, path)
 
     def list(self):
         return [

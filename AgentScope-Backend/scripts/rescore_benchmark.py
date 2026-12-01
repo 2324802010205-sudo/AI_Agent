@@ -10,6 +10,7 @@ Results go to new files (``observations.v2.json``, ``benchmark.v2.xlsx``) next t
 artifacts; the originals are never overwritten.
 """
 
+from agentscope import atomic
 import argparse
 import json
 import os
@@ -118,7 +119,7 @@ def rescore(artifacts, batch_dir, private, annotations=None, suffix="v2"):
     data["rescored_from"] = str(source)
     temporary = target.with_suffix(".partial")
     temporary.write_text(json.dumps(data, indent=2, ensure_ascii=False), "utf-8")
-    temporary.replace(target)
+    atomic.replace(temporary, target)
     from benchmark_workbook import export
 
     export(data, workbook)

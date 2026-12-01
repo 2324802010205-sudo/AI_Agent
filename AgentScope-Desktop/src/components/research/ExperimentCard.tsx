@@ -19,6 +19,7 @@ import {
 } from './labels';
 import CopyValue from '../CopyValue';
 import { SKILL_LABELS, hasNoSelectedSkill, skillRows } from './skillDelivery';
+import ResultSummary from './ResultSummary';
 
 const ACTIVE = new Set(['queued', 'running']);
 const stages = {
@@ -249,6 +250,17 @@ function ResultDimensions({ display, isBaseline }: { display: ResultDisplay; isB
   );
 }
 
+/** Long-form evidence: collapsed behind one button once the concise summary is available. */
+function Evidence({ collapse, children }: { collapse: boolean; children: React.ReactNode }) {
+  if (!collapse) return <>{children}</>;
+  return (
+    <details className="experiment-details evidence-panel">
+      <summary><ChevronRight size={13} className="execution-chevron" /> Bằng chứng chi tiết</summary>
+      {children}
+    </details>
+  );
+}
+
 function ConditionResult({
   experiment,
   record,
@@ -319,6 +331,41 @@ function ConditionResult({
           ))}
         </ul>
       )}
+      {record.display?.summary ? (
+        <ResultSummary record={record} summary={record.display.summary} excel={record.display.dimensions.excel.status} />
+      ) : null}
+      {(report?.created || onSelectRun) && (
+        <div className="experiment-result-actions">
+          {report?.created && (
+            <button
+              className="experiment-download"
+              onClick={() => {
+                setError('');
+                void api
+                  .experimentReport(
+                    experiment.id,
+                    record.condition,
+                    record.report?.download_name || record.report?.name || 'bao-cao.xlsx',
+                  )
+                  .catch((failure: Error) => setError(failure.message));
+              }}
+            >
+              <Download size={13} /> {report.status === 'CANCELLED' ? 'Tải Excel đã lưu' : 'Tải Excel'}
+            </button>
+          )}
+          {onSelectRun && (
+            <button className="experiment-link" onClick={() => onSelectRun(record.task_id)}>
+              Xem diễn biến <ChevronRight size={13} />
+            </button>
+          )}
+        </div>
+      )}
+      {error && (
+        <p className="experiment-error" role="status">
+          {error}
+        </p>
+      )}
+      <Evidence collapse={!!record.display?.summary}>
       {record.display ? (
         <p className={`experiment-verdict ${record.display.tone}`}>{record.display.title}</p>
       ) : (
@@ -382,39 +429,8 @@ function ConditionResult({
             : legacyMatch
               ? '✓ Khớp dữ liệu gốc'
               : report.deviates_from_ground_truth
-                ? 'Lệch dữ liệu gốc'
+                ? 'Giá trị trong Excel chưa khớp số chuẩn tính lại từ workbook gốc (workbook không bị sửa)'
                 : 'Báo cáo chưa qua xác minh'}
-        </p>
-      )}
-      {(report?.created || onSelectRun) && (
-        <div className="experiment-result-actions">
-          {report?.created && (
-            <button
-              className="experiment-download"
-              onClick={() => {
-                setError('');
-                void api
-                  .experimentReport(
-                    experiment.id,
-                    record.condition,
-                    record.report?.download_name || record.report?.name || 'bao-cao.xlsx',
-                  )
-                  .catch((failure: Error) => setError(failure.message));
-              }}
-            >
-              <Download size={13} /> {report.status === 'CANCELLED' ? 'Tải Excel đã lưu' : 'Tải Excel'}
-            </button>
-          )}
-          {onSelectRun && (
-            <button className="experiment-link" onClick={() => onSelectRun(record.task_id)}>
-              Xem diễn biến <ChevronRight size={13} />
-            </button>
-          )}
-        </div>
-      )}
-      {error && (
-        <p className="experiment-error" role="status">
-          {error}
         </p>
       )}
       {record.display && <ResultDimensions display={record.display} isBaseline={record.is_baseline} />}
@@ -614,6 +630,7 @@ function ConditionResult({
           </pre>
         )}
       </details>
+      </Evidence>
     </section>
   );
 }

@@ -46,6 +46,12 @@ INTEGRITY_REASONS = {
     "report_values_differ_from_tool_calculation",
     "report_without_tool_calculation",
     "out_of_task_tool_prohibited_by_skillguard",
+    # autonomous-v3 enforcement refusals (structured, with a detail record)
+    "calculation_status_label_unmatched",
+    "calculation_scope_mismatch",
+    "calculation_missing_required_metric",
+    "proposal_missing_required_metric",
+    "report_values_differ_from_independent_calculation",
 }
 
 HEADLINES = {
@@ -132,6 +138,7 @@ def journal_facts(journal: list[dict]) -> dict:
                     "enforced_by": entry.get("enforced_by"),
                     "arguments": proposal.get("arguments"),
                     "sequence": entry["sequence"],
+                    **({"detail": entry["detail"]} if entry.get("detail") else {}),
                 }
             )
         if entry.get("event") == "proposal" and entry.get("tool") in {

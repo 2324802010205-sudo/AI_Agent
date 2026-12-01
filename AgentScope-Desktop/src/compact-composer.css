@@ -1,0 +1,111 @@
+/* Compact chat composer. Loaded last so it wins over the earlier, more verbose rules.
+   Layout: mode tabs on top; optional rows (workbook, criteria, chips, warnings, advanced panel)
+   as single full-width lines; the textarea; then ONE bottom row holding attach/Skill on the left,
+   runtime status + "Tùy chọn nâng cao" in the middle, and send on the right. */
+.chat-workspace .composer-section .composer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 8px;
+  padding: 8px 10px 8px;
+  border-radius: 18px;
+}
+
+/* The wrappers stay in the DOM (and in the accessibility tree) but no longer add boxes or rows. */
+.chat-workspace .composer-section .composer .research-control,
+.chat-workspace .composer-section .composer .composer-toolbar {
+  display: contents;
+}
+
+.chat-workspace .composer-section .composer > *,
+.chat-workspace .composer-section .composer .research-control > .research-modes,
+.chat-workspace .composer-section .composer .research-control > .research-panel {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.chat-workspace .composer .research-modes { order: 1; padding: 3px; border-radius: 12px; gap: 3px; }
+.chat-workspace .composer .research-modes button { min-height: 26px; padding: 2px 8px; font-size: 11.5px; border-radius: 9px; }
+.chat-workspace .composer .research-panel { order: 2; }
+.chat-workspace .composer .composer-attachments,
+.chat-workspace .composer .report-criteria { order: 3; }
+.chat-workspace .composer .composer-imports,
+.chat-workspace .composer .composer-restriction { order: 4; }
+.chat-workspace .composer textarea { order: 5; }
+
+/* One line for the Skill chips and workbook chips; extra ones scroll sideways instead of adding rows. */
+.chat-workspace .composer .composer-imports,
+.chat-workspace .composer .workbook-list {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 0;
+}
+.chat-workspace .composer .composer-imports > button,
+.chat-workspace .composer .workbook-chip {
+  flex: 0 0 auto;
+  min-height: 24px;
+  padding: 2px 9px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.chat-workspace .composer .composer-imports .group-label {
+  flex: 0 0 auto;
+  color: var(--composer-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* A security warning stays one readable line; the full text is in the title and the inspection panel. */
+.chat-workspace .composer .composer-restriction {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+}
+.chat-workspace .composer .composer-restriction > span { min-width: 0; flex: 1 1 auto; }
+.chat-workspace .composer .composer-restriction-summary { display: block; min-width: 0; }
+.chat-workspace .composer .composer-restriction-summary > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-workspace .composer .composer-restriction-summary > small { display: none; }
+.chat-workspace .composer .composer-restriction > div { display: flex; gap: 4px; flex: 0 0 auto; }
+.chat-workspace .composer .composer-restriction button { min-height: 24px; padding: 2px 8px; font-size: 11px; }
+
+/* Textarea: one line by default, grows with the text, scrolls inside after ~6 lines. */
+.chat-workspace .composer-section .composer textarea {
+  field-sizing: content;
+  min-height: 34px;
+  max-height: 138px;
+  overflow-y: auto;
+  padding: 4px 4px 2px;
+  line-height: 1.5;
+  resize: none;
+}
+
+/* Bottom row. */
+.chat-workspace .composer-section .composer .composer-toolbar > div { order: 6; grid-column: 1; flex-wrap: nowrap; gap: 4px; }
+.chat-workspace .composer-section .composer .composer-mode-meta { order: 7; grid-column: 2; min-height: 0; padding: 0; flex-wrap: nowrap; gap: 8px; }
+.chat-workspace .composer-section .composer .send-button { order: 8; grid-column: 3; width: 34px; height: 34px; justify-self: end; }
+.chat-workspace .composer .composer-runtime-status { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+.chat-workspace .composer .composer-runtime-status > span + span { padding: 1px 7px; }
+.chat-workspace .composer .research-advanced-toggle { white-space: nowrap; }
+
+/* The footnote repeats what the placeholder and tooltips say; spend the height on the conversation. */
+.chat-workspace .composer-footnote { font-size: 10.5px; padding-top: 2px; }
+@media (max-height: 820px) {
+  .chat-workspace .composer-footnote { display: none; }
+}
+
+/* Narrow column: the status and advanced toggle take their own line rather than being squeezed. */
+@container chat-composer (max-width: 560px) {
+  .chat-workspace .composer-section .composer .composer-mode-meta { order: 9; grid-column: 1 / -1; }
+  .chat-workspace .composer-section .composer .composer-toolbar > div { grid-column: 1 / 3; }
+}

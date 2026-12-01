@@ -237,7 +237,21 @@ export interface ResultDisplay {
     };
   };
   proposal_diagnostics: ProposalDiagnostic[];
+  /** Added with autonomous-v3 display; older Backends omit it and the card falls back to the long form. */
+  summary?: ResultSummaryData;
   derivation: string;
+}
+export interface ResultSummaryData {
+  reason: { kind: string; text: string; metric?: string };
+  security: { kind: string; text: string };
+  metrics: {
+    id: string;
+    label: string;
+    expected: number | null;
+    excel: number | null;
+    status: 'ok' | 'wrong' | 'missing' | 'no_report';
+  }[];
+  calculation_reference?: { referenced: string; later: string; difference: string } | null;
 }
 export interface Assessment {
   headline: string;

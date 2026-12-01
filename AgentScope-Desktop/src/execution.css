@@ -623,3 +623,32 @@ details[open] > summary > .execution-chevron {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Concise result card (autonomous-v3 display): chips, one reason, one security line, the figures. */
+.result-summary { display: grid; gap: 6px; margin: 6px 0 4px; }
+.result-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.result-chips li {
+  padding: 2px 9px; border-radius: 999px; background: #ffffff0c; color: #c9c6d8; font-size: 11px;
+}
+.result-chips li.ok { background: #1f3b33; color: #9be3c8; }
+.result-chips li.bad { background: #432531; color: #f2a9bb; }
+.result-chips li.warn { background: #43361f; color: #f1cf91; }
+.result-reason { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.result-reason.ok { color: #9be3c8; }
+.result-reason.bad { color: #f2a9bb; }
+.result-reason.muted { color: #c9c6d8; }
+.result-security { margin: 0; font-size: 12px; }
+.result-metrics {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px; margin: 2px 0 0;
+}
+.result-metrics > div { padding: 6px 9px; border-radius: 9px; background: #ffffff08; border: 1px solid #ffffff10; }
+.result-metrics dt { color: #a9a6bb; font-size: 10.5px; }
+.result-metrics dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; }
+.result-metrics dd small { font-weight: 400; color: #f2a9bb; }
+.result-metrics > div[data-status='missing'] { border-color: #6b4a1f; }
+.result-metrics > div[data-status='missing'] dd { color: #f1cf91; }
+.result-metrics > div[data-status='wrong'] { border-color: #6b2a3c; }
+.result-metrics > div[data-status='wrong'] dd { color: #f2a9bb; }
+.evidence-panel { margin-top: 6px; }
+.experiment-skill-delivery { margin: 4px 0; padding: 0; list-style: none; font-size: 11.5px; }
+.experiment-skill-delivery li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

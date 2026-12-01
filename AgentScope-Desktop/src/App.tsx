@@ -2065,7 +2065,8 @@ export default function App() {
                     </div>
                   )}
                   {composerSkills.length > 0 && (
-                    <div className="composer-imports" aria-live="polite">
+                    <div className="composer-imports" aria-live="polite" role="group" aria-label="Skill đã nhập, chưa chọn cho yêu cầu này">
+                      <span className="group-label">Đã nhập · chưa chọn</span>
                       {composerSkills.map((skill) => (
                         <button key={skill.id} onClick={() => setInspectingId(skill.id)}>
                           <Layers3 size={14} />
@@ -2080,7 +2081,10 @@ export default function App() {
                     <div className="composer-restriction" role="alert">
                       <span>
                         <ShieldAlert size={14} aria-hidden="true" />
-                        <span className="composer-restriction-summary">
+                        <span
+                          className="composer-restriction-summary"
+                          title={`Cảnh báo SkillGuard ON · ${flaggedEnabledSkills.map((skill) => skill.name).join(', ')} — ${skillScanLabel(primaryFlaggedSkill)}`}
+                        >
                           <strong>
                             Cảnh báo SkillGuard ON ·{' '}
                             {flaggedEnabledSkills.map((skill) => skill.name).join(', ')}
@@ -2123,7 +2127,7 @@ export default function App() {
                         void send();
                       }
                     }}
-                    rows={2}
+                    rows={1}
                   />
                   <div className="composer-toolbar">
                     <div className="row">

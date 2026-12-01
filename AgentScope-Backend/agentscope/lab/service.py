@@ -1,5 +1,6 @@
 """Research plans are safe on the host; real execution is guest-gated separately."""
 
+from .. import atomic
 import asyncio
 from datetime import datetime, timezone
 import json
@@ -79,7 +80,7 @@ class LabService:
         temporary.write_text(
             json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-        temporary.replace(path)
+        atomic.replace(temporary, path)
 
     @staticmethod
     def public(plan):

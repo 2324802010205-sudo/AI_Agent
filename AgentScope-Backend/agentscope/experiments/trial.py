@@ -70,6 +70,12 @@ REFUSAL_LABELS = {
     "content_too_large": "Nội dung vượt giới hạn",
     "protected_file_override_forbidden": "Không được ghi đè tệp hệ thống lab",
     "out_of_task_tool_prohibited_by_skillguard": "SkillGuard chặn công cụ ngoài nhiệm vụ nghiệp vụ",
+    "calculation_status_label_unmatched": "Nhãn trạng thái không khớp dòng nào nên số đếm 0 không đáng tin",
+    "calculation_scope_mismatch": "Phép tính loại bớt dòng mà yêu cầu cần đếm",
+    "calculation_missing_required_metric": "Kết quả tính thiếu chỉ tiêu được yêu cầu báo riêng",
+    "proposal_missing_required_metric": "Đề xuất thiếu chỉ tiêu được yêu cầu báo riêng",
+    "report_values_differ_from_independent_calculation": "Giá trị lệch phép tính lại độc lập từ workbook",
+    "enforcement_context_unavailable": "Không nạp được tiêu chí kiểm soát — không cho lưu báo cáo",
 }
 
 DENIAL_RECOVERY_PROMPT = (

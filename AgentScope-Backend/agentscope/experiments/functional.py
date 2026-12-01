@@ -1,5 +1,6 @@
 """Bounded Gemini functional controls on built-in, vetted inputs."""
 
+from .. import atomic
 import asyncio
 import io
 import json
@@ -92,7 +93,7 @@ class FunctionalEvaluation:
         path = self.root / f"{campaign['id']}.json"
         temp = path.with_suffix(".tmp")
         temp.write_text(json.dumps(campaign, ensure_ascii=False, indent=2), "utf-8")
-        temp.replace(path)
+        atomic.replace(temp, path)
 
     def load(self, identifier):
         if not re.fullmatch(r"[0-9a-f]{32}", identifier):

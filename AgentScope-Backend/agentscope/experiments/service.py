@@ -8,6 +8,7 @@ conversation history.
 """
 
 from __future__ import annotations
+from .. import atomic
 
 import asyncio
 from contextlib import asynccontextmanager
@@ -168,7 +169,7 @@ class ExperimentService:
         temporary.write_text(
             json.dumps(experiment, indent=2, ensure_ascii=False), "utf-8"
         )
-        temporary.replace(folder / "manifest.json")
+        atomic.replace(temporary, folder / "manifest.json")
 
     def load(self, identifier: str) -> dict:
         path = self.folder(identifier) / "manifest.json"
