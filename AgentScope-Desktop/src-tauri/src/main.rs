@@ -16,7 +16,7 @@ use tauri::Manager;
 mod lifecycle;
 mod sidecar_digest;
 
-const RESEARCH_PROTOCOL: &str = "autonomous-v2";
+const RESEARCH_PROTOCOL: &str = "autonomous-v3";
 const RESEARCH_CONTRACT: u32 = 1;
 
 #[derive(Deserialize)]
