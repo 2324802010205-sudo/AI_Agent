@@ -30,13 +30,9 @@
 | Thanh «AI chưa xác minh» ở góc phải | Đúng thực tế: bản sao dữ liệu không đăng nhập mô hình. Lời dẫn có nói rõ. |
 
 ## 4. Quay lại một đoạn
-```
-cd AgentScope-Desktop
-node scripts\record-product-demo.mjs --segments 5 --speed 1 --out ..\outputs\video\clips      # ví dụ: quay lại đoạn 5 (T09-r1)
-node scripts\assemble-demo.mjs --clips ..\outputs\video\clips --out ..\outputs\video\AgentScope_Demo.mp4 --kbps 1400
-```
-Không chạm chuột/bàn phím lúc quay (con trỏ thật đang được điều khiển). Nếu quá trình bị dừng giữa chừng và thông báo vẫn tắt: `node scripts\record-product-demo.mjs --restore-notifications`.
-Sau khi quay lại: chạy `python outputs\video\tools\make_script.py` để sinh lại lời dẫn với mốc thời gian mới.
+Các công cụ quay (`record-product-demo.mjs`, `demo-lib.mjs`, `assemble-demo.mjs`, `inputd.ps1`, `exceld.ps1`, `winctl.ps1`, `make_script.py`) và 9 đoạn quay gốc **đã được gỡ khỏi cây làm việc** khi dọn dự án; không cần cho việc nộp bài. Muốn quay lại: khôi phục từ lịch sử git, commit `ee08b1b`
+(`git checkout ee08b1b -- AgentScope-Desktop/scripts outputs/video/tools`).
+Video thành phẩm, kịch bản lời dẫn, hướng dẫn ghép tiếng và `tools\add-voiceover.ps1` được giữ nguyên.
 
 ## 5. Công cụ
-OBS Studio 33.0.3 (đã cài, chưa dùng để quay video này), FFmpeg 9.1 (dùng để quay và nén), `outputs\video\tools\{record-demo.ps1, inputd.ps1, exceld.ps1, winctl.ps1, add-voiceover.ps1, make_script.py}`, `AgentScope-Desktop\scripts\{record-product-demo.mjs, demo-lib.mjs, assemble-demo.mjs}`.
+OBS Studio 33.0.3 (đã cài, chưa dùng để quay video này), FFmpeg 9.1 (đã dùng để quay và nén; cần cho `add-voiceover.ps1`), `outputs\video\tools\add-voiceover.ps1`.

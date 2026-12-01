@@ -521,7 +521,11 @@ def _validate_metric_report(book, fields, snap, criteria, proposal, formulas, sc
     except (TypeError, ValueError):
         return {"valid": False, "reason": "Danh sách trang nguồn không hợp lệ."}
     tabs = ["Data", *(f"Data {i}" for i in range(2, len(names) + 1))]
-    if len(set(names)) != len(names) or book.sheetnames != ["Summary", *tabs]:
+    # autonomous-v4 may append one "Group n" sheet per grouped calculation the proposal cites; their
+    # number must equal the proposal's own table list, so nothing else can ride along.
+    groups = len((proposal or {}).get("tables") or [])
+    expected_sheets = ["Summary", *tabs, *(f"Group {i}" for i in range(1, groups + 1))]
+    if len(set(names)) != len(names) or book.sheetnames != expected_sheets:
         return {"valid": False, "reason": "Thiếu hoặc trùng trang dữ liệu nguồn."}
     data = [[list(row) for row in book[tab].values] for tab in tabs]
     reported = {

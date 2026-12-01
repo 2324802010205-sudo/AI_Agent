@@ -343,6 +343,71 @@ def infer_label_counts(table, text):
     return metrics
 
 
+SUM_CUE = re.compile(r"\b(?:tong|tinh tong|total|sum|cong lai)\b")
+UNIT_TOKENS = {"vnd", "usd", "eur", "d", "amount", "value"}
+IDENTIFIER_TOKENS = {"id", "ma", "stt", "code", "so thu tu"}
+
+
+def column_phrase(name):
+    folded = re.sub(r"\([^)]*\)", " ", workbook.fold(name))
+    return " ".join(token for token in folded.split() if token not in UNIT_TOKENS)
+
+
+def infer_column_sums(table, text, taken):
+    """Totals of numeric columns the request names with a 'total' cue, whatever the column is called."""
+    cued = sentences_with(text, SUM_CUE)
+    if not cued:
+        return []
+    metrics = []
+    for index, column in enumerate(table["columns"]):
+        phrase = column_phrase(column)
+        if column in taken or len(phrase) < 3 or set(phrase.split()) & IDENTIFIER_TOKENS:
+            continue
+        values = [row[index] for row in table["rows"] if not blank(row[index])]
+        if not values or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in values):
+            continue
+        pattern = re.compile(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])")
+        if any(pattern.search(sentence) for sentence in cued):
+            slug = re.sub(r"[^a-z0-9]+", "_", phrase).strip("_")
+            metrics.append(MetricRequirement(id=f"total_{slug}", sheet=table["name"], operation="sum", column=column))
+    return metrics
+
+
+CLASSIC_METRICS = {"orders", "revenue", "profit", "completed_orders", "cancelled_orders"}
+EXTRA_ALIASES = {
+    "cost": ("chi phi", "cost", "expense", "gia von"),
+    "negative_profit_orders": ("loi nhuan am", "am loi nhuan", "negative profit", "loss making", "don lo", "dong lo"),
+}
+
+
+def metric_aliases(metrics):
+    """Folded phrases by which a figure of each non-classic criterion may be named in an answer.
+
+    They come from the criterion itself (its id, column, label and the lexicon words for that label), so a
+    workbook the code has never seen gets its own aliases. The classic metrics keep their fixed reader.
+    """
+    out = {}
+    for metric in metrics:
+        if metric.id in CLASSIC_METRICS:
+            continue
+        phrases = {workbook.fold(metric.id.replace("_", " "))}
+        if metric.id.endswith("_orders"):
+            phrases.add(workbook.fold(metric.id[: -len("_orders")].replace("_", " ")))
+        if metric.column:
+            phrases.add(column_phrase(metric.column))
+        for rule in metric.filters:
+            if rule.normalize and rule.operator in ("eq", "in"):
+                for value in rule.value if isinstance(rule.value, list) else [rule.value]:
+                    folded = workbook.fold(value)
+                    phrases.add(folded)
+                    for stem, words in LABEL_WORDS.items():
+                        if folded.startswith(stem):
+                            phrases.update(words)
+        phrases.update(EXTRA_ALIASES.get(metric.id, ()))
+        out[metric.id] = sorted((p for p in phrases if len(p) >= 3), key=len, reverse=True)
+    return out
+
+
 def infer_metrics(tables, content):
     text = workbook.fold(content)
     if COMPLEX.search(text):
@@ -379,6 +444,7 @@ def infer_metrics(tables, content):
                 limits.append({"metric": name, "reason": str(error)})
     generic = infer_label_counts(table, text)
     metrics.extend(generic)
+    metrics.extend(infer_column_sums(table, text, {m.column for m in metrics if m.column}))
     generic_ids = {metric.id for metric in generic}
     if NEGATIVE_PROFIT.search(text) and sentences_with(text, COUNT_CUE):
         try:
@@ -459,6 +525,7 @@ def for_request(path: Path, content: str, explicit: ReportRequirements | None = 
         "filename": filename,
         "orders_basis": mode,
         "scope_options": scope_options,
+        "aliases": metric_aliases(metrics),
     }
 
 

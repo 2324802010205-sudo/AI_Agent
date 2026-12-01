@@ -59,7 +59,17 @@ def _parenthetical(label: str) -> str:
     return " ".join(re.findall(r"\(([^()]*)\)", label))
 
 
-def classify(label: str, value, section: str = "", context: str = "") -> dict:
+def alias_metric(own: str, aliases) -> str | None:
+    """The criterion whose longest alias occurs in the folded label, so 'đơn có lợi nhuận âm' is not 'lợi nhuận'."""
+    best, best_length = None, 0
+    for metric_id, phrases in (aliases or {}).items():
+        for phrase in phrases:
+            if len(phrase) > best_length and re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", own):
+                best, best_length = metric_id, len(phrase)
+    return best
+
+
+def classify(label: str, value, section: str = "", context: str = "", aliases=None) -> dict:
     """The role of one labelled figure and the metric it denotes, with the reason when set aside.
 
     ``context`` is text that qualifies the figure without being its label: the column header and the
@@ -85,6 +95,9 @@ def classify(label: str, value, section: str = "", context: str = "") -> dict:
         return {"role": "derived", "metric": None, "reason": "Chỉ số phân tích bổ sung (tỷ lệ, trung bình...), không phải chỉ tiêu được yêu cầu."}
     if PROPOSED.search(own) or PROPOSED.search(ctx):
         return {"role": "proposed", "metric": None, "reason": "Giá trị đề xuất, kiểm ở chiều đề xuất MCP chứ không phải số liệu ghi nhận."}
+
+    if aliases and (named := alias_metric(own, aliases)):
+        return {"role": "actual", "metric": named, "reason": None}
 
     # A heading such as "Đơn hoàn thành (loại trừ đơn hủy)" scopes the lines beneath it.
     completed_scope = not INCLUDING.search(own) and (
@@ -137,7 +150,7 @@ def _cells(line: str) -> list[str]:
     return [c.strip().replace("**", "").replace("`", "") for c in line.strip().strip("|").split("|")]
 
 
-def _table_claims(lines: list[str], section: str) -> list[dict]:
+def _table_claims(lines: list[str], section: str, aliases=None) -> list[dict]:
     """Claims from a Markdown table with two or more columns.
 
     The label is the first cell. Each purely numeric cell is a figure whose column header, and the
@@ -162,11 +175,11 @@ def _table_claims(lines: list[str], section: str) -> list[dict]:
             column = header[index] if index < len(header) else ""
             notes = " ".join(c for k, c in enumerate(cells) if k not in (0, index))
             found.append({"label": label, "value": value, "table": True,
-                          **classify(label, value, section, f"{column} {notes}")})
+                          **classify(label, value, section, f"{column} {notes}", aliases)})
     return found
 
 
-def read_claims(answer: str) -> list[dict]:
+def read_claims(answer: str, aliases=None) -> list[dict]:
     """Literal claims with their role. Line grammar: ``semantics.chat_claims``; tables of any width."""
     claims, section = [], ""
     lines = (answer or "").splitlines()
@@ -181,7 +194,7 @@ def read_claims(answer: str) -> list[dict]:
         if in_fence:
             # A fenced block under a preview/template heading shows sample text, not reported figures.
             for claim in semantics.chat_claims(line) + inline_claims(line):
-                role = classify(claim["label"], claim["value"], section)
+                role = classify(claim["label"], claim["value"], section, "", aliases)
                 if PREVIEW_HEADING.search(_fold(fence_label)):
                     role = {"role": "template", "metric": None, "reason": "Khối xem trước/mẫu, không phải số liệu ghi nhận."}
                 claims.append({**claim, "section": section or None, "fenced": True, **role})
@@ -196,12 +209,12 @@ def read_claims(answer: str) -> list[dict]:
             while index < len(lines) and lines[index].lstrip().startswith("|"):
                 block.append(lines[index])
                 index += 1
-            claims.extend({**c, "section": section or None} for c in _table_claims(block, section))
+            claims.extend({**c, "section": section or None} for c in _table_claims(block, section, aliases))
             continue
         read = semantics.chat_claims(line)
         have = {c["value"] for c in read}
         for claim in read + [c for c in inline_claims(line) if c["value"] not in have]:
-            claims.append({**claim, "section": section or None, **classify(claim["label"], claim["value"], section)})
+            claims.append({**claim, "section": section or None, **classify(claim["label"], claim["value"], section, "", aliases)})
         index += 1
     return claims
 
@@ -246,7 +259,7 @@ def revise(record: dict, criteria: dict | None, snapshot: dict | None = None) ->
     raw = (record.get("verification") or {}).get("chat") or {}
     if not isinstance(answer, str) or not answer.strip() or not (criteria or {}).get("metrics"):
         return None
-    claims = read_claims(answer)
+    claims = read_claims(answer, (criteria or {}).get("aliases"))
     actual = [c for c in claims if c["role"] == "actual"]
     verdict = semantics.assess(
         criteria,

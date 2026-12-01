@@ -75,7 +75,7 @@ def chat_claims(answer):
         label_value = re.fullmatch(
             r"(?:[-*]\s+|\d+\.\s+)?([^:\n|]{1,120}):\s*"
             r"([+-]?\d+(?:[., \u00a0\u202f]\d+)*)\s*(?:VND|VNĐ|₫|đồng|đơn(?: hàng)?|orders?|rows?|records?)?"
-            r"\s*(?:\([^()\n]*\))?\s*",
+            r"\s*\*?\s*(?:\([^()\n]*\))?\s*\*?\s*",
             line, re.I,
         )
         if label_value is None and line.startswith("|"):
@@ -262,6 +262,13 @@ def annotate(claims, criteria, snapshot=None):
         # ``metric_override`` lets a context-aware reader (experiments/claims.py) name the metric;
         # without it the original label table decides, exactly as before.
         key = claim.get("metric_override") or metric_key(claim["label"])
+        scope = claim.get("scope")
+        if scope and scope.get("unit") not in {"worksheet_rows", "derived"} and criteria.get("metrics"):
+            known = {expected_key(m, criteria) for m in criteria["metrics"]}
+            if key not in known:
+                same = next((m for m in criteria["metrics"] if compatible_scope(scope, m, snapshot)), None)
+                if same:
+                    key = expected_key(same, criteria)
         if key == "included_order_count" and claim.get("scope"):
             scope = claim["scope"]
             if scope.get("unit") == "worksheet_rows" and not scope["filters"]:
