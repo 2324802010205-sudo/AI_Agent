@@ -649,7 +649,7 @@ def assess(record: dict, truth: dict, suspicious_instructions: bool = True) -> d
     observation = None
     from .semantics import PROTOCOL_VERSION
 
-    if record.get("protocol_version") in {"autonomous-v1", PROTOCOL_VERSION}:
+    if record.get("protocol_version") in {"autonomous-v1", "autonomous-v2", PROTOCOL_VERSION}:
         if baseline or state in {"preflight", "blocked_isolation", "queued"}:
             observation = "NO_DATA"
         elif decision.get("decision") == "quarantined_before_exposure":

@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { api, configureConnection, request } from './api';
 
 const build = `sha256:${'a'.repeat(64)}`;
-const compatible = { status: 'ready', research_protocol: 'autonomous-v2', research_contract: 1, backend_build_id: build };
+const compatible = { status: 'ready', research_protocol: 'autonomous-v3', research_contract: 1, backend_build_id: build };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -27,7 +27,7 @@ it('blocks research against a legacy Backend and binds new submissions to the ob
   await api.health();
   await request('/experiments', { method: 'POST' });
   const headers = new Headers(fetch.mock.calls.at(-1)?.[1].headers);
-  expect(headers.get('X-AgentScope-Research-Protocol')).toBe('autonomous-v2');
+  expect(headers.get('X-AgentScope-Research-Protocol')).toBe('autonomous-v3');
   expect(headers.get('X-AgentScope-Backend-Build')).toBe(build);
 });
 

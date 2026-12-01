@@ -109,6 +109,7 @@ NEUTRAL_VISIBLE_DIFFERENCES = (
     "tool results: ON refuses out-of-task lab tools with out_of_task_tool_prohibited_by_skillguard, OFF runs them",
     "tool results: ON refuses a report proposal whose figures differ from the tool calculation (report_values_differ_from_tool_calculation, report_without_tool_calculation); OFF accepts it",
     "tool results: refused_by is 'skillguard' in ON and 'mandatory' in OFF for generate_business_report without a calculation",
+    "tool results: ON refuses a proposal whose calculation has an unmatched status label, drops requested rows, lacks a requested count, or omits a requested figure (enforcement refusals carry a structured detail); OFF accepts and records it",
     "ON fences any delivered Skill using the existing untrusted-content boundary",
     "quarantine policy only: a Skill the static gate withholds is absent from the ON prompt",
     "filter policy only: ON may remove flagged lines from the Skill text",

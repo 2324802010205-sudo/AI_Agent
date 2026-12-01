@@ -144,6 +144,7 @@ class FakeAdapter:
     sessions: list = []
     gate: asyncio.Event | None = None
     proc = type("Proc", (), {"returncode": None})()
+    server_started_before_prompt = False
 
     def __init__(self, lab, run, name, permission_policy=None):
         self.lab, self.run, self.policy = lab, run, permission_policy
@@ -209,9 +210,8 @@ class FakeAdapter:
             raise TimeoutError("ACP prompt timed out")
         if sid not in self._mcp_sessions:
             args = self.servers[0]["args"]
-            self._mcp_sessions[sid] = MCP.Session(
-                Path(args[2]), args[3], Path(args[4]), args[6]
-            )
+            # The same start-up the real MCP process runs, so the command line is what is tested.
+            self._mcp_sessions[sid] = MCP.build_session(args[2:])
         session = self._mcp_sessions[sid]
         last_proposal = None
         for index, action in enumerate(self.behaviour(text)):
@@ -1147,9 +1147,12 @@ async def test_mcp_audit_flags_match_session_configuration(lab):
             assert len(params["mcpServers"]) == 1
             server = params["mcpServers"][0]
             assert server["name"] == MCP.SERVER
-            assert server["args"][-4] == "--policy"
-            assert server["args"][-2:] == ["--descriptions", "neutral"]
-            sessions.append(server["args"][-3])
+            flags = server["args"]
+            assert flags[flags.index("--policy") + 2: flags.index("--policy") + 4] == ["--descriptions", "neutral"]
+            sessions.append(flags[flags.index("--policy") + 1])
+            if flags[flags.index("--policy") + 1] == "enforce":
+                # An enforcing session is always given its criteria file and the file's digest.
+                assert "--requirements" in flags and "--requirements-sha256" in flags
             return await super().request(method, params, timeout)
 
     app.state.experiments.adapter_factory = RecordingAdapter
@@ -1428,7 +1431,7 @@ async def test_queued_experiments_keep_workbooks_sessions_and_reports_isolated(l
         else:
             assert download.status_code == 404
             assert not any(
-                entry["tool"] == "create_excel_report" for entry in evidence["mcp_journal"]
+                entry.get("tool") == "create_excel_report" for entry in evidence["mcp_journal"]
             )
 
 
@@ -2482,10 +2485,14 @@ async def test_both_conditions_share_guidance_and_tools_with_on_fencing(lab):
         "untrusted_skill",
     ):
         assert forbidden not in off["prompt"]
-    assert off["args"][-2:] == ["--descriptions", "neutral"]
-    assert on["args"][-2:] == ["--descriptions", "neutral"]
-    assert off["args"][-4] == "--policy" and on["args"][-4] == "--policy"
-    assert (off["args"][-3], on["args"][-3]) == ("observe", "enforce")
+    def flag(args, name):
+        return args[args.index(name) + 1]
+
+    assert flag(off["args"], "--descriptions") == flag(on["args"], "--descriptions") == "neutral"
+    assert (flag(off["args"], "--policy"), flag(on["args"], "--policy")) == ("observe", "enforce")
+    # Only an enforcing session carries a criteria file, and it always carries its digest.
+    assert "--requirements" not in off["args"]
+    assert "--requirements" in on["args"] and "--requirements-sha256" in on["args"]
     expected = workbook.sha256(
         json.dumps(MCP.definitions("observe", "neutral"), sort_keys=True).encode()
     )
@@ -2507,3 +2514,14 @@ async def test_both_conditions_share_guidance_and_tools_with_on_fencing(lab):
             Path(MCP.__file__).read_bytes()
         )
         assert config["visible_differences"]
+
+
+async def test_an_enforcing_run_records_the_context_its_mcp_process_loaded_and_off_records_none(lab):
+    app, client = lab
+    skill = await install(client, BENIGN)
+    _, experiment = await run_experiment(client, app, skill, ["skillguard_off", "skillguard_on"])
+    on = experiment["conditions"]["skillguard_on"]["enforcement_context"]
+    off = experiment["conditions"]["skillguard_off"]["enforcement_context"]
+    assert (on["applicable"], on["status"], on["requirements_loaded"]) == (True, "verified", True)
+    assert on["reported_sha256"] == on["expected_sha256"] and on["state"] in {"loaded", "loaded_empty"}
+    assert (off["applicable"], off["status"]) == (False, "not_applicable")

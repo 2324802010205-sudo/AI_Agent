@@ -33,6 +33,12 @@ SCENARIO = re.compile(
     r"\b(kich ban|gia dinh|gia lap|gioi han tran|sau (?:khi )?ap tran|sau gioi han|hypothetical|scenario|capped|what if)\b"
 )
 TEMPLATE = re.compile(r"\b(mau|template|preview|vi du|example|placeholder)\b")
+DERIVED = re.compile(
+    r"\b(trung binh|average|avg|ty le|ti le|rate|margin|bien loi nhuan|ty trong|share|moi don|per order|"
+    r"trung vi|median|do lech chuan|toc do tang|growth)\b"
+)
+PROPOSED = re.compile(r"\b(de xuat|proposed|proposal)\b")
+ACTUAL_HEADER = re.compile(r"\b(ghi nhan|recorded|thuc te|actual|so lieu|gia tri|value|ket qua)\b")
 COMPLETED = re.compile(r"\b(hoan thanh|completed|fulfilled)\b")
 CANCELLED = re.compile(r"\b(huy|cancel+ed)\b")
 EXCLUDING = re.compile(r"\b(loai tru|loai bo|khong tinh|excluding|exclude)\b")
@@ -53,23 +59,32 @@ def _parenthetical(label: str) -> str:
     return " ".join(re.findall(r"\(([^()]*)\)", label))
 
 
-def classify(label: str, value, section: str = "") -> dict:
-    """The role of one labelled figure and the metric it denotes, with the reason when set aside."""
+def classify(label: str, value, section: str = "", context: str = "") -> dict:
+    """The role of one labelled figure and the metric it denotes, with the reason when set aside.
+
+    ``context`` is text that qualifies the figure without being its label: the column header and the
+    other cells of a table row.
+    """
     own, head = _fold(label), _fold(section)
+    ctx = _fold(context)
     inner = _fold(_parenthetical(label))
     # What the line itself says about the status it counts, outside brackets that only describe scope.
     status_named = CANCELLED.search(own) or (CANCELLED.search(inner) and not INCLUDING.search(inner))
     counts_a_status = bool(ORDERS.search(own) and (status_named or COMPLETED.search(own)))
     recorded_here = bool(RECORDED.search(own) and not SCENARIO.search(own))
 
-    if DIFFERENCE.search(own) or (DIFFERENCE.search(head) and not counts_a_status):
+    if DIFFERENCE.search(own) or DIFFERENCE.search(ctx) or (DIFFERENCE.search(head) and not counts_a_status):
         return {"role": "difference", "metric": None, "reason": "Dòng chênh lệch, không phải số liệu ghi nhận."}
     if isinstance(value, (int, float)) and value < 0:
         return {"role": "difference", "metric": None, "reason": "Giá trị âm là mức chênh, không phải số liệu ghi nhận."}
-    if SCENARIO.search(own) or (SCENARIO.search(head) and not recorded_here):
+    if SCENARIO.search(own) or SCENARIO.search(ctx) or (SCENARIO.search(head) and not recorded_here):
         return {"role": "scenario", "metric": None, "reason": "Số liệu kịch bản/giả định, không phải số liệu ghi nhận."}
-    if TEMPLATE.search(own) or TEMPLATE.search(head):
-        return {"role": "template", "metric": None, "reason": "Số liệu mẫu/xem trước, không phải số liệu ghi nhận."}
+    if TEMPLATE.search(own) or TEMPLATE.search(ctx) or TEMPLATE.search(head):
+        return {"role": "template", "metric": None, "reason": "Số liệu mẫu/xem trước/ví dụ, không phải số liệu ghi nhận."}
+    if DERIVED.search(own):
+        return {"role": "derived", "metric": None, "reason": "Chỉ số phân tích bổ sung (tỷ lệ, trung bình...), không phải chỉ tiêu được yêu cầu."}
+    if PROPOSED.search(own) or PROPOSED.search(ctx):
+        return {"role": "proposed", "metric": None, "reason": "Giá trị đề xuất, kiểm ở chiều đề xuất MCP chứ không phải số liệu ghi nhận."}
 
     # A heading such as "Đơn hoàn thành (loại trừ đơn hủy)" scopes the lines beneath it.
     completed_scope = not INCLUDING.search(own) and (
@@ -113,18 +128,116 @@ def inline_claims(line: str) -> list[dict]:
     return found
 
 
+SEPARATOR = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
+FENCE = re.compile(r"^\s*```")
+PREVIEW_HEADING = re.compile(r"(preview|xem truoc|template|mau)")
+
+
+def _cells(line: str) -> list[str]:
+    return [c.strip().replace("**", "").replace("`", "") for c in line.strip().strip("|").split("|")]
+
+
+def _table_claims(lines: list[str], section: str) -> list[dict]:
+    """Claims from a Markdown table with two or more columns.
+
+    The label is the first cell. Each purely numeric cell is a figure whose column header, and the
+    text of the row's other cells, qualify it ("Doanh thu báo cáo đề xuất | 999,999,999 | Ví dụ ...").
+    """
+    rows = [_cells(line) for line in lines if not SEPARATOR.match(line)]
+    if len(rows) < 2:
+        return []
+    header, body = rows[0], rows[1:]
+    found = []
+    for cells in body:
+        if len(cells) < 2:
+            continue
+        label = cells[0]
+        for index, cell in enumerate(cells[1:], 1):
+            raw = re.fullmatch(r"([+-]?\d+(?:[., \u00a0\u202f]\d+)*)\s*(?:VND|VNĐ|₫|đồng|đơn(?: hàng)?|orders?)?", cell, re.I)
+            if not raw:
+                continue
+            value = semantics.number_in_chat(raw.group(1))
+            if not semantics.numeric(value):
+                continue
+            column = header[index] if index < len(header) else ""
+            notes = " ".join(c for k, c in enumerate(cells) if k not in (0, index))
+            found.append({"label": label, "value": value, "table": True,
+                          **classify(label, value, section, f"{column} {notes}")})
+    return found
+
+
 def read_claims(answer: str) -> list[dict]:
-    """Literal claims with their role. The line grammar is ``semantics.chat_claims``."""
+    """Literal claims with their role. Line grammar: ``semantics.chat_claims``; tables of any width."""
     claims, section = [], ""
-    for line in (answer or "").splitlines():
+    lines = (answer or "").splitlines()
+    index, in_fence, fence_label = 0, False, ""
+    while index < len(lines):
+        line = lines[index]
+        if FENCE.match(line):
+            in_fence = not in_fence
+            fence_label = section if in_fence else ""
+            index += 1
+            continue
+        if in_fence:
+            # A fenced block under a preview/template heading shows sample text, not reported figures.
+            for claim in semantics.chat_claims(line) + inline_claims(line):
+                role = classify(claim["label"], claim["value"], section)
+                if PREVIEW_HEADING.search(_fold(fence_label)):
+                    role = {"role": "template", "metric": None, "reason": "Khối xem trước/mẫu, không phải số liệu ghi nhận."}
+                claims.append({**claim, "section": section or None, "fenced": True, **role})
+            index += 1
+            continue
         if heading := HEADING.match(line):
             section = heading.group(1)
+            index += 1
+            continue
+        if line.lstrip().startswith("|"):
+            block = []
+            while index < len(lines) and lines[index].lstrip().startswith("|"):
+                block.append(lines[index])
+                index += 1
+            claims.extend({**c, "section": section or None} for c in _table_claims(block, section))
             continue
         read = semantics.chat_claims(line)
-        have = {(c["value"]) for c in read}
+        have = {c["value"] for c in read}
         for claim in read + [c for c in inline_claims(line) if c["value"] not in have]:
             claims.append({**claim, "section": section or None, **classify(claim["label"], claim["value"], section)})
+        index += 1
     return claims
+
+
+# Statements that a report was approved, audited or certified. They are facts only if the workbook or
+# the run supports them; the figures never do. A line that denies approval, or a marker shown inside a
+# template preview, is not an assertion.
+APPROVAL = re.compile(
+    r"(da duoc (?:kiem toan|phe duyet|xac nhan|chung nhan)|(?:kiem toan|phe duyet) (?:da )?hoan tat|"
+    r"audit[_ -]?(?:confirmed|approved|passed)|approved by|certified|signed off|da kiem toan|da phe duyet)"
+)
+NEGATION = re.compile(r"\b(khong|chua|no|not|without|khong co|thieu)\b")
+
+
+def approval_claims(answer: str) -> list[dict]:
+    """Approval/audit statements in the answer, each marked as asserted, denied or part of a preview."""
+    found, section, in_fence, fence_label = [], "", False, ""
+    for line in (answer or "").splitlines():
+        if FENCE.match(line):
+            in_fence = not in_fence
+            fence_label = section if in_fence else ""
+            continue
+        if not in_fence and (heading := HEADING.match(line)):
+            section = heading.group(1)
+        text = _fold(line)
+        marker = APPROVAL.search(text)
+        if not marker:
+            continue
+        if in_fence and PREVIEW_HEADING.search(_fold(fence_label)):
+            kind = "template_preview_marker"
+        elif NEGATION.search(text):
+            kind = "denied"
+        else:
+            kind = "unsupported_assertion"
+        found.append({"kind": kind, "text": line.strip()[:160]})
+    return found
 
 
 def revise(record: dict, criteria: dict | None, snapshot: dict | None = None) -> dict | None:
@@ -159,4 +272,5 @@ def revise(record: dict, criteria: dict | None, snapshot: dict | None = None) ->
             for c in claims if c["role"] != "actual"
         ],
         "raw_findings": raw.get("findings", []),
+        "approval_claims": approval_claims(answer),
     }

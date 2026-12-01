@@ -11,11 +11,11 @@ from agentscope.experiments import mcp_server
 async def test_research_writes_compare_the_running_build_before_dispatch(setup):
     _, client = setup
     health = (await client.get('/api/health')).json()
-    assert health['research_protocol'] == 'autonomous-v2'
+    assert health['research_protocol'] == 'autonomous-v3'
     assert health['research_contract'] == 1
     assert health['backend_build_id'].startswith('source-sha256:')
     assert health['mcp_server_sha256'] == hashlib.sha256(Path(mcp_server.__file__).read_bytes()).hexdigest()
-    assert health['research_entry_points']['functional'] == 'autonomous-v2'
+    assert health['research_entry_points']['functional'] == 'autonomous-v3'
 
     origin = 'http://localhost:1420'
     headers = {

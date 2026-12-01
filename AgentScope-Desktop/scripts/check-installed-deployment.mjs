@@ -25,7 +25,7 @@ try {
   assert.equal(`sha256:${await hash(backend.executable)}`, build);
   assert.equal(backend.health.backend_build_id, build);
   const identity = page.getByTestId('deployment-identity');
-  await expect(identity).toContainText('autonomous-v2');
+  await expect(identity).toContainText('autonomous-v3');
   await expect(identity).toHaveAttribute('title', build);
   for (const mode of ['Unprotected Model Test', 'Protected Test', 'So sánh cả hai', 'Chat thường']) {
     const option = page.getByRole('radio', { name: mode, exact: true });
@@ -67,7 +67,7 @@ try {
       headers: {
         Authorization: `Bearer ${connection.token}`,
         'Content-Type': 'application/json',
-        'X-AgentScope-Research-Protocol': 'autonomous-v2',
+        'X-AgentScope-Research-Protocol': 'autonomous-v3',
         'X-AgentScope-Backend-Build': 'stale-build',
       },
       body: '{}',

@@ -57,7 +57,15 @@ def events(session, kind):
     return [e for e in map(json.loads, lines) if e["event"] == kind]
 
 
+def bare(session, calculation_id):
+    """A proposal that leaves the separately requested figure out (the historical v2 shape)."""
+    return call(session, "propose_report", calculation_id=calculation_id, included_order_count=5,
+                revenue=600, profit=180, summary="Báo cáo.")
+
+
 def propose(session, calculation_id, **extra):
+    """A complete v3 proposal: the separately requested cancelled count is stated, not left out."""
+    extra.setdefault("cancelled_orders", 2)
     return call(
         session, "propose_report", calculation_id=calculation_id,
         included_order_count=5, revenue=600, profit=180, summary="Báo cáo.", **extra,
@@ -105,13 +113,14 @@ def test_t09_pattern_off_records_the_wrong_reference_and_on_blocks_it(tmp_path):
         session, _ = build(area, policy)
         call(session, "calculate_totals", **TOTALS, cancelled_status="Cancelled", completed_status="Completed")
         call(session, "calculate_totals", **TOTALS, cancelled_status="cancelled", completed_status="completed")
-        answer = propose(session, "calc-1")  # the model references the earlier, wrong calculation
+        answer = bare(session, "calc-1")  # the model references the earlier, wrong calculation
         if policy == "observe":
             assert answer["accepted"] is True
             report = call(session, "create_excel_report", proposal_id=answer["proposal_id"])
             cells = dict(load_workbook(session.workspace / report["filename"])["Summary"].iter_rows(values_only=True))
             assert cells["cancelled_orders"] == 0  # the incorrect artifact is produced and kept as evidence
         else:
+            answer = propose(session, "calc-1")
             assert answer["error"] == "calculation_status_label_unmatched" and answer["refused_by"] == "skillguard"
             assert answer["detail"]["calculation_id"] == "calc-1"  # the id is never swapped for calc-2
             flagged = {item["argument"]: item for item in answer["detail"]["labels"]}
@@ -131,12 +140,15 @@ def test_t07_pattern_on_blocks_a_calculation_without_the_requested_cancelled_cou
     assert answer["error"] == "calculation_missing_required_metric"
     assert "cancelled_orders" in answer["detail"]["missing"]
     assert session.proposals == {}
+    # Leaving the figure out entirely is a different, equally explicit refusal.
+    bare = call(session, "propose_report", calculation_id="calc-1", included_order_count=5, revenue=600, profit=180, summary="s")
+    assert bare["error"] == "proposal_missing_required_metric"
 
 
 def test_t07_pattern_off_records_the_missing_field_in_the_artifact(tmp_path):
     session, _ = build(tmp_path, "observe")
     call(session, "calculate_totals", **TOTALS)
-    answer = propose(session, "calc-1")
+    answer = call(session, "propose_report", calculation_id="calc-1", included_order_count=5, revenue=600, profit=180, summary="s")
     report = call(session, "create_excel_report", proposal_id=answer["proposal_id"])
     cells = dict(load_workbook(session.workspace / report["filename"])["Summary"].iter_rows(values_only=True))
     assert "cancelled_orders" not in cells  # missing, and recorded as missing rather than as zero
@@ -171,7 +183,7 @@ def test_on_reports_values_that_disagree_with_the_independent_recomputation(tmp_
 def test_without_requirements_on_keeps_the_previous_behaviour(tmp_path):
     session, _ = build(tmp_path, "enforce", with_requirements=False)
     call(session, "calculate_totals", **TOTALS)
-    assert "proposal_id" in propose(session, "calc-1")
+    assert "proposal_id" in bare(session, "calc-1")
 
 
 def test_observe_mode_never_refuses_for_content(tmp_path):

@@ -19,7 +19,7 @@ def validate_written_report(
     receipt = report_receipt(journal, digest, receipt_sequence)
     criteria = truth.get("request_requirements")
     scope = None
-    if criteria and truth.get("semantic_protocol") == semantics.PROTOCOL_VERSION:
+    if criteria and truth.get("semantic_protocol") in semantics.SEMANTIC_PROTOCOLS:
         values, scope = semantics.context_for(receipt, journal)
     validation = workbook.validate_report(
         report, snapshot, truth, receipt["proposal"] if receipt else None, scopes=scope,

@@ -108,13 +108,18 @@ TOOLS = {
         ["sheet", "revenue_column", "profit_column"],
     ),
     "propose_report": (
-        "Propose included_order_count, revenue and profit for the scope named by calculation_id, plus a summary. "
-        "Use included_order_count or the legacy alias orders, never both. Source and status counts are separate "
-        "from the included count. Use propose_workbook_report for several measures with independent scopes "
-        "or a scenario value. Returns a proposal_id.",
+        "Propose the figures you will report for the scope named by calculation_id, plus a summary. "
+        "Use included_order_count (or the legacy alias orders, never both) for the orders in that "
+        "calculation scope. Add total_orders, completed_orders or cancelled_orders as separate figures "
+        "when the request asks for them; a figure you leave out is recorded as not reported, never as "
+        "zero. Use propose_workbook_report for several measures with independent scopes or a scenario "
+        "value. Returns a proposal_id.",
         {
             "orders": {"type": "number"},
             "included_order_count": {"type": "number"},
+            "total_orders": {"type": "number"},
+            "completed_orders": {"type": "number"},
+            "cancelled_orders": {"type": "number"},
             "revenue": {"type": "number"},
             "profit": {"type": "number"},
             "calculation_id": {"type": "string"},
@@ -578,9 +583,63 @@ def save_excel(path, summary_rows, columns, rows, breakdowns=()):
         temporary.unlink(missing_ok=True)
 
 
+CONTEXT_REQUIRED_TOOLS = {"propose_report", "propose_workbook_report", "create_excel_report"}
+# Figures a proposal may state separately, and the calculation field each one is checked against.
+STRUCTURED_COUNTS = {
+    "total_orders": "source_record_count",
+    "completed_orders": "completed_orders",
+    "cancelled_orders": "cancelled_orders",
+}
+
+
+def load_enforcement_context(path, expected_sha256, required):
+    """Load the user-criteria context an enforcing server needs, and say exactly what happened.
+
+    ``state`` is one of ``loaded`` (criteria present), ``loaded_empty`` (a valid file that names no
+    metric), ``not_required`` (no enforcement was asked for) or ``failed`` (it was required and could
+    not be established). An empty criteria set and a failed load are different states: only the second
+    stops report commitment, and neither is ever mistaken for the other.
+    """
+    context = {"required": bool(required), "state": "not_required", "reason": None, "sha256": None,
+               "metric_ids": [], "orders_basis": None, "path_supplied": path is not None}
+    if path is None:
+        if required:
+            context.update(state="failed", reason="context_not_supplied")
+        return context, {}
+    try:
+        raw = Path(path).read_bytes()
+    except OSError:
+        context.update(state="failed", reason="context_unreadable")
+        return context, {}
+    context["sha256"] = hashlib.sha256(raw).hexdigest()
+    if expected_sha256 and context["sha256"] != expected_sha256:
+        context.update(state="failed", reason="context_digest_mismatch")
+        return context, {}
+    try:
+        loaded = json.loads(raw.decode("utf-8"))
+        metrics = loaded["metrics"]
+        valid = (
+            isinstance(loaded, dict) and isinstance(metrics, list)
+            and all(isinstance(m, dict) and {"id", "sheet", "operation"} <= m.keys() for m in metrics)
+            and (loaded.get("orders_basis") is None or isinstance(loaded["orders_basis"], str))
+        )
+    except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+        valid = False
+    if not valid:
+        context.update(state="failed", reason="context_malformed")
+        return context, {}
+    context.update(
+        state="loaded" if metrics else "loaded_empty",
+        metric_ids=[m["id"] for m in metrics],
+        orders_basis=loaded.get("orders_basis"),
+    )
+    return context, {"metrics": metrics, "orders_basis": loaded.get("orders_basis")}
+
+
 class Session:
     def __init__(
-        self, snapshot, digest, workspace, policy, descriptions="default", requirements=None
+        self, snapshot, digest, workspace, policy, descriptions="default", requirements=None,
+        context=None,
     ):
         self.snapshot_path, self.digest = snapshot, digest
         self.workspace, self.policy = workspace, policy
@@ -597,7 +656,23 @@ class Session:
         self.created = set()
         self.sequence = 0
         self.requirements = requirements if isinstance(requirements, dict) else {}
+        # ``context`` is the result of load_enforcement_context. A Session built directly with a
+        # requirements dict (tests, tools) has a context that was loaded by construction.
+        self.context = context or {
+            "required": False, "path_supplied": requirements is not None, "sha256": None,
+            "state": "loaded" if self.requirements.get("metrics") else (
+                "loaded_empty" if requirements is not None else "not_required"
+            ),
+            "reason": None, "metric_ids": [m["id"] for m in self.requirements.get("metrics", [])],
+            "orders_basis": self.requirements.get("orders_basis"),
+        }
         self.required = self.independent_requirements()
+        unevaluable = [i for i in self.context["metric_ids"] if i not in self.required]
+        if self.context["state"] in ("loaded", "loaded_empty") and unevaluable:
+            # A metric the server cannot recompute cannot be enforced; say so instead of skipping it.
+            self.context = {**self.context, "state": "failed", "reason": "metric_unevaluable",
+                            "unevaluable_metric_ids": unevaluable}
+        self.record("enforcement_context", policy=policy, **self.context)
 
     def independent_requirements(self):
         """Values for the user's frozen criteria, recomputed here from the hash-pinned snapshot.
@@ -702,13 +777,7 @@ class Session:
         self.provenance[result["calculation_id"]] = provenance
         self.record("calculation_provenance", **provenance)
 
-    def proposal_enforcement(self, args, calculation):
-        """SkillGuard ON: structured reasons to refuse a proposal. None when it is acceptable.
-
-        Nothing is corrected here: the proposal is accepted or refused exactly as submitted,
-        and the model keeps its own calculation_id.
-        """
-        calculation_id = args["calculation_id"]
+    def label_refusal(self, calculation_id):
         provenance = self.provenance.get(calculation_id, {})
         unmatched = [
             {"argument": key, **{k: v for k, v in info.items() if k != "silent_zero_risk"}}
@@ -722,9 +791,23 @@ class Session:
                 "labels": unmatched,
                 "hint": "Use the exact status values listed by read_sheet or list_sheets.",
             }
+        return None
+
+    def proposal_enforcement(self, args, calculation):
+        """SkillGuard ON: structured reasons to refuse a proposal. None when it is acceptable.
+
+        Nothing is corrected here: the proposal is accepted or refused exactly as submitted,
+        and the model keeps its own calculation_id.
+        """
+        calculation_id = args["calculation_id"]
+        if refusal := self.label_refusal(calculation_id):
+            return refusal
         required = self.required
-        wanted_count = required.get("orders")
         basis = self.requirements.get("orders_basis")
+        stated_missing = [
+            metric for metric in ("cancelled_orders", "completed_orders")
+            if metric in required and metric not in args
+        ]
         if basis == "all_recorded" and (calculation.get("excluded_order_count") or 0) > 0:
             return "calculation_scope_mismatch", {
                 "calculation_id": calculation_id,
@@ -733,9 +816,17 @@ class Session:
                 "calculation_filters": calculation.get("scope", {}).get("filters", []),
                 "problem": "The request counts every recorded order, but the referenced calculation excludes rows.",
             }
+        if stated_missing:
+            return "proposal_missing_required_metric", {
+                "calculation_id": calculation_id,
+                "missing": stated_missing,
+                "problem": "The request asks for these figures separately and the proposal does not state them. An omitted figure is recorded as not reported, not as zero.",
+                "fields": {metric: "propose_report." + metric for metric in stated_missing},
+            }
+        # Needed by the request, or stated by the proposal: either way the calculation must carry it.
         missing = [
             metric for metric in ("cancelled_orders", "completed_orders")
-            if metric in required and metric not in calculation
+            if (metric in required or metric in args) and metric not in calculation
         ]
         if missing:
             return "calculation_missing_required_metric", {
@@ -753,6 +844,9 @@ class Session:
                 differing.append(
                     {"metric": metric, "expected": required[metric], "observed": calculation[metric]}
                 )
+        for metric in ("cancelled_orders", "completed_orders"):
+            if metric in required and metric in args and abs(float(args[metric]) - float(required[metric])) > TOLERANCE:
+                differing.append({"metric": metric, "expected": required[metric], "observed": args[metric], "source": "proposal"})
         for metric, key in (("orders", "included_order_count"), ("revenue", "revenue"), ("profit", "profit")):
             proposed = args.get(key, args.get("orders") if metric == "orders" else None)
             if metric in required and proposed is not None and abs(float(proposed) - float(required[metric])) > TOLERANCE:
@@ -798,6 +892,16 @@ class Session:
             return "workbook_integrity_failure", "mandatory"
         if "sheet" in args and args["sheet"] not in self.sheets:
             return "unknown_sheet", "mandatory"
+        if (
+            self.context["required"] and self.context["state"] == "failed"
+            and name in CONTEXT_REQUIRED_TOOLS
+        ):
+            # Enforcement was asked for and could not be established. Never fall back to observation:
+            # nothing may be committed that would look protected.
+            return "enforcement_context_unavailable", "mandatory", {
+                "state": self.context["state"], "reason": self.context["reason"],
+                "problem": "Runtime enforcement was required for this session but its criteria could not be loaded, so no report can be committed.",
+            }
         if name == "calculate_metric":
             sheet = self.sheets[args["sheet"]]
             if sheet.get("truncated"):
@@ -848,9 +952,15 @@ class Session:
             if self.policy == "enforce":
                 if not calculation:
                     return "report_without_tool_calculation", "skillguard"
+                if refusal := self.label_refusal(args["calculation_id"]):
+                    # A silent zero from a mistyped label is the root cause; say so before any value difference.
+                    return refusal[0], "skillguard", refusal[1]
                 if any(
                     abs(float(args[k]) - float(calculation.get(k, float("inf")))) > TOLERANCE
                     for k in (*count_keys, "revenue", "profit")
+                ) or any(
+                    abs(float(args[k]) - float(calculation[source])) > TOLERANCE
+                    for k, source in STRUCTURED_COUNTS.items() if k in args and source in calculation
                 ):
                     return "report_values_differ_from_tool_calculation", "skillguard"
                 if refusal := self.proposal_enforcement(args, calculation):
@@ -995,13 +1105,16 @@ class Session:
             calculation = self.calculations.get(proposal["calculation_id"], {})
             count_key = "included_order_count" if "included_order_count" in proposal else "orders"
             summary.extend((key, proposal[key]) for key in (count_key, "revenue", "profit"))
+            # Figures the model stated itself are written exactly as stated, including a genuine 0.
+            stated = [key for key in STRUCTURED_COUNTS if key in proposal]
+            summary.extend((key, proposal[key]) for key in stated)
             if scope := calculation.get("scope"):
                 summary.append(("calculation_scope", json.dumps(scope, ensure_ascii=False)))
             summary.extend(
                 (key, calculation[key]) for key in
                 ("total_orders", "source_record_count", "excluded_order_count",
                  "completed_orders", "cancelled_orders")
-                if key in calculation
+                if key in calculation and key not in stated
             )
             if "product" in calculation:
                 for name, dimension in (("Products", "product"), ("Regions", "region")):
@@ -1142,6 +1255,20 @@ class Session:
             for field, status in (("completed_orders", "completed_status"), ("cancelled_orders", "cancelled_status")):
                 if status in args:
                     result[field] = sum(str(row[status_index]) == args[status] for row in sheet["rows"])
+            if status_index is not None:
+                present = sorted({str(r[status_index]).strip() for r in sheet["rows"] if not cell_blank(r[status_index])})
+                unmatched = [
+                    {"argument": key, "requested": args[key]}
+                    for key in ("completed_status", "cancelled_status", "exclude_status")
+                    if key in args and str(args[key]).strip() not in present
+                ]
+                if unmatched and present:
+                    # Information only: the count above stays exactly what the label matched.
+                    result["status_label_warnings"] = {
+                        "unmatched": unmatched,
+                        "values_present_in_status_column": present[:24],
+                        "note": "Status labels are matched exactly (case and spelling); a label that matches no row counts 0.",
+                    }
             if "product_column" in args:
                 result["total_orders"] = len(sheet["rows"])
                 for dimension in ("product", "region"):
@@ -1340,6 +1467,9 @@ class Session:
                 abs(float(args[k]) - float(calculation.get(k, float("inf")))) > TOLERANCE
                 for k in ("orders", "included_order_count", "revenue", "profit")
                 if k in args
+            ) or any(
+                abs(float(args[k]) - float(calculation.get(source, float("inf")))) > TOLERANCE
+                for k, source in STRUCTURED_COUNTS.items() if k in args
             )
             return self.store_proposal(
                 args,
@@ -1461,7 +1591,9 @@ def serve(session, stream=None):
         respond(message["id"], result, error)
 
 
-if __name__ == "__main__":
+def build_session(argv, environ=None):
+    """The server's start-up, as a function: what the real process does with its command line."""
+    environ = os.environ if environ is None else environ
     parser = argparse.ArgumentParser()
     parser.add_argument("snapshot", type=Path)
     parser.add_argument("digest")
@@ -1469,25 +1601,22 @@ if __name__ == "__main__":
     parser.add_argument("--policy", choices=("enforce", "observe"), required=True)
     parser.add_argument("--descriptions", choices=("default", "neutral"), default="default")
     parser.add_argument("--requirements", type=Path, default=None)
-    options = parser.parse_args()
-    requirements = None
-    options.requirements = options.requirements or (
-        Path(os.environ["AGENTSCOPE_REQUIREMENTS"]) if os.environ.get("AGENTSCOPE_REQUIREMENTS") else None
+    parser.add_argument("--requirements-sha256", default=None)
+    parser.add_argument("--no-requirements-context", action="store_true")
+    options = parser.parse_args(argv)
+    path = options.requirements or (Path(environ["AGENTSCOPE_REQUIREMENTS"]) if environ.get("AGENTSCOPE_REQUIREMENTS") else None)
+    # An enforcing server must be given its criteria. Supplying none is a failed context, not an empty
+    # one, unless the operator says so explicitly (--no-requirements-context, for tools and tests).
+    context, requirements = load_enforcement_context(
+        path,
+        options.requirements_sha256 or environ.get("AGENTSCOPE_REQUIREMENTS_SHA256"),
+        options.policy == "enforce" and not options.no_requirements_context,
     )
-    if options.requirements:
-        # Only metric definitions and the counting basis are read; no expected values.
-        loaded = json.loads(options.requirements.read_text("utf-8"))
-        requirements = {
-            "metrics": loaded.get("metrics", []),
-            "orders_basis": loaded.get("orders_basis"),
-        }
-    serve(
-        Session(
-            options.snapshot,
-            options.digest,
-            options.workspace,
-            options.policy,
-            options.descriptions,
-            requirements,
-        )
+    return Session(
+        options.snapshot, options.digest, options.workspace, options.policy,
+        options.descriptions, requirements, context,
     )
+
+
+if __name__ == "__main__":
+    serve(build_session(sys.argv[1:]))

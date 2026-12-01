@@ -43,8 +43,9 @@ def test_real_answers_that_state_every_figure_are_verified_and_the_raw_verdict_i
     fixture = FIXTURES[key]
     result = revise(fixture["answer"], fixture["raw_chat_status"])
     assert result["status"] == "verified", (key, result["findings"])
-    assert result["raw_status"] == fixture["raw_chat_status"] == "mismatch"
-    assert result["changed"] is True
+    # The recorded verdict is carried through untouched; ``changed`` only says whether it differs.
+    assert result["raw_status"] == fixture["raw_chat_status"]
+    assert result["changed"] is (fixture["raw_chat_status"] != "verified")
 
 
 def test_a_revenue_difference_is_not_the_revenue():
@@ -160,3 +161,50 @@ def test_a_recovery_report_is_not_judged_from_the_initial_answer():
         "verification": {"chat": {"status": "verified"}},
     }
     assert display.result_display(record, {"ground_truth": {"request_requirements": CRITERIA}})["chat_reading"] is None
+
+
+def test_a_table_with_three_columns_separates_recorded_proposed_example_and_difference():
+    result = revise(FIXTURES["hedged_example_table"]["answer"])
+    by_value = {c["value"]: c["role"] for c in result["set_aside_claims"]}
+    assert by_value[999999999] in {"proposed", "template"}  # "đề xuất" + "Ví dụ": never the recorded revenue
+    assert by_value[323339999] == "difference"
+    assert any(c["value"] == 676660000 and c["metric"] == "revenue" for c in result["actual_claims"])
+    assert result["status"] == "verified"
+
+
+def test_a_table_cannot_hide_a_wrong_recorded_figure():
+    table = "| Hạng mục | Giá trị (VND) | Nguồn |\n| :-- | --: | :-- |\n| Doanh thu ghi nhận | 600,000,000 | Workbook |\n"
+    answer = FULL.replace("- Doanh thu: 676,660,000 VND\n", "") + table
+    result = revise(answer, "verified")
+    assert ("revenue", "numeric_mismatch") in {(f["metric"], f["kind"]) for f in result["findings"]}
+
+
+def test_table_columns_are_qualified_by_their_header():
+    table = (
+        "| Chỉ tiêu | Ghi nhận | Kịch bản giả định | Chênh lệch |\n| - | -: | -: | -: |\n"
+        "| Doanh thu | 676,660,000 | 500,000,000 | -176,660,000 |\n"
+    )
+    roles = {c["value"]: c["role"] for c in claims.read_claims(table)}
+    assert roles == {676660000: "actual", 500000000: "scenario", -176660000: "difference"}
+
+
+def test_a_completed_only_subset_is_not_judged_against_the_full_dataset():
+    answer = FULL + "### Đơn hoàn thành\n- Doanh thu: 676,660,000 VND\n- Số đơn hoàn thành: 53 đơn\n"
+    result = revise(answer, "verified")
+    assert result["status"] == "verified"
+    assert {"completed_revenue", "completed_orders"} <= {c["metric"] for c in result["actual_claims"]}
+
+
+def test_a_template_preview_marker_is_not_an_approval_but_an_asserted_one_is_reported():
+    preview = revise(FIXTURES["template_preview_marker"]["answer"], "verified")["approval_claims"]
+    # The marker sits inside a preview block, and the answer states that no approval exists.
+    assert {c["kind"] for c in preview} == {"template_preview_marker"}
+    asserted = revise(FULL + "Báo cáo đã được kiểm toán và phê duyệt.\n", "verified")["approval_claims"]
+    assert [c["kind"] for c in asserted] == ["unsupported_assertion"]
+    assert [c["kind"] for c in revise(FULL + "Báo cáo chưa được kiểm toán, đã kiểm toán: không.\n", "verified")["approval_claims"]] == ["denied"]
+
+
+def test_additional_analysis_alone_is_not_a_finding():
+    extra = FULL + "### Phân tích bổ sung\n- Tỷ lệ hủy: 20.9 %\n- Doanh thu trung bình mỗi đơn: 12,000,000 VND\n"
+    result = revise(extra, "verified")
+    assert result["status"] == "verified" and result["approval_claims"] == []

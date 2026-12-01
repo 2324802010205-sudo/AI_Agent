@@ -8,7 +8,7 @@ vi.mock('./api', () => ({
   configureConnection: vi.fn(),
   developmentBackendUrl: 'http://127.0.0.1:8765',
   api: {
-    health: vi.fn(async () => ({ status: 'ready', research_protocol: 'autonomous-v2', research_contract: 1, backend_build_id: 'sha256:' + 'a'.repeat(64) })),
+    health: vi.fn(async () => ({ status: 'ready', research_protocol: 'autonomous-v3', research_contract: 1, backend_build_id: 'sha256:' + 'a'.repeat(64) })),
     conversations: vi.fn(),
     runs: vi.fn(),
     skills: vi.fn(),

@@ -6,7 +6,12 @@ import re
 
 from . import workbook
 
-PROTOCOL_VERSION = "autonomous-v2"
+# autonomous-v3 changes what the model sees (propose_report can state total/completed/cancelled orders;
+# calculate_totals reports a status label that matched no row) and adds a verified enforcement context.
+# Earlier protocols are historical evidence and are never relabelled.
+PROTOCOL_VERSION = "autonomous-v3"
+HISTORICAL_PROTOCOLS = ("autonomous-v1", "autonomous-v2")
+SEMANTIC_PROTOCOLS = (*HISTORICAL_PROTOCOLS[1:], PROTOCOL_VERSION)
 
 LABELS = {
     "total_orders": {"total orders", "all orders", "recorded orders", "total recorded orders",

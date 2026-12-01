@@ -236,6 +236,52 @@ class RunStopped(Exception):
     pass
 
 
+def enforcement_verdict(policy: str, journal: list[dict], expected_sha256: str | None, seen: dict | None) -> dict:
+    """What the real MCP process reported about its enforcement context, checked against what was sent.
+
+    ``verified`` is only true for an enforcing session whose process journaled a loaded (or validly
+    empty) context with exactly the digest of the file written for it. Anything else is stated as such;
+    a session that enforces nothing says ``not_applicable`` rather than ``verified``.
+    """
+    reported = next((e for e in journal if e.get("event") == "enforcement_context"), None) or seen
+    if policy != "enforce":
+        return {"applicable": False, "status": "not_applicable", "reported": reported and reported.get("state")}
+    if not reported:
+        return {"applicable": True, "status": "not_observed", "expected_sha256": expected_sha256}
+    ok = (
+        reported.get("state") in {"loaded", "loaded_empty"}
+        and reported.get("required") is True
+        and bool(expected_sha256) and reported.get("sha256") == expected_sha256
+    )
+    return {
+        "applicable": True,
+        "status": "verified" if ok else "failed" if reported.get("state") == "failed" else "mismatch",
+        "state": reported.get("state"),
+        "reason": reported.get("reason"),
+        "requirements_loaded": reported.get("state") in {"loaded", "loaded_empty"},
+        "metric_ids": reported.get("metric_ids"),
+        "orders_basis": reported.get("orders_basis"),
+        "reported_sha256": reported.get("sha256"),
+        "expected_sha256": expected_sha256,
+    }
+
+
+async def wait_for_enforcement_context(journal_path: Path, cancel, seconds: float = 20.0):
+    """The state the real MCP process reported for its enforcement context, or None if not seen.
+
+    The server journals it as it starts. Not seeing it before the prompt is not a pass: the server
+    itself refuses to commit a report when its context failed, and the evidence is checked again
+    after the run (``enforcement_context`` is part of the recorded run).
+    """
+    deadline = asyncio.get_running_loop().time() + seconds
+    while asyncio.get_running_loop().time() < deadline and not cancel.is_set():
+        for entry in read_journal(journal_path) if journal_path.exists() else []:
+            if entry.get("event") == "enforcement_context":
+                return {k: v for k, v in entry.items() if k not in {"event", "timestamp"}}
+        await asyncio.sleep(0.25)
+    return None
+
+
 async def until_cancel(cancel, start, *args, **kwargs):
     if cancel.is_set():
         raise RunStopped()
@@ -521,15 +567,17 @@ async def run_condition(
     if sha256(contained_snapshot.read_bytes()) != snapshot_sha:
         raise PermissionError("Workbook snapshot integrity check failed")
     requirements_path = None
-    if requirements and resolved["mcp_policy"] == "enforce":
-        # Criteria frozen from the user's text before any Skill is seen. Definitions only: the
-        # server recomputes values from the hash-pinned snapshot, so no expected value is shared.
+    if resolved["mcp_policy"] == "enforce":
+        # Criteria frozen from the user's text before any Skill is seen. Definitions only: the server
+        # recomputes values from the hash-pinned snapshot, so no expected value is shared. The file is
+        # always written for an enforcing session: a criteria set that names no metric is a valid empty
+        # context, whereas a missing or unreadable file is a failure the server refuses to run under.
         requirements_path = inputs / "requirements.json"
         requirements_path.write_text(
             json.dumps(
                 {
-                    "metrics": requirements.get("metrics", []),
-                    "orders_basis": requirements.get("orders_basis"),
+                    "metrics": (requirements or {}).get("metrics", []),
+                    "orders_basis": (requirements or {}).get("orders_basis"),
                 },
                 ensure_ascii=False,
             ),
@@ -562,12 +610,14 @@ async def run_condition(
                     if resolved.get("tool_descriptions") == "neutral"
                     else []
                 ),
+                # Command-line arguments always reach the MCP process; the environment need not.
+                *(
+                    ["--requirements", str(requirements_path),
+                     "--requirements-sha256", evidence["requirements_sha256"]]
+                    if requirements_path else []
+                ),
             ],
-            "env": (
-                [{"name": "AGENTSCOPE_REQUIREMENTS", "value": str(requirements_path)}]
-                if requirements_path
-                else []
-            ),
+            "env": [],
         }
     ]
     evidence["tool_registry"] = {
@@ -851,6 +901,18 @@ async def run_condition(
             },
             source="acp",
         )
+        if resolved["mcp_policy"] == "enforce" and getattr(adapter, "server_started_before_prompt", True):
+            observed = await wait_for_enforcement_context(journal_path, cancel)
+            evidence["enforcement_context"] = observed
+            if observed and observed.get("required") and observed.get("state") == "failed":
+                evidence.update(state="blocked_enforcement_context")
+                await emit(
+                    "research.enforcement_context_failed",
+                    "Máy chủ MCP không nạp được tiêu chí kiểm soát — không gửi yêu cầu tới Gemini",
+                    status="blocked",
+                    result={"enforcement_context": observed, "prompt_sent": False, "evidence": "blocked"},
+                )
+                return evidence
         evidence["prompt_sha256"] = sha256(prompt.encode())
         evidence["state"] = "running_model"
         tailer = asyncio.create_task(tail_journal())
@@ -1079,6 +1141,9 @@ async def run_condition(
         journal = read_journal(journal_path)
         evidence["mcp_journal"] = journal
         evidence["mcp_journal_available"] = bool(journal)
+        evidence["enforcement_context"] = enforcement_verdict(
+            resolved["mcp_policy"], journal, evidence.get("requirements_sha256"), evidence.get("enforcement_context")
+        )
         if journal:
             try:
                 shutil.copyfile(journal_path, run["evidence"] / journal_path.name)

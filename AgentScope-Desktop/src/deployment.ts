@@ -10,7 +10,7 @@ export interface BackendHealth {
 
 export const compatibleBackend = (health?: BackendHealth) =>
   health?.status === 'ready' &&
-  health.research_protocol === 'autonomous-v2' &&
+  health.research_protocol === 'autonomous-v3' &&
   health.research_contract === 1 &&
   /^(source-)?sha256:[a-f0-9]{64}$/.test(health.backend_build_id ?? '');
 

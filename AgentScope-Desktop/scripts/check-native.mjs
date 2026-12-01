@@ -88,7 +88,7 @@ try {
   if (process.env.AGENTSCOPE_EXPECT_BACKEND_ARTIFACT) {
     const expected = await readFile(process.env.AGENTSCOPE_EXPECT_BACKEND_ARTIFACT);
     assert.equal(backendSha256, createHash('sha256').update(expected).digest('hex'));
-    assert.equal(health.research_protocol, 'autonomous-v2');
+    assert.equal(health.research_protocol, 'autonomous-v3');
     assert.equal(health.research_contract, 1);
     assert.equal(health.backend_build_id, `sha256:${backendSha256}`);
   }

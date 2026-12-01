@@ -1157,6 +1157,7 @@ class ExperimentService:
         record["tool_registry"] = evidence.get("tool_registry")
         record["runtime_controls"] = evidence["runtime_controls"]
         record["mcp_journal_available"] = evidence["mcp_journal_available"]
+        record["enforcement_context"] = evidence.get("enforcement_context")
         if record["runtime_controls"]["mcp_attached"]:
             await emit(
                 "research.mcp_journal_checked",
