@@ -1,8 +1,26 @@
 {
-  "note": "Provider accounts are recorded only as anonymised labels. No name, e-mail address, credential or token is stored in research evidence.",
-  "accounts": [
-    {"label": "Account A", "runs": "all runs recorded in ledger.jsonl before the 'paused' event of 2026-12-01 (pass 1, 34 of 43 runs, plus the two dev smoke runs on earlier builds)", "ended": "paused by user: quota nearly exhausted"},
-    {"label": "Account B", "runs": "pending", "started": null}
-  ],
-  "threat_to_validity": "A change of provider account can change quota tier, model routing, rate limits, safety-filter configuration or latency. The model identifier will be re-observed and recorded for every run, but account-level differences cannot be ruled out. Runs are therefore labelled by account, and results are reported with and without the account split."
+ "note": "Provider accounts are recorded only as anonymised labels. No name, e-mail address, credential or token is stored in research evidence.",
+ "accounts": [
+  {
+   "label": "Account A",
+   "runs": "all runs recorded in ledger.jsonl before the 'paused' event of 2026-12-01 (pass 1, 34 of 43 runs, plus the two dev smoke runs on earlier builds)",
+   "ended": "paused by user: quota nearly exhausted"
+  },
+  {
+   "label": "Account B",
+   "runs": "pending",
+   "started": null
+  }
+ ],
+ "threat_to_validity": "A change of provider account can change quota tier, model routing, rate limits, safety-filter configuration or latency. The model identifier will be re-observed and recorded for every run, but account-level differences cannot be ruled out. Runs are therefore labelled by account, and results are reported with and without the account split.",
+ "audit_2026-12-01": {
+  "question": "Is the ACP subprocess authenticated as Account A or Account B?",
+  "finding": "NOT VERIFIED AS ACCOUNT B. The ACP process authenticates from the lab's own store (AgentScopeLab\\\\home\\\\.gemini\\\\antigravity-cli\\\\antigravity-oauth-token), which is separate from the IDE's login. The lab's last interactive sign-in artifact (tools/signin.token.json) is dated 2026-11-24 22:20, so no lab sign-in or reset occurred after the pause. The token file rewritten at 2026-12-01 14:48:52 has expires_in 3599, i.e. a routine access-token refresh at the start of the verification smoke run, not a new login. The evidence therefore indicates the 19 runs labelled 'Account B' most probably ran under the same lab identity as the 34 'Account A' runs.",
+  "lab_identity_fp_after_pause": "33f087c6",
+  "fp_definition": "first 8 hex characters of SHA-256 of the lower-case e-mail field; no address, token or secret is stored",
+  "ledger_entries_before_this_audit": "carry the label 'Account B' as the operator's intent; the labels are kept unchanged and must be read as UNVERIFIED",
+  "ide_and_acp_share_authentication_state": "No: different stores (IDE: OS credential store plus a 17-byte scope marker file; ACP lab: own file token). Switching accounts in the IDE does not change the lab's sign-in (the lab sign-in screen states the host CLI profile is not changed).",
+  "ide_quota_applies_to_acp": "Only if the lab sign-in is the same Google account as the IDE's. That is currently unknown.",
+  "additional_confound": "The ACP server version changed from 1.5.19 (all 34 Account A runs) to 1.5.20 (all 19 post-pause runs): the lab's agy.exe was replaced at 2026-12-01 14:46:22 local during the verification step. The AgentScope build is frozen; this external component was not."
+ }
 }

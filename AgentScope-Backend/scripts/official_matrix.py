@@ -119,12 +119,25 @@ def read_ledger(path):
 
 
 ACCOUNT = {"label": None}
+LAB_TOKEN = Path("/mnt/c/Users/ADMIN/AgentScopeLab/home/.gemini/antigravity-cli/antigravity-oauth-token")
+
+
+def lab_identity():
+    """Anonymised identity of the lab's own Antigravity sign-in: a short one-way fingerprint of the e-mail field and
+    the age of the stored sign-in. The address, tokens and secrets are never read into the record or printed."""
+    try:
+        data = json.loads(LAB_TOKEN.read_text("utf-8"))
+        return {"lab_identity_fp": hashlib.sha256(str(data["id_token_email"]).encode()).hexdigest()[:8]}
+    except (OSError, ValueError, KeyError):
+        return {"lab_identity_fp": None}
 
 
 def append(path, entry):
     # The provider account is recorded only as an anonymised label (Account A, Account B ...), never as a name,
     # e-mail address, credential or token. A label is added to events that concern a run.
     extra = {"account": ACCOUNT["label"]} if ACCOUNT["label"] and "account" not in entry else {}
+    if entry.get("event") in {"started", "finished"}:
+        extra.update(lab_identity())
     with path.open("a", encoding="utf-8") as stream:
         stream.write(json.dumps({"at": now(), **extra, **entry}, ensure_ascii=False) + "\n")
 
