@@ -78,7 +78,7 @@ export function ReadinessStatus({
             {ready
               ? modelMismatch
                 ? `Lab có ${labModelCount}/${hostModelCount} model (khác tài khoản máy chính · bấm Đăng nhập lại lab để đồng bộ)`
-                : `${labModelCount} model ACP khả dụng${readiness?.stale ? ' · cần kiểm tra lại' : ''}`
+                : `${labModelCount} model ACP khả dụng${readiness?.stale ? ' · kết quả kiểm tra đã quá 30 phút' : ''}`
               : readiness?.blocker || 'Chưa kiểm tra.'}
           </small>
         )}
@@ -204,7 +204,7 @@ export default function ResearchControl({
                         : readiness?.state === 'unavailable'
                           ? 'Lab chưa sẵn sàng'
                           : readiness?.stale
-                            ? 'Cần kiểm tra lại'
+                            ? 'Kiểm tra cô lập đã quá 30 phút'
                             : 'Chờ kiểm tra'}
                 </span>
               )}

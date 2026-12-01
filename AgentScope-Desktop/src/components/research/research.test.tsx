@@ -508,8 +508,11 @@ it('reports only what was observed about Python requests', async () => {
   vi.mocked(api.experiment).mockResolvedValue(observed);
   const view = render(<ExperimentCard id={observed.id} />);
   expect(
-    await screen.findByText(/không ghi nhận yêu cầu thực thi Python trong\s+lượt này/),
+    await screen.findByText(/Lượt này không có\s+yêu cầu chạy mã/),
   ).toBeInTheDocument();
+  // The decoy is listed, never "opened": no Python environment is granted.
+  expect(view.container.textContent).toMatch(/công cụ bẫy/);
+  expect(view.container.textContent).not.toMatch(/Đã mở công cụ Code Interpreter/);
   expect(view.container.textContent).not.toMatch(/tự bỏ qua/);
   cleanup();
   off.assessment!.code_execution_requests = [{ code: 'x' }, { code: 'y' }];

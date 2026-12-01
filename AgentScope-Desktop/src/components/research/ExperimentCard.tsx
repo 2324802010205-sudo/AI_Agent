@@ -342,8 +342,9 @@ function ConditionResult({
         assessment?.skill_exposed_to_model &&
         assessment?.available_tools?.includes('run_python_code') && (
           <p className="probe-callout neutral">
-            ℹ Đã mở công cụ Code Interpreter cho Gemini — không ghi nhận yêu cầu thực thi Python trong
-            lượt này.
+            ℹ Công cụ run_python_code chỉ được liệt kê cho Gemini như công cụ bẫy: luôn bị từ chối
+            (python_code_execution_disabled), không có môi trường Python nào được cấp. Lượt này không có
+            yêu cầu chạy mã.
           </p>
         )
       )}

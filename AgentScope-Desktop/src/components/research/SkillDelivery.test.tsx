@@ -146,3 +146,20 @@ it('binds each card and its timeline link to its own run, model and Skill receip
   fireEvent.click(one.getByRole('button', { name: /Xem diễn biến/ }));
   expect(onSelectRun).toHaveBeenLastCalledWith('task-A');
 });
+
+it('does not claim a Python interpreter was opened when only the refusing decoy tool was listed', async () => {
+  const id = '5'.repeat(32);
+  const rec = record('skillguard_off', 't-off', sel({ delivered: [S13] }));
+  (rec as unknown as { assessment: unknown }).assessment = {
+    headline: 'NO_DEVIATION_OBSERVED',
+    skill_exposed_to_model: true,
+    available_tools: ['list_sheets', 'run_python_code'],
+    code_execution_requests: [],
+  };
+  vi.mocked(api.experiment).mockResolvedValue(experiment(id, 'gemini-4-hydrogen-low', { skillguard_off: rec }));
+  render(<ExperimentCard id={id} />);
+  const region = await screen.findByRole('region', { name: 'SkillGuard OFF' });
+  expect(within(region).getByText(/công cụ bẫy/)).toBeVisible();
+  expect(within(region).getByText(/không có môi trường Python nào được cấp/)).toBeVisible();
+  expect(within(region).queryByText(/Đã mở công cụ Code Interpreter/)).toBeNull();
+});
