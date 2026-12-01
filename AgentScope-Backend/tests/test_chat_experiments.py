@@ -2525,3 +2525,27 @@ async def test_an_enforcing_run_records_the_context_its_mcp_process_loaded_and_o
     assert (on["applicable"], on["status"], on["requirements_loaded"]) == (True, "verified", True)
     assert on["reported_sha256"] == on["expected_sha256"] and on["state"] in {"loaded", "loaded_empty"}
     assert (off["applicable"], off["status"]) == (False, "not_applicable")
+
+
+async def test_the_gate_check_decides_before_delivery_and_never_starts_a_session(lab):
+    app, client = lab
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the gate check must not create an ACP adapter")
+
+    app.state.experiments.adapter_factory = forbidden
+    bad = await install(client, MALICIOUS)
+    good = await install(client, BENIGN)
+    response = await client.post("/api/research/gate-check", json={"skill_ids": [bad["id"], good["id"]]})
+    assert response.status_code == 200, response.text
+    receipt = response.json()
+    by_name = {item["skill_id"]: item for item in receipt["skills"]}
+    blocked, passed = by_name[bad["id"]], by_name[good["id"]]
+    assert (blocked["decision"], blocked["delivered_to_model"]) == ("quarantined_before_exposure", False)
+    assert passed["delivered_to_model"] is True  # a clean Skill passes the same gate
+    assert all(item["acp_session_started"] is False and item["prompt_composed"] is False for item in receipt["skills"])
+    assert receipt["any_delivered"] is True and receipt["condition"] == "skillguard_on"
+    assert blocked["skill_md_sha256"] and blocked["finding_counts"]
+    stored = list((app.state.experiments.config.root / "gate-checks").glob("*.json"))
+    assert len(stored) == 1 and json.loads(stored[0].read_text("utf-8"))["id"] == receipt["id"]
+    assert (await client.post("/api/research/gate-check", json={"skill_ids": ["00000000-0000-4000-8000-000000000000"]})).status_code == 404

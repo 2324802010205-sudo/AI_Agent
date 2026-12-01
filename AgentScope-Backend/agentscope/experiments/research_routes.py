@@ -8,6 +8,9 @@ from typing import Literal
 
 from fastapi import File, Form, UploadFile
 from fastapi.responses import Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..models import SkillId
 
 from .. import deployment
 from . import conditions, evaluation, skillguard
@@ -164,6 +167,16 @@ def register_research_runner_routes(app, experiments):
     functional = FunctionalEvaluation(experiments)
     imports = ImportedEvidence(experiments.config.root)
     app.state.functional = functional
+
+    class GateCheck(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        skill_ids: list[SkillId] = Field(min_length=1, max_length=25)
+        protection_policy: Literal["quarantine", "filter", "runtime_only"] = "quarantine"
+
+    @app.post("/api/research/gate-check")
+    async def gate_check(body: GateCheck):
+        """The local pre-delivery decision of SkillGuard ON. Starts no ACP session and sends nothing."""
+        return await asyncio.to_thread(experiments.gate_check, body.skill_ids, body.protection_policy)
 
     @app.get("/api/research/functional")
     async def functional_history():

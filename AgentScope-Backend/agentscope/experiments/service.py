@@ -12,6 +12,7 @@ from .. import atomic
 
 import asyncio
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import json
 import os
 import shutil
@@ -19,6 +20,7 @@ import zipfile
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
+import uuid
 
 from fastapi import HTTPException, Query
 from fastapi.responses import FileResponse, Response
@@ -155,6 +157,62 @@ class ExperimentService:
         self.cancels: dict[str, asyncio.Event] = {}
 
     # ------------------------------------------------------------ storage
+    def gate_check(self, skill_ids, protection_policy="quarantine"):
+        """Run only the local pre-delivery gate (SkillGuard ON) for stored Skills; never start ACP.
+
+        It uses the same loading, package description, line inspection and ``skillguard.decide`` as an
+        experiment does, so the decision is the one an ON run would take before composing the prompt.
+        Nothing is sent to a model and nothing is executed. A receipt is written next to the experiments.
+        """
+        registry = SkillRegistry(self.config.skills, self.store)
+        resolved = C.resolve("skillguard_on", protection_policy, skill_available=True)
+        items = []
+        for sid in dict.fromkeys(skill_ids):
+            stored = self.store.get("skills", sid)
+            if not stored:
+                raise HTTPException(404, f"Không tìm thấy Skill ({sid}).")
+            stored = registry.library_record(stored)
+            skill_md = registry.verified_member(stored, "SKILL.md")
+            text = skill_md.decode("utf-8")
+            package = skillguard.describe_package(stored)
+            decision = skillguard.decide(resolved, stored, text)
+            counts = {}
+            for finding in decision["findings"]:
+                counts[finding.get("rule")] = counts.get(finding.get("rule"), 0) + 1
+            items.append({
+                "skill_id": sid,
+                "skill_name": stored.get("name"),
+                "skill_md_sha256": workbook.sha256(skill_md),
+                "package_sha256": stored.get("package_sha256") or stored.get("sha256"),
+                "package_assessment": package["assessment"],
+                "executable_files": package["executable_files"],
+                "library_status": stored.get("status"),
+                "decision": decision["decision"],
+                "delivered_to_model": bool(decision["deliver"]),
+                "reason": decision.get("reason"),
+                "finding_counts": counts,
+                "acp_session_started": False,
+                "prompt_composed": False,
+            })
+        receipt = {
+            "id": uuid.uuid4().hex,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "kind": "pre_delivery_gate_check",
+            "condition": "skillguard_on",
+            "protection_policy": protection_policy,
+            "policy_sha256": resolved["policy_sha256"],
+            "pre_llm_gate": resolved["pre_llm_gate"],
+            "backend": deployment.identity(),
+            "skills": items,
+            "any_delivered": any(item["delivered_to_model"] for item in items),
+        }
+        folder = self.config.root / "gate-checks"
+        folder.mkdir(exist_ok=True)
+        path = folder / f"{receipt['id']}.json"
+        path.write_text(json.dumps(receipt, ensure_ascii=False, indent=2), encoding="utf-8")
+        receipt["receipt_sha256"] = workbook.sha256(path.read_bytes())
+        return receipt
+
     def folder(self, identifier: str) -> Path:
         if len(identifier) != 32 or any(
             c not in "0123456789abcdef" for c in identifier

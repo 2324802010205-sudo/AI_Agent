@@ -57,7 +57,8 @@ def is_research_write(path):
         return False
     return (
         path in {"/api/experiments", "/api/research/functional", "/api/research/python-verification",
-                 "/api/research/readiness/check", "/api/research/readiness/signin"}
+                 "/api/research/readiness/check", "/api/research/readiness/signin",
+                 "/api/research/gate-check"}
         or path.startswith(("/api/isolated-lab/", "/api/evaluation/", "/api/lab/"))
         or bool(re.fullmatch(r"/api/(?:conversations/[^/]+/messages|skills/[^/]+/isolated-reviews)", path))
     )
