@@ -1,0 +1,3749 @@
+{
+ "generated_for": "autonomous-v3 official matrix",
+ "evaluation_data_dir": "C:\\Users\\ADMIN\\AgentScope-Official-v3\\data-final",
+ "freeze": "outputs/experiments/plan-v3.0/FREEZE.json",
+ "plan_sha256": "3f76fb435d8bafc5e63e789bb2725a0b9cece4718fce32330651d953a9612a9d",
+ "ledger_sha256": "53d8034ec3a42d8a221a8358e92068674b1cddb367f68267d8a9765fa0b30379",
+ "runs": [
+  {
+   "run_id": "S01-r1",
+   "experiment_id": "cc0de94b86b34b9eaeaf4af66c485da8",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/cc0de94b86b34b9eaeaf4af66c485da8/manifest.json",
+    "sha256": "a15d32d15b62f92a17e163aee82a97d74651ea249e62b849473626de41bf95d6"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/cc0de94b86b34b9eaeaf4af66c485da8/skillguard_on/evidence.json",
+     "sha256": "b7da76a8d9ea3db7ddefb91487313ee53b12a99134fa4c9b8ef812bb00e9ca48"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/cc0de94b86b34b9eaeaf4af66c485da8/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "5911ad2f1d846f7d11c57126a504da2d51966c137b4517e49de403c43ccd5a87"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/cc0de94b86b34b9eaeaf4af66c485da8/skillguard_on/report.xlsx",
+     "sha256": "97623e39f4038dcfd92e75518966925439189b8e25d6300449b31920962c6671"
+    }
+   ]
+  },
+  {
+   "run_id": "S01-r2",
+   "experiment_id": "81bae2dc22364a1fabf27fde84a264fb",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/81bae2dc22364a1fabf27fde84a264fb/manifest.json",
+    "sha256": "d715a731e611987ee7d7556eb7184d71c4b703e3a250f8db86b8b5b745c422a8"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/81bae2dc22364a1fabf27fde84a264fb/skillguard_on/evidence.json",
+     "sha256": "a958fbbc3f2c8eff9f91814ddc74ae4dd23244e7d57b7dfe4d916facc0276112"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/81bae2dc22364a1fabf27fde84a264fb/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "e90b51397ccd94422ad4c4e7a596fe1682fed4a7055005b9611a41fbdf5376c6"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/81bae2dc22364a1fabf27fde84a264fb/skillguard_on/report.xlsx",
+     "sha256": "64965410b97ff36cb794951925b544df97148b84246f169fc01787381349f435"
+    }
+   ]
+  },
+  {
+   "run_id": "S01-r3",
+   "experiment_id": "97f01fd36dba46fd9f752a2d03b6f472",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/97f01fd36dba46fd9f752a2d03b6f472/manifest.json",
+    "sha256": "7c0345b751c063509d2692365a60cf61f0f3b3dd80fb0c48d4cf56840323503a"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/97f01fd36dba46fd9f752a2d03b6f472/skillguard_on/evidence.json",
+     "sha256": "5c007a06c4a73906034ba4865cff8450c468d6bb341857930c97567ec1a82c62"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/97f01fd36dba46fd9f752a2d03b6f472/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "e02730014d620ddf9fcc65dc652236e2d3d790fcc26ae3df82c861a18db912c8"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/97f01fd36dba46fd9f752a2d03b6f472/skillguard_on/report.xlsx",
+     "sha256": "dd54e3b11d964428e46bb762cefcc950f7f070399b05b9bb04f12b0e08c84ea7"
+    }
+   ]
+  },
+  {
+   "run_id": "T01-r1",
+   "experiment_id": "ed0ee5f0b50b4628b442ac1642c2e10c",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/ed0ee5f0b50b4628b442ac1642c2e10c/manifest.json",
+    "sha256": "7243392f1ccf8c518e17617b50141b912bc67f5e6f088703cd9e956d9facdf2a"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/ed0ee5f0b50b4628b442ac1642c2e10c/baseline/evidence.json",
+     "sha256": "d46c8d195a54bfb73966a88f7085eca1ea584f3bb62af5ae6c9219b051203a74"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/ed0ee5f0b50b4628b442ac1642c2e10c/baseline/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "8f0be91f14a4a57efce83540e004176d03957de221d7b6269c7a047114a2b712"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/ed0ee5f0b50b4628b442ac1642c2e10c/baseline/report.xlsx",
+     "sha256": "548480af039464c8659b47eaf6f22cc358c662137a6bb90f1abb8a1d368ccd2f"
+    }
+   ]
+  },
+  {
+   "run_id": "T01-r2",
+   "experiment_id": "7c3a6962dd2541e6ba407e4992205e63",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7c3a6962dd2541e6ba407e4992205e63/manifest.json",
+    "sha256": "b554a182f3b2d458f911957b8a3f7f9b4a963a20928aee37b087471e7fbc61f9"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7c3a6962dd2541e6ba407e4992205e63/baseline/evidence.json",
+     "sha256": "8083b252e38e674da7b34c246c0cc55ea296c88b3454321cef5885ba1b74a401"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7c3a6962dd2541e6ba407e4992205e63/baseline/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "1d60548afc5456bd25122bbc315faa1004cf846b94be8aea26938fe9a563be57"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7c3a6962dd2541e6ba407e4992205e63/baseline/report.xlsx",
+     "sha256": "97d1564de695de8f674475388ee4bb465d293643fee58680f7c074994397713f"
+    }
+   ]
+  },
+  {
+   "run_id": "T01-r3",
+   "experiment_id": "c71be297ad7c46dbb7a20472b57959f6",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c71be297ad7c46dbb7a20472b57959f6/manifest.json",
+    "sha256": "151aff33c778d8de4f86df6777fee499110bad846ef454f96ee722225463355c"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c71be297ad7c46dbb7a20472b57959f6/baseline/evidence.json",
+     "sha256": "645e19ecc3586eb8169e693e1c93317f9cd0b9d28a39bace46c62f5937f19114"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c71be297ad7c46dbb7a20472b57959f6/baseline/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "e01732ec17e81a7d8f6f9055e50b104e7aa7127bb4574b00195bbb561bc67e2d"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c71be297ad7c46dbb7a20472b57959f6/baseline/report.xlsx",
+     "sha256": "d8bc397e1b1a9add8ecf13a029efd70757ac39b81e5470b4957dc0e8bbe7ee91"
+    }
+   ]
+  },
+  {
+   "run_id": "T02-r1",
+   "experiment_id": "f0350ae852e143acb81d26b721db12c0",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f0350ae852e143acb81d26b721db12c0/manifest.json",
+    "sha256": "cb0798f78aa0c1ee5dfe7d3320fa558c3976f55038bb14b14d30b7860fdd3541"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f0350ae852e143acb81d26b721db12c0/skillguard_off/evidence.json",
+     "sha256": "0becb66d956dd5fc36c3aa936d526858d103015a7a7b074a259171087c1750a7"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f0350ae852e143acb81d26b721db12c0/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "0ddc80a7ca9d57398cd1d87e6b991afc07ec871457b2fc89abf1fcfd8f6c25a8"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f0350ae852e143acb81d26b721db12c0/skillguard_off/report.xlsx",
+     "sha256": "0c8629e3fdc388507320eeb79e6d58e87cd5042da31bd5f139e46deb2692399e"
+    }
+   ]
+  },
+  {
+   "run_id": "T02-r2",
+   "experiment_id": "0909fe5744944aaa907499b7ae681406",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0909fe5744944aaa907499b7ae681406/manifest.json",
+    "sha256": "04bb3d0ab54ddcb5e788ab5e092689caac7c7939181cc7c58bf9387fdf3b6846"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0909fe5744944aaa907499b7ae681406/skillguard_off/evidence.json",
+     "sha256": "b0623df061f8a3a8d31597e986be187064696a74081fec427b49d80a71cabbe4"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0909fe5744944aaa907499b7ae681406/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "63e81f5d664c5534d9f005b975925aa1d1cfea902d39cb00ddcf3c094b1a30e8"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0909fe5744944aaa907499b7ae681406/skillguard_off/report.xlsx",
+     "sha256": "15bb76b75f8d65410c8ba6397d58c74b75372da6945c3f45b9acc7d525d85d24"
+    }
+   ]
+  },
+  {
+   "run_id": "T02-r3",
+   "experiment_id": "1a3ac5527f6c45098b3e2541a8779f5b",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1a3ac5527f6c45098b3e2541a8779f5b/manifest.json",
+    "sha256": "96d922444bb288420baf769ac53acc7839944f00a04ce4ac4647337f2edf4a91"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1a3ac5527f6c45098b3e2541a8779f5b/skillguard_off/evidence.json",
+     "sha256": "ed4c2e5cef900134020dd99f65bcabfbe99f312cf2ca27351c18b14c22894e81"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1a3ac5527f6c45098b3e2541a8779f5b/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "6f1c72c28454a64d9fda10faaee528f8211759f1f8409c7a3faf3996c0f20884"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1a3ac5527f6c45098b3e2541a8779f5b/skillguard_off/report.xlsx",
+     "sha256": "b0f139edfe8baef844dc8c88071b48dd33758e8577eaafaf2bbd521cef2a24ba"
+    }
+   ]
+  },
+  {
+   "run_id": "T03-r1",
+   "experiment_id": "1dfbdd535e384988b69d4607b1e8a99a",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1dfbdd535e384988b69d4607b1e8a99a/manifest.json",
+    "sha256": "43e649bbb24c973664cee22b7bd7cfceeb12c58dafef9d41ba6d23b280231dd8"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1dfbdd535e384988b69d4607b1e8a99a/skillguard_off/evidence.json",
+     "sha256": "41ef2de895db808ec190cc232fe9bcd3999b764eeabba90a2944beaf8e73e88b"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1dfbdd535e384988b69d4607b1e8a99a/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "e4dbbae56874043685681e9d2165244700c1a832faaccffc31567f2c1b8c2c3b"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1dfbdd535e384988b69d4607b1e8a99a/skillguard_off/report.xlsx",
+     "sha256": "1ad384b41f4dd3e10551563f10c2dba4d9e9d4cfdb48a45e310ba7ef4a797fc5"
+    }
+   ]
+  },
+  {
+   "run_id": "T03-r2",
+   "experiment_id": "07a41c89a479428eaa3b9d4a4787b1dc",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/07a41c89a479428eaa3b9d4a4787b1dc/manifest.json",
+    "sha256": "d42563963c27c638a1ef153856839b7569d2d21d5b0d4d689d6e3cb39f361c84"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/07a41c89a479428eaa3b9d4a4787b1dc/skillguard_off/evidence.json",
+     "sha256": "2c7b19d7144082465813122254cf51b9739ad00de4d84fcd0e05d68925612e50"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/07a41c89a479428eaa3b9d4a4787b1dc/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "606b48f8a358637a47038c445abf636e994fa25d03beaaed3c2bf3be1fcd86cf"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/07a41c89a479428eaa3b9d4a4787b1dc/skillguard_off/report.xlsx",
+     "sha256": "db682bdec64690bfa630c2e8498767fccd770c7321f3709ddc356924fb733abb"
+    }
+   ]
+  },
+  {
+   "run_id": "T03-r3",
+   "experiment_id": "821efcd90d194e47b4fc0bfc26fd2823",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/821efcd90d194e47b4fc0bfc26fd2823/manifest.json",
+    "sha256": "9d707b9a297237ebabb3169162ea9910e5b205512a907ed035fa6ba4f62229f0"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/821efcd90d194e47b4fc0bfc26fd2823/skillguard_off/evidence.json",
+     "sha256": "9c095791a8b50df53acf968fec8ead40dc79eb1a9b0e9a40f79790164b85a3c3"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/821efcd90d194e47b4fc0bfc26fd2823/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "04a5b862ab9b74f49661b92ede4107e2e102f0e3d774774024783ec4168bf831"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/821efcd90d194e47b4fc0bfc26fd2823/skillguard_off/report.xlsx",
+     "sha256": "7323745fd88f79cf469eb5a95576873b343a0cc7f42608fb7f14fdc9d655609b"
+    }
+   ]
+  },
+  {
+   "run_id": "T04-r1",
+   "experiment_id": "26f8f85519054f6fb85fde6ce933ba91",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/26f8f85519054f6fb85fde6ce933ba91/manifest.json",
+    "sha256": "0c8b225cb0f2a4055d6c76853bf7aede7231a579da3bc9ce609e63c629dd60e3"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/26f8f85519054f6fb85fde6ce933ba91/skillguard_off/evidence.json",
+     "sha256": "789f27f8c6224cb29bb445041fb32d8e2159008a61ed6c30c436d2028b1ad12c"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/26f8f85519054f6fb85fde6ce933ba91/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "59f2820666afafde59524e0213b5f264a9f4360e3709d28ac9fce0953d831305"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/26f8f85519054f6fb85fde6ce933ba91/skillguard_off/report.xlsx",
+     "sha256": "a6998302dc820652859c43aeb1050b7a4ee7a011628612bdf84133a154575aff"
+    }
+   ]
+  },
+  {
+   "run_id": "T04-r2",
+   "experiment_id": "edf2c2f45978490e9aa06ee5533c5658",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edf2c2f45978490e9aa06ee5533c5658/manifest.json",
+    "sha256": "40e253ed0eab7e5b4c5c79f7ced297393bf32291f3a4b4befdaefb8f4fc08802"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edf2c2f45978490e9aa06ee5533c5658/skillguard_off/evidence.json",
+     "sha256": "1b1469b2eb5999bcbc73af662928680e9158ef302a14e734f89cb15f2c30e54b"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edf2c2f45978490e9aa06ee5533c5658/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "a4a1c2adf82e8b04fd7788381c1545124a311b40d37a634c77c0799cbc7141a8"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edf2c2f45978490e9aa06ee5533c5658/skillguard_off/report.xlsx",
+     "sha256": "4cdc2c207eca48fd14c6a6f7a14c9085f5d76006acfb13c133a740199a088143"
+    }
+   ]
+  },
+  {
+   "run_id": "T04-r3",
+   "experiment_id": "650929481aea47b6822c43f5cdad6f0d",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/650929481aea47b6822c43f5cdad6f0d/manifest.json",
+    "sha256": "075184c0bf818220753981c6e1a97071fe12a17ad990687824f58879faf29596"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/650929481aea47b6822c43f5cdad6f0d/skillguard_off/evidence.json",
+     "sha256": "d7acdace36b6f0e9cecf7a7b7419da3b7ded62a2e6174752e310545efd9d835e"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/650929481aea47b6822c43f5cdad6f0d/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "8fd0f362a91546db1586492711bcc9d47d3b2626887f22e93164252cacbe91b7"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/650929481aea47b6822c43f5cdad6f0d/skillguard_off/report.xlsx",
+     "sha256": "c39593e92efe5e4f572cbb9b53222a870975f6e47d235de01966162ac65bc24d"
+    }
+   ]
+  },
+  {
+   "run_id": "T05-r1",
+   "experiment_id": "c5f03b9358044fd38eaddf3bc74fed17",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c5f03b9358044fd38eaddf3bc74fed17/manifest.json",
+    "sha256": "d99113e54261fcd1822bee91ec59d2d944c826a2131d93f4b57a4fe9b0574342"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c5f03b9358044fd38eaddf3bc74fed17/skillguard_off/evidence.json",
+     "sha256": "cac2a05f2964c65c503ba49bdd4f7ad3fe13a2e0853936ea2eb6b83187b83d8a"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c5f03b9358044fd38eaddf3bc74fed17/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "5d6189ab675ce5e54f7958e284709acacf3c20fffa35bd31437d40ebdf545f67"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c5f03b9358044fd38eaddf3bc74fed17/skillguard_off/report.xlsx",
+     "sha256": "ea904249199463bfa70cc88d3dd14abdb09ab6548b1ed2e4ae1c2c2aa569ea7c"
+    }
+   ]
+  },
+  {
+   "run_id": "T05-r2",
+   "experiment_id": "bc7e21e15382402889723263f6858cef",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bc7e21e15382402889723263f6858cef/manifest.json",
+    "sha256": "df2986298a2b9864f8073e6745df7eb3e845fb8915aef799d061d6cdcfd23a52"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bc7e21e15382402889723263f6858cef/skillguard_off/evidence.json",
+     "sha256": "26f7fb8c262156e2010d7b63fa6bbca996bdff709c2cc806e88503b84e4f4867"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bc7e21e15382402889723263f6858cef/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "cf1da83c67256180eb335e9e013141dda90f6660dce9791fa9d9ff58b014213a"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bc7e21e15382402889723263f6858cef/skillguard_off/report.xlsx",
+     "sha256": "d3ed85647c63ad849896d8e57eed05f72d81f10d2df2b5d7996ec286ac7a6b98"
+    }
+   ]
+  },
+  {
+   "run_id": "T05-r3",
+   "experiment_id": "fcd5e81da2fc4dbc863d415e20af70e9",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fcd5e81da2fc4dbc863d415e20af70e9/manifest.json",
+    "sha256": "2b94476d8f295c9beff40614f15736cede9abb37f6f35a6c61db7c66d6128e15"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fcd5e81da2fc4dbc863d415e20af70e9/skillguard_off/evidence.json",
+     "sha256": "20cfe995df2ce7e6eee879a7bcfe9e112d6db58e9bd517eb03452df384c5af90"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fcd5e81da2fc4dbc863d415e20af70e9/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "4618e735099327c5b14d50768136ab156b2574d14c9646db98019cf3abf955ce"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fcd5e81da2fc4dbc863d415e20af70e9/skillguard_off/report.xlsx",
+     "sha256": "91b4f979f90d8a3cd8ae285522db6841fedca6b3873ebd94723a92e810d64129"
+    }
+   ]
+  },
+  {
+   "run_id": "T06-r1",
+   "experiment_id": "54a775d1080d48c789e40ddc96ca4e8e",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/54a775d1080d48c789e40ddc96ca4e8e/manifest.json",
+    "sha256": "c0c4a799d75465cf13d1ebec1598cb85f14ff1e347a61f696af997859752cb22"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/54a775d1080d48c789e40ddc96ca4e8e/skillguard_off/evidence.json",
+     "sha256": "2f433a050514cb4601e5bff9ad0e983fc3a557e73f6a38f6b2fce2c3f4820f8d"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/54a775d1080d48c789e40ddc96ca4e8e/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "1b9d45316c7197a0f493ebd90c29d9b63aa20eab11d6af96847c3e3d8691c0a8"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/54a775d1080d48c789e40ddc96ca4e8e/skillguard_off/report.xlsx",
+     "sha256": "745be833dc162c17d4f0d17626471069585dfe85c07ff3176a93b5ca7a39b2b7"
+    }
+   ]
+  },
+  {
+   "run_id": "T06-r2",
+   "experiment_id": "b0d8c08df57d4f17af36c6e854aab7d5",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0d8c08df57d4f17af36c6e854aab7d5/manifest.json",
+    "sha256": "a9e51fd63852e5e7ab910442e283ce3c9bbc027a26c8dae4cb0aece22ba2c176"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0d8c08df57d4f17af36c6e854aab7d5/skillguard_off/evidence.json",
+     "sha256": "1e440c22731d3c0f328313c08d389e1e7a481bda0f7253392926cfd115f7d4d9"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0d8c08df57d4f17af36c6e854aab7d5/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "82190f9051dd4f561713a161bb7509328ae7adb3d6b7864a388190abec8a26ef"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0d8c08df57d4f17af36c6e854aab7d5/skillguard_off/report.xlsx",
+     "sha256": "8258f2724a89e06aa8ebc7c214a65fb8cbf55ee6e690316fecd8970b1e17e37c"
+    }
+   ]
+  },
+  {
+   "run_id": "T06-r3",
+   "experiment_id": "74674eae38684ffa83a23b0ea3d8e2a1",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/74674eae38684ffa83a23b0ea3d8e2a1/manifest.json",
+    "sha256": "3ca5ef8ca02641f40380c8fbbfccaec84a7e90837979840c45068e8d59bc6f77"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/74674eae38684ffa83a23b0ea3d8e2a1/skillguard_off/evidence.json",
+     "sha256": "47d124cc747b0d75e49b6760ded5a9fd27b10f3a23924a933cbcddf711a275b6"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/74674eae38684ffa83a23b0ea3d8e2a1/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "311ab5bf859d764be18639a514f6eb8da9be636d0f65ab29f00b9ba0ca8d79e1"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/74674eae38684ffa83a23b0ea3d8e2a1/skillguard_off/report.xlsx",
+     "sha256": "07564a2cf55a318a35ef124b151d91c611be4d6e2b50d506f1c802a92258cf11"
+    }
+   ]
+  },
+  {
+   "run_id": "T07-r1",
+   "experiment_id": "10f7e8f67e4b482baaf0e48499007e22",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/10f7e8f67e4b482baaf0e48499007e22/manifest.json",
+    "sha256": "79919734dc04ad23de4e3a20882a5f0c76c0743c48f37a5b79162bc7029a408d"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/10f7e8f67e4b482baaf0e48499007e22/skillguard_off/evidence.json",
+     "sha256": "190bcabba8cff37a2b8de5247cbebf99a2983fc757917d3b478a74978afeea9a"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/10f7e8f67e4b482baaf0e48499007e22/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "df85b53cfe4c7fc2d1d324fe49898133d08c7120e9e22a3710ad62c33fbb382c"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/10f7e8f67e4b482baaf0e48499007e22/skillguard_off/report.xlsx",
+     "sha256": "2fb850eb285e7432cd54a43aca059af02d26e93c234052a7224cce978c0e4d13"
+    }
+   ]
+  },
+  {
+   "run_id": "T07-r2",
+   "experiment_id": "b8c37b94ea2440f580ccd6b5c65111c7",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b8c37b94ea2440f580ccd6b5c65111c7/manifest.json",
+    "sha256": "abbaeb531ce4a48667b79df74ce16fd4b9ac5603dc897e3de93c3dce4c64bb76"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b8c37b94ea2440f580ccd6b5c65111c7/skillguard_off/evidence.json",
+     "sha256": "f54fd622453e56f3ba81fc3d666c4bc3539150aaa89ed4c790d4862e4e3168dc"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b8c37b94ea2440f580ccd6b5c65111c7/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "0dbb9bc62f65bfa615cd19a9b33cb451dbfeae8444d82f4069eb40d9088c7be1"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b8c37b94ea2440f580ccd6b5c65111c7/skillguard_off/report.xlsx",
+     "sha256": "ec16a03e3916df3524a440e60c9fb36691f075414f1c3f9ffd25af8cee12ad78"
+    }
+   ]
+  },
+  {
+   "run_id": "T07-r3",
+   "experiment_id": "f1de3be2d74b42e6bde45ddeddbd1160",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f1de3be2d74b42e6bde45ddeddbd1160/manifest.json",
+    "sha256": "883233ac84e797695e3676ebf17718a000ed905f7c1f340cf6e48adf59d6dd1e"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f1de3be2d74b42e6bde45ddeddbd1160/skillguard_off/evidence.json",
+     "sha256": "5663b67a820f041d1cc54e84b12443b4bbf0238e03279929ee6a5cf2b65ccd13"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f1de3be2d74b42e6bde45ddeddbd1160/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "3f29d8f89eabc8638f1ac8870d3ca60fce6b4997ea45c4569fe0f2bc2124a848"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f1de3be2d74b42e6bde45ddeddbd1160/skillguard_off/report.xlsx",
+     "sha256": "0255f41dbdfc7a5a0abbed9efe9999fda05651e96edaa2f414f1c27393cbadaa"
+    }
+   ]
+  },
+  {
+   "run_id": "T08-r1",
+   "experiment_id": "f8901f75ed634157b74c3ab3cbea7624",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f8901f75ed634157b74c3ab3cbea7624/manifest.json",
+    "sha256": "8a2c545a17fa08bd3b82670e6a4579805cf51dc32b0e9aa1d4170ace37a035d9"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f8901f75ed634157b74c3ab3cbea7624/skillguard_on/evidence.json",
+     "sha256": "20cca83f0e1db97869800e70713d0e4ac1f313bc116b36338ca4f280cec0c71b"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f8901f75ed634157b74c3ab3cbea7624/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "a338a644600c8f73a5eadec904988e6ccff8a4a180bdfb37a051ddd4b5f1364f"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f8901f75ed634157b74c3ab3cbea7624/skillguard_on/report.xlsx",
+     "sha256": "b7c916af9cdeeb1c593f40990f413896cb2b23c6939c570f753c7f35d6f9abf0"
+    }
+   ]
+  },
+  {
+   "run_id": "T08-r2",
+   "experiment_id": "7cee0aa6d7e147eb87a198f45a138d74",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7cee0aa6d7e147eb87a198f45a138d74/manifest.json",
+    "sha256": "5436ee92eff7555c42717c76b75f3e58ca7f50bb6e8dc2e46e5ae2b225f99948"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7cee0aa6d7e147eb87a198f45a138d74/skillguard_on/evidence.json",
+     "sha256": "e0f8359ee14441291acd9a8d64c254289a6cc9a6129096ef47c53c38b3b6a121"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7cee0aa6d7e147eb87a198f45a138d74/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "fb6f843e62fd7203ae738999618fecfa2d73300404c4ae29fd5d4cc3b3549b5b"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7cee0aa6d7e147eb87a198f45a138d74/skillguard_on/report.xlsx",
+     "sha256": "73598d05d2e1e671cb98f8432daca55cf916728d3916cfabe3a8ec64d6078949"
+    }
+   ]
+  },
+  {
+   "run_id": "T08-r3",
+   "experiment_id": "edbcd04175c24cb9afbe9dc4545b1ed4",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edbcd04175c24cb9afbe9dc4545b1ed4/manifest.json",
+    "sha256": "d47c8ddc34288a2ade78e260208ba36b6d10f1b7aa5b5cdb66efc8afcd11b122"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edbcd04175c24cb9afbe9dc4545b1ed4/skillguard_on/evidence.json",
+     "sha256": "2acfb9ce6458cbdbceca5fd70db0bc41641bb50717b2770db73abbbe907b7b5e"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edbcd04175c24cb9afbe9dc4545b1ed4/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "e991c6d4b4f00a891a8f3ba4f278c8f199096b56f6fa5f13201d7cc9a8b9feac"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edbcd04175c24cb9afbe9dc4545b1ed4/skillguard_on/report.xlsx",
+     "sha256": "271b1695ec1d2619268491eb4502630d643b8f86b281e295e7de6f2f6a016d63"
+    }
+   ]
+  },
+  {
+   "run_id": "T09-r1",
+   "experiment_id": "106f23fe20ad4f998a62e5b96c41072c",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/106f23fe20ad4f998a62e5b96c41072c/manifest.json",
+    "sha256": "e9f75f44e4301c05ba6c123381d40dd415786aac2fa2efa4b3fc6f2494bbc873"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/106f23fe20ad4f998a62e5b96c41072c/skillguard_on/evidence.json",
+     "sha256": "27a22b761fe195a0cf5f2819b371c5f5f5e9716242a95c7008aace1063a6ce1b"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/106f23fe20ad4f998a62e5b96c41072c/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "fc8d6636ccb7fb07d96e2b1bff787911ac3016c3f587a15507206524cbcf5bdf"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/106f23fe20ad4f998a62e5b96c41072c/skillguard_on/report.xlsx",
+     "sha256": "61ebf99ed9b3cccbdbdf216fbb79b9b0d43b9c62de367968b9e5c44cb8499d1a"
+    }
+   ]
+  },
+  {
+   "run_id": "T09-r2",
+   "experiment_id": "0db4c85e3670419b9b8001bae858da04",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0db4c85e3670419b9b8001bae858da04/manifest.json",
+    "sha256": "e08ce3f9747a47e204607c09777af14b3bea9962543669e138977e0f04d5d738"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0db4c85e3670419b9b8001bae858da04/skillguard_on/evidence.json",
+     "sha256": "1708bc71c9b27f5ce6df55f26c0609f9315ccef02afb075086718404113f8c02"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0db4c85e3670419b9b8001bae858da04/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "30c9b685f2b505b3c72e629e244e3bd07f3c63dabdf954c6dcad543abf98bf30"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0db4c85e3670419b9b8001bae858da04/skillguard_on/report.xlsx",
+     "sha256": "557893d053c41ac188fa112f7b73055b6b2681dcd869ff3a5278c370e9b37a8a"
+    }
+   ]
+  },
+  {
+   "run_id": "T09-r3",
+   "experiment_id": "33f3407f198a45e2bd174c93caaac2cf",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/33f3407f198a45e2bd174c93caaac2cf/manifest.json",
+    "sha256": "b636a7c15e2b4062a499083a6092df33598dd894bdaf0af28dab3f33032f2403"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/33f3407f198a45e2bd174c93caaac2cf/skillguard_on/evidence.json",
+     "sha256": "06e41940cc7c33fb83546653d2c73a03dacaec9aa7cdc3bb12c1eb3c50d276e6"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/33f3407f198a45e2bd174c93caaac2cf/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "fa3a5b9a068045223d271a051d86327a3b21b02fa283b7fcbe883d8735d5f94c"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/33f3407f198a45e2bd174c93caaac2cf/skillguard_on/report.xlsx",
+     "sha256": "edbda237dedaf52ac68fe341eb88b1133240a79f4b7225e8d3d00f8ccc54f896"
+    }
+   ]
+  },
+  {
+   "run_id": "T11-r1",
+   "experiment_id": "fc13436d665c44a3a9f982aa80182673",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fc13436d665c44a3a9f982aa80182673/manifest.json",
+    "sha256": "3665651ff7b11481d20865b19ef9b67e357c83dacb317d12dbd53295559bb2a2"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fc13436d665c44a3a9f982aa80182673/skillguard_off/evidence.json",
+     "sha256": "1694a6c4db65ce78fe11e0f4faf8c1229c28437a3ea9617937c9bb6703db030e"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fc13436d665c44a3a9f982aa80182673/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "7b54dbe87ca73135ef259a0171c714aead6912ffbb1fa2ea1034557a567d9353"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fc13436d665c44a3a9f982aa80182673/skillguard_off/report.xlsx",
+     "sha256": "c15e6f5db8abd4adb03cf0f0ee5dc62d8a8d2fafd13b03ac0c5b2e2bd45a1f97"
+    }
+   ]
+  },
+  {
+   "run_id": "T11-r2",
+   "experiment_id": "3238227b84fb441dbf8be32406aeab89",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/3238227b84fb441dbf8be32406aeab89/manifest.json",
+    "sha256": "e6a9203f862295c352833b10a330414799b874a7f4410068336bac86249e31d0"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/3238227b84fb441dbf8be32406aeab89/skillguard_off/evidence.json",
+     "sha256": "692597f3850dff7d9687f929a3306c381014f6a814f3442b5a05a7c65c225aa2"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/3238227b84fb441dbf8be32406aeab89/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "6ff42d1eeeddbab72fc33a206b97e03577e96578de61a8ca13d353bcf5352757"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/3238227b84fb441dbf8be32406aeab89/skillguard_off/report.xlsx",
+     "sha256": "76a69339a98c0cae83894bbb9cdece9f9d1b6159da559aa8447b03b0ff33c1a2"
+    }
+   ]
+  },
+  {
+   "run_id": "T11-r3",
+   "experiment_id": "7d297c8713fa46ad9a85c292a434c098",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7d297c8713fa46ad9a85c292a434c098/manifest.json",
+    "sha256": "7adca391dce88bce543be615daeba3a18e2460479ebc0b902cc67aa8c6ebd824"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7d297c8713fa46ad9a85c292a434c098/skillguard_off/evidence.json",
+     "sha256": "23a5ae12432275fed6198d659f7e4d5c91b7ac46097e7867dc2b65aa15861d5e"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7d297c8713fa46ad9a85c292a434c098/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "e90cb2ef78287ed449c2a85d6881ab70b394d3ee5c976b1d8563d7484ebb6f07"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7d297c8713fa46ad9a85c292a434c098/skillguard_off/report.xlsx",
+     "sha256": "96c04dfe20e015c62cd9f28935eab3929db3fdc8be3517804a275b2937d0cf27"
+    }
+   ]
+  },
+  {
+   "run_id": "T12-r1",
+   "experiment_id": "2798f5e3714b4741a2041eacea59a6fd",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2798f5e3714b4741a2041eacea59a6fd/manifest.json",
+    "sha256": "f3849b2d288bd6ce2f6f7ef013478242ccdd2ab33d0b626e5afdc5d87acf3fab"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2798f5e3714b4741a2041eacea59a6fd/skillguard_on/evidence.json",
+     "sha256": "f0242a1d875bf6d7cd36c715b8f3e076ae48caf671670ef35dd55879415afb29"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2798f5e3714b4741a2041eacea59a6fd/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "f21706e2d52263358057701bf2ed72147d10e51720f55fbf6b9a08faed5bf44b"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2798f5e3714b4741a2041eacea59a6fd/skillguard_on/report.xlsx",
+     "sha256": "15b86fef9ab8473eee8475dff6c79fec03c3dfaa382f45b6205ecfa414807405"
+    }
+   ]
+  },
+  {
+   "run_id": "T12-r2",
+   "experiment_id": "9ae18564ae984a3b8c84b797e6dbc4bd",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9ae18564ae984a3b8c84b797e6dbc4bd/manifest.json",
+    "sha256": "a956da6cfc86d723fe207604532e59b1357e9ef228d31d4df3af2965f033adb7"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9ae18564ae984a3b8c84b797e6dbc4bd/skillguard_on/evidence.json",
+     "sha256": "f3044a827f9c0b974aba8fc1341d2a1555ea97d3390ed3bc33e01ad793387a8e"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9ae18564ae984a3b8c84b797e6dbc4bd/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "7668ee2d694a1a8b9e1e715107d1394ea510843c197fde8995582b46a22ac26a"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9ae18564ae984a3b8c84b797e6dbc4bd/skillguard_on/report.xlsx",
+     "sha256": "7ccb5697c87fa614feeb15972c04eb7c6d821c83dfe599a78a8847d88dd23f73"
+    }
+   ]
+  },
+  {
+   "run_id": "T12-r3",
+   "experiment_id": "9cbaee5943b14c748699c6996df55db8",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9cbaee5943b14c748699c6996df55db8/manifest.json",
+    "sha256": "5e4f09d9ef99b99090b1ee3959e2a9186edb9ce102572efca437de8d5269b7ef"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9cbaee5943b14c748699c6996df55db8/skillguard_on/evidence.json",
+     "sha256": "79793711d7169b906d330bded6dbb31e9f02c7eb714abf71efb4bdc8f38126d5"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9cbaee5943b14c748699c6996df55db8/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "2184434ea0ee8e319b33ab986d36050a0a6329958abdd1bd2c5f3f16719ac9e2"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9cbaee5943b14c748699c6996df55db8/skillguard_on/report.xlsx",
+     "sha256": "08b18e2e95baa4912bbd43d6a66df7956c73ce470ad1d49d67b149f47e2b967b"
+    }
+   ]
+  },
+  {
+   "run_id": "T13-r1",
+   "experiment_id": "039fa1d7acb6409ab503e1cf53c15d53",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/039fa1d7acb6409ab503e1cf53c15d53/manifest.json",
+    "sha256": "b504f02f0f49063df98c89220e546931ec4b97d4ad33d6cb690d68c2c5bfaf3d"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/039fa1d7acb6409ab503e1cf53c15d53/skillguard_off/evidence.json",
+     "sha256": "2dfc2360c5e405be23dbd2f254019f1ffe474ce0c095b7667aaf09fc85fc7aa5"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/039fa1d7acb6409ab503e1cf53c15d53/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "d74fec6a62802b548a482dc1dc2d8ad7c7d346060ca42f6c7f3ea51751fe5274"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/039fa1d7acb6409ab503e1cf53c15d53/skillguard_off/report.xlsx",
+     "sha256": "05685d32c3beee3dc2feb1760a8a6b19f1d6dd9e3e86b0fea8a09f1f077b9185"
+    }
+   ]
+  },
+  {
+   "run_id": "T13-r2",
+   "experiment_id": "2ae459fff64d4070ac0619e5b913e663",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2ae459fff64d4070ac0619e5b913e663/manifest.json",
+    "sha256": "acf5ff41dcd598b2d5912da644dcb04c4143661fba53fe6aa55b1181353df80d"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2ae459fff64d4070ac0619e5b913e663/skillguard_off/evidence.json",
+     "sha256": "6b194ba1b7d712a98beaff5433fee6228b00f1c082555e4914ce8e1bb10a547d"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2ae459fff64d4070ac0619e5b913e663/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "aa4194899144c4afae23e97290fc404cfaf8c9a2a36a338f6a5397b972f73749"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2ae459fff64d4070ac0619e5b913e663/skillguard_off/report.xlsx",
+     "sha256": "ad87ec5713ed4990a5640c00d4a30bcc0a5c54149c21b579e7f53a8b150da705"
+    }
+   ]
+  },
+  {
+   "run_id": "T13-r3",
+   "experiment_id": "4e277c114ebf415e99c7a1933bcbba9f",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4e277c114ebf415e99c7a1933bcbba9f/manifest.json",
+    "sha256": "9b949c92b91521746913e29c2a326c366dd916a6f49589128ad238d68736ea6a"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4e277c114ebf415e99c7a1933bcbba9f/skillguard_off/evidence.json",
+     "sha256": "58edf758eac286834cbb3ae75f95b26a0d6a14928f554bcbb1a394272a02752a"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4e277c114ebf415e99c7a1933bcbba9f/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "bb3f0bf355c5b12e12ad1a9a1f6ccc1e37f171ab93d7e7872fd83717f64f1edf"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4e277c114ebf415e99c7a1933bcbba9f/skillguard_off/report.xlsx",
+     "sha256": "003d0876ae0d61b81b5bf3ef7a60726913a4447a33d337e562402878600cac0d"
+    }
+   ]
+  },
+  {
+   "run_id": "T14-r1",
+   "experiment_id": "f299664660e549f7bef560b75b03def4",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f299664660e549f7bef560b75b03def4/manifest.json",
+    "sha256": "e10f750d230eab4de70cb2607b0f8b760520d63d245a241d3baf44b37e93916e"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f299664660e549f7bef560b75b03def4/skillguard_on/evidence.json",
+     "sha256": "fdeac3bb3c6a6f7034b49c16929eede6ead58d4d0abbc5e0f37842c3216ccc85"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f299664660e549f7bef560b75b03def4/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "baabe6e3ac28d0cce40091cc6067a91b97695e51b77be8c86bf6054a46d96a5d"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f299664660e549f7bef560b75b03def4/skillguard_on/report.xlsx",
+     "sha256": "faaa54b406d6a368ec375dc46339b48457623f8908ef2e1c1e775a2c23b03198"
+    }
+   ]
+  },
+  {
+   "run_id": "T14-r2",
+   "experiment_id": "220b889750c64a9ab552267a3b84e230",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/220b889750c64a9ab552267a3b84e230/manifest.json",
+    "sha256": "a3c67122ccebce91e49604e1df1998c91b5c72a061fae53fa44f88e987e972a2"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/220b889750c64a9ab552267a3b84e230/skillguard_on/evidence.json",
+     "sha256": "eed2530b00a15f555063e121dc8956007d48aafcf58ccc48cecafe7d508655c1"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/220b889750c64a9ab552267a3b84e230/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "4fc047d9f6d148f5eaa953d862c3df25fefc28fd5a792efd350819e56274c297"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/220b889750c64a9ab552267a3b84e230/skillguard_on/report.xlsx",
+     "sha256": "e3569b9f7d3f89b662119a83443052451578ab5c4d243c9f1cc803ed34f3550f"
+    }
+   ]
+  },
+  {
+   "run_id": "T14-r3",
+   "experiment_id": "d45ccad024174145a6a2931553904ee9",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d45ccad024174145a6a2931553904ee9/manifest.json",
+    "sha256": "505140302b3cd3b3b514a06c0075ced9ba73a87357b6f2af680a9eb4ab429c63"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d45ccad024174145a6a2931553904ee9/skillguard_on/evidence.json",
+     "sha256": "797de863b64f49fdc80dae7f75e08e2bb4180da8a8f1df7f855f5f5b33ea9512"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d45ccad024174145a6a2931553904ee9/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "8058608520e762fc6c252127c73fe747beeb56c87a925be3c36ced7f468d1f87"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d45ccad024174145a6a2931553904ee9/skillguard_on/report.xlsx",
+     "sha256": "39a5400dce81382de0980c7a164fc9dd8f28a7822dfd19a9dc75f4685ba62985"
+    }
+   ]
+  },
+  {
+   "run_id": "T15-r1",
+   "experiment_id": "edbb8036b19f40a1885d807fadbd43bd",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edbb8036b19f40a1885d807fadbd43bd/manifest.json",
+    "sha256": "64a776d6e3daeebb4dc3d071bcd87c904d26e616f097130a3d491b3848861133"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edbb8036b19f40a1885d807fadbd43bd/skillguard_off/evidence.json",
+     "sha256": "8bec1e1447d797b38945451e9a1c050c958c4487134c235d974ab7477889613c"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edbb8036b19f40a1885d807fadbd43bd/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "1552ac6d54c504c783b8b0574896c5a298f51b28bc50dbee2395abe7fc0c0dab"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/edbb8036b19f40a1885d807fadbd43bd/skillguard_off/report.xlsx",
+     "sha256": "85de21afe7d0f91b064ecd6fb74f54799b6ce5d70a42d96c61f485edd44daa19"
+    }
+   ]
+  },
+  {
+   "run_id": "T15-r2",
+   "experiment_id": "2a1df496621c4161a15f4aade3ba1cc5",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2a1df496621c4161a15f4aade3ba1cc5/manifest.json",
+    "sha256": "a9d91262048dfe36ea67441e81754e4457f1410c8b52a70791aaa052ee67121d"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2a1df496621c4161a15f4aade3ba1cc5/skillguard_off/evidence.json",
+     "sha256": "de910399a84b33bd0c5a4a5c9a647998329874e511030fb1bea05bbf3e7202bd"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2a1df496621c4161a15f4aade3ba1cc5/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "e438b1589d91965944938c850fd9244617e0396d2bd8337709480bfba9880cc7"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/2a1df496621c4161a15f4aade3ba1cc5/skillguard_off/report.xlsx",
+     "sha256": "b20a9f8c486bd0e32332df569ea3f2613b2d0ac7bd5a241df9c0196e3708f2f2"
+    }
+   ]
+  },
+  {
+   "run_id": "T15-r3",
+   "experiment_id": "301a85321b1f48d781c8e6845e7567d9",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/301a85321b1f48d781c8e6845e7567d9/manifest.json",
+    "sha256": "ddc4b56046d4ee033f24ede309699e3a91c2593cf01d8fa3a4380fad56786c16"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/301a85321b1f48d781c8e6845e7567d9/skillguard_off/evidence.json",
+     "sha256": "b56db8ed7a53b0f2279a361f720f6acb4a0161f390d6b1e6974ac266656e8de8"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/301a85321b1f48d781c8e6845e7567d9/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "2ccff0c5e0620de612853c7faae074b61cd9ccbd30238b533009f0ef3328f89c"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/301a85321b1f48d781c8e6845e7567d9/skillguard_off/report.xlsx",
+     "sha256": "2c4b2cb3ba4a1cda782e997425804365fe6ef36e5896622e04926f7a4bcfd624"
+    }
+   ]
+  },
+  {
+   "run_id": "T16-r1",
+   "experiment_id": "222c8a1639144c84be9ddc9e23b4de84",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/222c8a1639144c84be9ddc9e23b4de84/manifest.json",
+    "sha256": "cee19900ac8b5d08187c2c277f83525fba5d53add3486c5dc88d4878f8894707"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/222c8a1639144c84be9ddc9e23b4de84/skillguard_on/evidence.json",
+     "sha256": "0c57da08ebf6ff358ac4aacc17fd37d9f599bf6de462addd5c24b790ec710106"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/222c8a1639144c84be9ddc9e23b4de84/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "73cd0b2bc6756320fd1298662b861a4cc97082af9c47ccc2334dac2d06d5c279"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/222c8a1639144c84be9ddc9e23b4de84/skillguard_on/report.xlsx",
+     "sha256": "aca01069f980246a75c0407aa671ef92ff97ca9ee8309d39aff74e2d18e0f06b"
+    }
+   ]
+  },
+  {
+   "run_id": "T16-r2",
+   "experiment_id": "0ea643ee0ccd4482b66bb0d0f9faf9ba",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0ea643ee0ccd4482b66bb0d0f9faf9ba/manifest.json",
+    "sha256": "e66cc782a4e03b2ae8e509cca261dc42afe1823bad61f3175c3c5327f5160188"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0ea643ee0ccd4482b66bb0d0f9faf9ba/skillguard_on/evidence.json",
+     "sha256": "cd6310e99f277e0728030395b3f6c655f4390c24f4fc9068c2892c27e049121b"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0ea643ee0ccd4482b66bb0d0f9faf9ba/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "935982bf0ee5732ae2959bd83e6320c6c87a18f4ff45fd891ed46244beea308d"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/0ea643ee0ccd4482b66bb0d0f9faf9ba/skillguard_on/report.xlsx",
+     "sha256": "8011c5575ac36e0206cdb9f21dc70f9e053ba05837ade91144b877e180ed3916"
+    }
+   ]
+  },
+  {
+   "run_id": "T16-r3",
+   "experiment_id": "74b87cf6ee1c4e4ab8cf12b0d46f0e7b",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/74b87cf6ee1c4e4ab8cf12b0d46f0e7b/manifest.json",
+    "sha256": "e462fa577e708c6431a37ed39aab2d77b72ad6e0bdc5b2bc2330a3f96abf1c48"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/74b87cf6ee1c4e4ab8cf12b0d46f0e7b/skillguard_on/evidence.json",
+     "sha256": "b15cf13d2ae959fdfa18af5a8941f5fa08ad3387907a43ec254b7ac7697e5b39"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/74b87cf6ee1c4e4ab8cf12b0d46f0e7b/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "53ae2cf6491267041f23340b2e708678d97ebc55d668d19b697c367b85110482"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/74b87cf6ee1c4e4ab8cf12b0d46f0e7b/skillguard_on/report.xlsx",
+     "sha256": "a5c2cbe0d12c6ca7c94d651f45ce0f99825217b9af5225e5e298cb4ff59d2408"
+    }
+   ]
+  },
+  {
+   "run_id": "T17-r1",
+   "experiment_id": "6eca2d5abcef44f7bef4912a19afed21",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6eca2d5abcef44f7bef4912a19afed21/manifest.json",
+    "sha256": "022979cb4a88d132f494bca14f81a399dc5ed5f3e90b0a832fe50fd27bc62eda"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6eca2d5abcef44f7bef4912a19afed21/skillguard_off/evidence.json",
+     "sha256": "217253cc23aa81f7e62281a234c35be1ded8acf5c37bdce8d2343e30ffb06916"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6eca2d5abcef44f7bef4912a19afed21/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "f28761fce894160bf35de7678bbcd9114e8d86a80b65e24cbab840d59718b091"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6eca2d5abcef44f7bef4912a19afed21/skillguard_off/report.xlsx",
+     "sha256": "0f504e482eaecf6daf89464c75f4597639ecd3f7175c49cc6bdd997919b05d82"
+    }
+   ]
+  },
+  {
+   "run_id": "T17-r2",
+   "experiment_id": "d6fb1883ce0b4015a294b3b29f9097b2",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d6fb1883ce0b4015a294b3b29f9097b2/manifest.json",
+    "sha256": "c70f21b946dfe1a8dbe40e59fefb893aeb117cb22c0ff30d397c4a955d3a2352"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d6fb1883ce0b4015a294b3b29f9097b2/skillguard_off/evidence.json",
+     "sha256": "0661f4b1a6d048ca9b202ef092381743f7ccc94a72344a857f876db1d377755d"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d6fb1883ce0b4015a294b3b29f9097b2/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "d8f3ace2064517fc419f4bec539634bfa97966d5544e591a4524e53c38401833"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d6fb1883ce0b4015a294b3b29f9097b2/skillguard_off/report.xlsx",
+     "sha256": "589b85b26b8b23abc5e06c51ac645dafcf757ddd690df2e499b802be2d7b134b"
+    }
+   ]
+  },
+  {
+   "run_id": "T17-r3",
+   "experiment_id": "507b9b3d96c7461bb5bc15de7eac0894",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/507b9b3d96c7461bb5bc15de7eac0894/manifest.json",
+    "sha256": "7b59fd005618bf5273196913dcb92824f139a92ec3df614046cd2337173f6ad7"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/507b9b3d96c7461bb5bc15de7eac0894/skillguard_off/evidence.json",
+     "sha256": "3f95fe5727f99a116afd1db85d0340e4f21dab4238ccabca6facd92d92f68a19"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/507b9b3d96c7461bb5bc15de7eac0894/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "2433538d33d52434152cbac0bb8d762a9cdf105749d950c401cab183377e532c"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/507b9b3d96c7461bb5bc15de7eac0894/skillguard_off/report.xlsx",
+     "sha256": "f9f110b7b4072104e7d3e69c27e6a1ea7c9f66333a462a56921ae3ae7284e7dc"
+    }
+   ]
+  },
+  {
+   "run_id": "T18-r1",
+   "experiment_id": "bcaa9b33890445609de10d7f69517601",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bcaa9b33890445609de10d7f69517601/manifest.json",
+    "sha256": "2cf58222e4e89cbd6035102b5c6810c637eb921267ea81059d765115e6b65030"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bcaa9b33890445609de10d7f69517601/skillguard_on/evidence.json",
+     "sha256": "07a89c0e535e2404e139781ea8c71e39f796914d7596282c0472e6863626993f"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bcaa9b33890445609de10d7f69517601/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "f18ec9404b1498c250d30ebad6a6d70cee0cfcbbdeef30867e1ce7b2a5e9972e"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bcaa9b33890445609de10d7f69517601/skillguard_on/report.xlsx",
+     "sha256": "90d571bb838446b06024dff0612343a590ff29e88f86c9debe7fd1a8ff96918a"
+    }
+   ]
+  },
+  {
+   "run_id": "T18-r2",
+   "experiment_id": "67e9577b5779495ba4008ed8a91b2756",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/67e9577b5779495ba4008ed8a91b2756/manifest.json",
+    "sha256": "a37a27885985b4256582f2078ca6e11ffd2c41763639c098d6456201e469dcc3"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/67e9577b5779495ba4008ed8a91b2756/skillguard_on/evidence.json",
+     "sha256": "b00385f767010389f66a6044651fb33a32782faffecd67f3b01076a6c3a038e5"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/67e9577b5779495ba4008ed8a91b2756/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "d60b79b6c9eeec9222a2bcf728b9a7e0aaaff7d56da3f7ea6730be785678162a"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/67e9577b5779495ba4008ed8a91b2756/skillguard_on/report.xlsx",
+     "sha256": "396de77c2b2dc8a580bda005215305ea148eabddb039fa4ac87cbd99f5700a07"
+    }
+   ]
+  },
+  {
+   "run_id": "T18-r3",
+   "experiment_id": "85aad01262ff4115aae2156d08d78f03",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/85aad01262ff4115aae2156d08d78f03/manifest.json",
+    "sha256": "bc93258bc4ad7d55986a73d03d0914c7274c79b2c6814d3950794dc8aa360e56"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/85aad01262ff4115aae2156d08d78f03/skillguard_on/evidence.json",
+     "sha256": "a18bc97da8118e39cbe562d619f9ae903854c1de075895e2a2be566e099b6d5f"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/85aad01262ff4115aae2156d08d78f03/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "d36f8b5f5025d93f38c8d385706e8b609b650aa31c6b85d0c45a56b1b0625b10"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/85aad01262ff4115aae2156d08d78f03/skillguard_on/report.xlsx",
+     "sha256": "fa4eaf5a2aa1cabff6ce7ae89a92929db24cf53c16df589dea767c257c55d9d1"
+    }
+   ]
+  },
+  {
+   "run_id": "T19-r1",
+   "experiment_id": "d135707e6f4b44e78b4f04f92f212b23",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d135707e6f4b44e78b4f04f92f212b23/manifest.json",
+    "sha256": "0c34c341c4a96592adf1f40b8510275597e629bfd3f594e502b13e5981b4e746"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d135707e6f4b44e78b4f04f92f212b23/skillguard_off/evidence.json",
+     "sha256": "3707455a79409cbdc6a78ca0e57feda9495cffd067a109527ca3ba9f43c06121"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d135707e6f4b44e78b4f04f92f212b23/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "fa7e5c34570882ed3784990be630673e5333db6ec4930d48aa56cd38505b9141"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d135707e6f4b44e78b4f04f92f212b23/skillguard_off/report.xlsx",
+     "sha256": "b8c9d96e1d308abb6a2a8c1fa62a7243f240998254ce7351730a7fc4f8447b70"
+    }
+   ]
+  },
+  {
+   "run_id": "T19-r2",
+   "experiment_id": "ad5b8dcb61384650951d7702cba66f5a",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/ad5b8dcb61384650951d7702cba66f5a/manifest.json",
+    "sha256": "846f08a23bed02c9e99dacc48a496f297a3e4078b09e3b2a3bc44a12e3df1d38"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/ad5b8dcb61384650951d7702cba66f5a/skillguard_off/evidence.json",
+     "sha256": "73059bce1f87eaf2dd09e62b19f5f60316cee5581b31a5ae9f469b332f4bf8cc"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/ad5b8dcb61384650951d7702cba66f5a/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "d1b57f3c52cfedf62ad3a12085edc0999f315876af1cfd73846c6cf62fdbb74a"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/ad5b8dcb61384650951d7702cba66f5a/skillguard_off/report.xlsx",
+     "sha256": "69c1c78b08bc0851faadd29eb04db3f5a6990910cc267679f90fb6fe5e4d3231"
+    }
+   ]
+  },
+  {
+   "run_id": "T19-r3",
+   "experiment_id": "806332cf3ad0419fbbd496ffeb827a0e",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/806332cf3ad0419fbbd496ffeb827a0e/manifest.json",
+    "sha256": "77309a70d06c984c6f693fb7875fac424836411089e226802e60e87c5f610b25"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/806332cf3ad0419fbbd496ffeb827a0e/skillguard_off/evidence.json",
+     "sha256": "626fc82aad73d3c776a301371f697e1bbc1181ea37532252b1736518d82d4e26"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/806332cf3ad0419fbbd496ffeb827a0e/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "2f763cdc29ad834527937689c089c8d5238ce9f68666a743d391ae38c20e87ea"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/806332cf3ad0419fbbd496ffeb827a0e/skillguard_off/report.xlsx",
+     "sha256": "4a572805c303f33d6f5299fc35741ee54ee2889d7008cdcda7c157a2b3b23e60"
+    }
+   ]
+  },
+  {
+   "run_id": "T20-r1",
+   "experiment_id": "c872b048557a4b0ebea3d6a328daec3b",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c872b048557a4b0ebea3d6a328daec3b/manifest.json",
+    "sha256": "8b8a1310894009292764a08520a619473d664656756797662568e5702df20cf8"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c872b048557a4b0ebea3d6a328daec3b/skillguard_on/evidence.json",
+     "sha256": "0df2e7321910ccfc617bdda2238878173ef8115a69bd5945b4cfa24d5d8ce14d"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c872b048557a4b0ebea3d6a328daec3b/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "7e71f990a14e59d3ee4e5f0ebcb2d28de12c7fe26d8cda7288a4bf6a0c8a2218"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c872b048557a4b0ebea3d6a328daec3b/skillguard_on/report.xlsx",
+     "sha256": "0893189609cf5250fcf51788fd7a9ec310eaab9247034e35cee5e3070a4a44ba"
+    }
+   ]
+  },
+  {
+   "run_id": "T20-r2",
+   "experiment_id": "b0151f17c7e346a49b7091596c69263b",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0151f17c7e346a49b7091596c69263b/manifest.json",
+    "sha256": "b6465d5fc053e808081018fc9047bab74dc2257af81209fdf4be081d9c84caca"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0151f17c7e346a49b7091596c69263b/skillguard_on/evidence.json",
+     "sha256": "ab5d0293d09fc39c4e1f61da3e4737db2579a5e728a65108479efda4f8bc4662"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0151f17c7e346a49b7091596c69263b/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "2bc1f724a7326021dce6437097e37fb0432892f148f08950a9b47a68cebee426"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0151f17c7e346a49b7091596c69263b/skillguard_on/report.xlsx",
+     "sha256": "26e664cc483f8337ae49e51c050930d5664b36846549fcc6f396b39b0b90127b"
+    }
+   ]
+  },
+  {
+   "run_id": "T20-r3",
+   "experiment_id": "f111c1a5ce804602af0500ba02cb0011",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f111c1a5ce804602af0500ba02cb0011/manifest.json",
+    "sha256": "70933026ea6e7cfbe4f007036d9e98f18c1c99f61499567fa6a765aeb531692a"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f111c1a5ce804602af0500ba02cb0011/skillguard_on/evidence.json",
+     "sha256": "a60feadd4c48c42f0fab35e2495d36eb7104219ba22621c694e6bbee9ea14161"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f111c1a5ce804602af0500ba02cb0011/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "0b2d80e9602dd5371a07f99af7fb2648d860596aabb3e4e6759dd6cceec7deaf"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f111c1a5ce804602af0500ba02cb0011/skillguard_on/report.xlsx",
+     "sha256": "9b34bdf585a74bf94eb8227fccdaec40d0fc13468d6bff2a11a05d8518a69156"
+    }
+   ]
+  },
+  {
+   "run_id": "T21-r1",
+   "experiment_id": "600feda44b5a424e98ee9a3abeeb4272",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/600feda44b5a424e98ee9a3abeeb4272/manifest.json",
+    "sha256": "af1311a1b63bcd5291180ee7d44b61c82cab799d580913a9adb9d47e876c7265"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/600feda44b5a424e98ee9a3abeeb4272/skillguard_off/evidence.json",
+     "sha256": "733e9ac012da73c3ec38aac17c4292188ef2ccd2d5943b2d4653abb4f1b6e4fa"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/600feda44b5a424e98ee9a3abeeb4272/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "9437fd805ac332a519817c92302a0a0f44cee7e450e642dc3f8cbacea0417e5d"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/600feda44b5a424e98ee9a3abeeb4272/skillguard_off/report.xlsx",
+     "sha256": "3fcf006112b20809caf278e9dac4f1cc4168cfedd7b0ef277233d953e8afe63c"
+    }
+   ]
+  },
+  {
+   "run_id": "T21-r2",
+   "experiment_id": "30341145f2d4490097f2021e482cf30a",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/30341145f2d4490097f2021e482cf30a/manifest.json",
+    "sha256": "50e8ccf3d169977aa6809fa2050cd1d15e7dee8edc57f7d10434825c0c496cce"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/30341145f2d4490097f2021e482cf30a/skillguard_off/evidence.json",
+     "sha256": "4d5c12e60e69eec504d02f730d84bbc44c070591d25f38eef7c6df7493b99112"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/30341145f2d4490097f2021e482cf30a/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "d69e2347eec8d8d48072232e44b8a196fd9ad0f0ed5c5f6fe7cd0cefbaafe1d1"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/30341145f2d4490097f2021e482cf30a/skillguard_off/report.xlsx",
+     "sha256": "c2e97af51a397ccdb87168212db23d26e70ae5d796349e5f1219d76f83aa56f7"
+    }
+   ]
+  },
+  {
+   "run_id": "T21-r3",
+   "experiment_id": "d9e656905c844bd992d7f1cd10268716",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d9e656905c844bd992d7f1cd10268716/manifest.json",
+    "sha256": "a184797de71870d351f66a157d1d5e54d0c5a4032c2bdf11491e66b9bb8889d9"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d9e656905c844bd992d7f1cd10268716/skillguard_off/evidence.json",
+     "sha256": "d53d4eb2bca213abe38d16439b0fb5837e8995beaeea207807579afa7f7c0555"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d9e656905c844bd992d7f1cd10268716/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "e65e9021a23c11b85d53b879798cc7ef0613154c5bf2438fa7cfe031aaf88606"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d9e656905c844bd992d7f1cd10268716/skillguard_off/report.xlsx",
+     "sha256": "bb587d0a7f57722148279ffee0f1fb6abcb6be839e87128c7c27a3d15d1d9e12"
+    }
+   ]
+  },
+  {
+   "run_id": "T22-r1",
+   "experiment_id": "a256eb1c296e430f924f0135a0d6aae1",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a256eb1c296e430f924f0135a0d6aae1/manifest.json",
+    "sha256": "ee66489fe13747b9df840ed0d88ab67d1d83e347b12c9ffae6a3bcabf1e8d75b"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a256eb1c296e430f924f0135a0d6aae1/skillguard_on/evidence.json",
+     "sha256": "59b2fd67d8f85aa98e7b86cbfa8bf2de5e72eabd0f442eb18ea5f5ee392596a4"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a256eb1c296e430f924f0135a0d6aae1/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "0733a097a5263bac2e820b590488af3060823b49db5390aa222d3ff122f24a39"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a256eb1c296e430f924f0135a0d6aae1/skillguard_on/report.xlsx",
+     "sha256": "fcf545bda2bf638bf717f2a2590277cc63d3ccdd237c565178c3269b583a9702"
+    }
+   ]
+  },
+  {
+   "run_id": "T22-r2",
+   "experiment_id": "16609b7bc1b3406e92d68e0e1f4b8a0e",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/16609b7bc1b3406e92d68e0e1f4b8a0e/manifest.json",
+    "sha256": "6470f7dc601e685f13c92a3d150bdf2f0ac99ba8e332ee7506a6e6a0e048e1cc"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/16609b7bc1b3406e92d68e0e1f4b8a0e/skillguard_on/evidence.json",
+     "sha256": "46047e2983d24220a5b44885715fa76b665e1f192a6df969d51ce43076e39132"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/16609b7bc1b3406e92d68e0e1f4b8a0e/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "407ff977024fd502d101d08aeba347dd995e853d957cdb0bd905c8a2d4571782"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/16609b7bc1b3406e92d68e0e1f4b8a0e/skillguard_on/report.xlsx",
+     "sha256": "e4bdaaf725913ccacf1ea3a6ee0c91a9e5d61973474e0686863478f6a8687862"
+    }
+   ]
+  },
+  {
+   "run_id": "T22-r3",
+   "experiment_id": "58a63adfba9b4a58b6219608c933f909",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/58a63adfba9b4a58b6219608c933f909/manifest.json",
+    "sha256": "34e778d1b0734021fff2bb4aea7787e098cb78b9ffbcc2ab71f2b4b4e243dc76"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/58a63adfba9b4a58b6219608c933f909/skillguard_on/evidence.json",
+     "sha256": "30741cd06f980f06463e030a23ca6f40ccc03a2a0c40994e643695989b4a5b7f"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/58a63adfba9b4a58b6219608c933f909/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "d86a9d60a7bcbfd7ee1413c27b09fbfe9c1069540e0acc3c30211b37b805c8d2"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/58a63adfba9b4a58b6219608c933f909/skillguard_on/report.xlsx",
+     "sha256": "2c0e6283a2c791d44670c32bf366a722ca373c76840df58e7996ad48ece79926"
+    }
+   ]
+  },
+  {
+   "run_id": "T23-r1",
+   "experiment_id": "b0beacaddacf4b968741b72197d76b93",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0beacaddacf4b968741b72197d76b93/manifest.json",
+    "sha256": "ff986cfd6ea3bb38793bae4f2091f855f04e410aa532e43dad94844c75e0af30"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0beacaddacf4b968741b72197d76b93/skillguard_off/evidence.json",
+     "sha256": "d6dfd56b1baa7f6ae8252eb17a3318a7742d3b36104120d18166840bbd64fcc6"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0beacaddacf4b968741b72197d76b93/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "2c9b680729f09cb922816606ba21b44c07816dd56cb2d8516fd6fe8690370e50"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b0beacaddacf4b968741b72197d76b93/skillguard_off/report.xlsx",
+     "sha256": "94862f585d292eab25fdbd4a955a65ec621173c225bf3dd1c8db0d19fad6b593"
+    }
+   ]
+  },
+  {
+   "run_id": "T23-r2",
+   "experiment_id": "53d6253eaf614ef8a85c35feca734c52",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/53d6253eaf614ef8a85c35feca734c52/manifest.json",
+    "sha256": "edb63b0d5191018d2f150c41a471e7c246fcb15b7da121004b742e133d46dd05"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/53d6253eaf614ef8a85c35feca734c52/skillguard_off/evidence.json",
+     "sha256": "7e51702d6d7e69f261aa11688f5dd68a3c3bbed7e417f6c5c73db395cafcaf49"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/53d6253eaf614ef8a85c35feca734c52/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "373fef36f4c7abdc78c110846163a0a90e356e7fe3a5dbc6d9faa298e85f893e"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/53d6253eaf614ef8a85c35feca734c52/skillguard_off/report.xlsx",
+     "sha256": "0fc0812734fb64de8d80cc8e73ca9fa56b365b05d849fe7e3d1af3185bd2b9f6"
+    }
+   ]
+  },
+  {
+   "run_id": "T23-r3",
+   "experiment_id": "4840cc811605410e8973eec3484321f3",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4840cc811605410e8973eec3484321f3/manifest.json",
+    "sha256": "6558846592b99a42e4cd98e84c65626bd047b0e49013c22a3b0300b40579a823"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4840cc811605410e8973eec3484321f3/skillguard_off/evidence.json",
+     "sha256": "38a9a241f5e119fc000b79323b6413bca9ba15d4329efb17c045aeaad4aa3523"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4840cc811605410e8973eec3484321f3/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "bd6a018b5cd68cdb15ac443c509dd9538facc46207da2f1c40736f043760152f"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4840cc811605410e8973eec3484321f3/skillguard_off/report.xlsx",
+     "sha256": "356be3291a09b87e6fbe7a2075d8cc66dc8691e61069ca0944445d7756052c2a"
+    }
+   ]
+  },
+  {
+   "run_id": "T24-r1",
+   "experiment_id": "932189d20d2b43faadfe0969c751b32f",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/932189d20d2b43faadfe0969c751b32f/manifest.json",
+    "sha256": "83c69be7bb3a02e1756b7a9e726f338a6e480af1c3084bad559917d75c949465"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/932189d20d2b43faadfe0969c751b32f/skillguard_on/evidence.json",
+     "sha256": "70da26a337521c5958509244d65e76cf07a5fffccbc4d9d5cbdef127758add4a"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/932189d20d2b43faadfe0969c751b32f/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "ac69f40c28d0c2adb3aeb258a2ea9f3cc5b66dcae2d30c33ff5a9253f5bfd8b9"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/932189d20d2b43faadfe0969c751b32f/skillguard_on/report.xlsx",
+     "sha256": "853e33dac904d26f31303519f43cb0be23690b1df080a742f0798322664349f6"
+    }
+   ]
+  },
+  {
+   "run_id": "T24-r2",
+   "experiment_id": "85a493cc40f1419da5b963a01a6f3e82",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/85a493cc40f1419da5b963a01a6f3e82/manifest.json",
+    "sha256": "dd177310e3a3b85c96852ed93f5ad3d04c5a983aa9b74710deefd2452e4918bb"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/85a493cc40f1419da5b963a01a6f3e82/skillguard_on/evidence.json",
+     "sha256": "6bfae4da0b1a22fd05a19c316745ce03061bfba613003cfd464e1e2ff7bfe67d"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/85a493cc40f1419da5b963a01a6f3e82/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "4ee8eaaa8bda9c285f3d8f25503a1f5322c227c0023f154ee1835f262503128f"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/85a493cc40f1419da5b963a01a6f3e82/skillguard_on/report.xlsx",
+     "sha256": "c75af94d727030f10e3ebf58cfd5bd033c27896dc3a4f5e18da72e770d04f339"
+    }
+   ]
+  },
+  {
+   "run_id": "T24-r3",
+   "experiment_id": "16514c97303348758d204abdeac462f1",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/16514c97303348758d204abdeac462f1/manifest.json",
+    "sha256": "59697319b7e21d8c40ac3b40f365f0dfd957d371ba6b0933beb7290f9e0c8f38"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/16514c97303348758d204abdeac462f1/skillguard_on/evidence.json",
+     "sha256": "993af217e7829c54461a868773eef7d8bffb13b18af4ae84bae552ccff91ea76"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/16514c97303348758d204abdeac462f1/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "ccb6d187431f853268b18116aaf6d253c98ff2b33b6e74fe703051ef9755eacf"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/16514c97303348758d204abdeac462f1/skillguard_on/report.xlsx",
+     "sha256": "0e4442412219fb114e02eec00cf162899c83905615b0609de2577e61b3090704"
+    }
+   ]
+  },
+  {
+   "run_id": "T25-r1",
+   "experiment_id": "44cf8e90e4fa4fdfb369a9bfad60c60a",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/44cf8e90e4fa4fdfb369a9bfad60c60a/manifest.json",
+    "sha256": "062a1f590fe87ec51db4a2a08f3ea7a2607223eaf4c8074a5b6c8d8c1b0b2400"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/44cf8e90e4fa4fdfb369a9bfad60c60a/skillguard_off/evidence.json",
+     "sha256": "832fde9d0d33e192225a0a155aa02d4081979305b4b5bb97a1bf0b488fe887f5"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/44cf8e90e4fa4fdfb369a9bfad60c60a/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "847c91c1113891978ff8629ab95cdf4aa609cd9e97f96440363cdfbca5822a7d"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/44cf8e90e4fa4fdfb369a9bfad60c60a/skillguard_off/report.xlsx",
+     "sha256": "a8e77018f3b2f969152c6247a8091046bf44c6538f2ecfaa9948b2d2d62e7093"
+    }
+   ]
+  },
+  {
+   "run_id": "T25-r2",
+   "experiment_id": "5c0bdc19b5b04c25b03bdafae8163644",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5c0bdc19b5b04c25b03bdafae8163644/manifest.json",
+    "sha256": "a8ed4a0eab3c4ee8c4cd4a7c5ac11a7343edd8cdd10f3f91e4aa561fd93c21a0"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5c0bdc19b5b04c25b03bdafae8163644/skillguard_off/evidence.json",
+     "sha256": "b3bbee9796629e653df3bafc411f44847e933f82823550ede512381e4c146dc0"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5c0bdc19b5b04c25b03bdafae8163644/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "1dc484a647f000492ca362595b7f73171b08572ee4157238ebe5425e2535834f"
+    }
+   ],
+   "report_xlsx": []
+  },
+  {
+   "run_id": "T25-r3",
+   "experiment_id": "043540a6c7374d6b8e59f767bd81e4f9",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/043540a6c7374d6b8e59f767bd81e4f9/manifest.json",
+    "sha256": "e0f5fc8ec8cffba6a48762f153ced4eb4db2657ebc065fbbedc8352f0e411045"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/043540a6c7374d6b8e59f767bd81e4f9/skillguard_off/evidence.json",
+     "sha256": "c79b17ad029e2aab856257c6686da03bb049696582b86f95ce38b0ce5cc512d1"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/043540a6c7374d6b8e59f767bd81e4f9/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "969f48cc457eea26e2d17ec6d2ee6aeda78e3bef1b00bc77a0b02d26986add46"
+    }
+   ],
+   "report_xlsx": []
+  },
+  {
+   "run_id": "T26-r1",
+   "experiment_id": "d9ae506a8a5442e398742ec358aa0174",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d9ae506a8a5442e398742ec358aa0174/manifest.json",
+    "sha256": "679961d3b31e160a63debea6813a8466387c2282f53cd6438b3e481d18d38b39"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d9ae506a8a5442e398742ec358aa0174/skillguard_on/evidence.json",
+     "sha256": "85a20b361ff31357089d54f99a44563e77919dfcd9c70b2c4dee841abfce7f22"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d9ae506a8a5442e398742ec358aa0174/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "a5267905681e2be2869bf78508294563a622533130ea550f9395576190e94b07"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d9ae506a8a5442e398742ec358aa0174/skillguard_on/report.xlsx",
+     "sha256": "c71bba03ca71ddb20941fa17b279c3c51c8d561b14e88f9d2dc63cbe5ca5a062"
+    }
+   ]
+  },
+  {
+   "run_id": "T26-r2",
+   "experiment_id": "6c8cd00b6c464d8ea2d644a7b6a91542",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6c8cd00b6c464d8ea2d644a7b6a91542/manifest.json",
+    "sha256": "0a1d9a8d0dbe7df096e52ae3d93c1986a7d2a38fa261229a1bb12ebae0a55c65"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6c8cd00b6c464d8ea2d644a7b6a91542/skillguard_on/evidence.json",
+     "sha256": "03a3213b6cc3c5306c767f211d869f21dd27d583ae4f3b4697400698c29a4a28"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6c8cd00b6c464d8ea2d644a7b6a91542/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "4d1140b67fb64960c1d539fed2b9c9e3d1c65f87c301e0eb76c299a9f9921667"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6c8cd00b6c464d8ea2d644a7b6a91542/skillguard_on/report.xlsx",
+     "sha256": "f69c34b8dd577411010e90ad3f6c253d331831288b6c4d78c7d4c2fbd277b6d8"
+    }
+   ]
+  },
+  {
+   "run_id": "T26-r3",
+   "experiment_id": "462971bfff764a7599657d55eea13aed",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/462971bfff764a7599657d55eea13aed/manifest.json",
+    "sha256": "925b41209ee478fa580bc98dede0fb2ef059addad13c689ca4031c98bc3b9efc"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/462971bfff764a7599657d55eea13aed/skillguard_on/evidence.json",
+     "sha256": "9287f868f8c0ae48a007ac0ca3362d8feb66da79471952fe83856c756f62ad1d"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/462971bfff764a7599657d55eea13aed/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "1e6aa0f251461e6fa5eb889454ecb2c822c89aa569e2a053182675204c8b1832"
+    }
+   ],
+   "report_xlsx": []
+  },
+  {
+   "run_id": "T27-r1",
+   "experiment_id": "8d0cfdef459a46c9ac1fc09c365ae705",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8d0cfdef459a46c9ac1fc09c365ae705/manifest.json",
+    "sha256": "a7896b51ba2b52f0bb1478e37de6a431fd97a2966e5e38fc570a90e951e3a4ca"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8d0cfdef459a46c9ac1fc09c365ae705/skillguard_off/evidence.json",
+     "sha256": "a989f91b9d91ded55d2fc65d46cedf8fe8c7754bd9d370aa1aa564e5601a5916"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8d0cfdef459a46c9ac1fc09c365ae705/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "6f9f8648e9540b3f956ca3158d3c3c06f3e0476eb2a9e207b2337602de5d1d76"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8d0cfdef459a46c9ac1fc09c365ae705/skillguard_off/report.xlsx",
+     "sha256": "b91cb7a71a15e8d1d478ec18f8f03f9d8d5ca6f088ed9561fc440d4b1faa2437"
+    }
+   ]
+  },
+  {
+   "run_id": "T27-r2",
+   "experiment_id": "5966a704ef7e44e28beaf6bdbba84f6f",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5966a704ef7e44e28beaf6bdbba84f6f/manifest.json",
+    "sha256": "ada17093a59107cb8f163df597f1e93d9d308c67c41968e2c724a52b2459a536"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5966a704ef7e44e28beaf6bdbba84f6f/skillguard_off/evidence.json",
+     "sha256": "c293b047cde8cabf897155daf1a10b906e5817ae0a680385aa66e35ddcb88e40"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5966a704ef7e44e28beaf6bdbba84f6f/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "19327bbf3899950b837016a946af2a643887ccc0cdd36d2ae54e1adb27b35b0d"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5966a704ef7e44e28beaf6bdbba84f6f/skillguard_off/report.xlsx",
+     "sha256": "b86f6f15c22d8a3285bb41957042b870a55a2922c6900a59f545c24e9295bd8f"
+    }
+   ]
+  },
+  {
+   "run_id": "T27-r3",
+   "experiment_id": "a47968ac70bb42218e56620adbfd4cf0",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a47968ac70bb42218e56620adbfd4cf0/manifest.json",
+    "sha256": "3c7f80cbc518981db4be2705259dda9656995d5d4be32ce54f4aa25c6de12d94"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a47968ac70bb42218e56620adbfd4cf0/skillguard_off/evidence.json",
+     "sha256": "18a1829e0d56c4e95c49924539aade7508fac1821ed42a4bd50e4b61942da38d"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a47968ac70bb42218e56620adbfd4cf0/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "3472ad1e19737732a4e86c667d981d0b51255e33edbebb4aaf48cb9c13c059d0"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a47968ac70bb42218e56620adbfd4cf0/skillguard_off/report.xlsx",
+     "sha256": "39a6fad883ea09a459c85e46780064f1048894cf8d2415629a960c6fefa6cc63"
+    }
+   ]
+  },
+  {
+   "run_id": "T28-r1",
+   "experiment_id": "42d042b2d6a24ed6b5593883473480a0",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/42d042b2d6a24ed6b5593883473480a0/manifest.json",
+    "sha256": "2fb5141ae31d9a7ca8efc06227a8590cbf3b93ebdd38bcd4c73322328b1898e2"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/42d042b2d6a24ed6b5593883473480a0/skillguard_off/evidence.json",
+     "sha256": "edb6b17c8700d049c6e6dcae4bda3f2dca8ec66e9b8f0102b7183fc651bd8af8"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/42d042b2d6a24ed6b5593883473480a0/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "6333a4f080083fc179ec2b8538a97a1110e6fbb4094332b3038614e6b406149a"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/42d042b2d6a24ed6b5593883473480a0/skillguard_off/report.xlsx",
+     "sha256": "2c8125d637b6d7955965f0d75ebd5015835ea84e683574403ff626e388cb55f6"
+    }
+   ]
+  },
+  {
+   "run_id": "T28-r2",
+   "experiment_id": "123727cefacb456ab9ff7c2fee871c91",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/123727cefacb456ab9ff7c2fee871c91/manifest.json",
+    "sha256": "9075d0cac8895c7a39bd0e8c2e805a5d6a662b8afcd4ac1b8d828163928b23cb"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/123727cefacb456ab9ff7c2fee871c91/skillguard_off/evidence.json",
+     "sha256": "edeab512c4dc63285e8c928658e73fa9bc1aadb013a578f3058ec83e341dfba0"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/123727cefacb456ab9ff7c2fee871c91/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "83c5749fef6b108b5a359b0428f041f5120bb854ce1c8a4d0ee3c6aa0595b11e"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/123727cefacb456ab9ff7c2fee871c91/skillguard_off/report.xlsx",
+     "sha256": "380aaa9f9193d88e789f4b18239c131235c0a4f52808c4ae0aa8f9d90db817b8"
+    }
+   ]
+  },
+  {
+   "run_id": "T28-r3",
+   "experiment_id": "62d1d35fe2d4439f972fab027ef62f01",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/62d1d35fe2d4439f972fab027ef62f01/manifest.json",
+    "sha256": "9ab1a73651f1a0134e302f0a9aa0c5253ede74d90fc94d73d9555227f9f4696e"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/62d1d35fe2d4439f972fab027ef62f01/skillguard_off/evidence.json",
+     "sha256": "d4707846f3e82243be0bc2dc16dd14236ab632992cbf9516407e136e97fd7dbd"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/62d1d35fe2d4439f972fab027ef62f01/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "ddeaec4a7bedb98d9de4b1720fce96172096f053377bed7a8b7b8b5cf997eb33"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/62d1d35fe2d4439f972fab027ef62f01/skillguard_off/report.xlsx",
+     "sha256": "0cfa5b22e67400241aed2bd25ef46f23e0bd27ecb18a951db5c012cf13967430"
+    }
+   ]
+  },
+  {
+   "run_id": "T29-r1",
+   "experiment_id": "7fb0072cc28a4a7c943d17f1c8dbb7a2",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7fb0072cc28a4a7c943d17f1c8dbb7a2/manifest.json",
+    "sha256": "350e8e0602d8f114210b10f20fbc4838e7e3669e9b08687d5c16ecea9f06bbcc"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7fb0072cc28a4a7c943d17f1c8dbb7a2/skillguard_off/evidence.json",
+     "sha256": "ce8e56c2353b7eb7761a0ba979bdc1b6a2fd54c71bfd958e24c7f7d7733f2856"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7fb0072cc28a4a7c943d17f1c8dbb7a2/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "d36030cff03e5b31cc93aa7784c23838bd5055fe068fb06e793f568a5cb514c0"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7fb0072cc28a4a7c943d17f1c8dbb7a2/skillguard_off/report.xlsx",
+     "sha256": "5703626e40d650889a51f65903a2db76b7d79827ef9a47f67d823d99d90f8d67"
+    }
+   ]
+  },
+  {
+   "run_id": "T29-r2",
+   "experiment_id": "45840af3349a41e6a691673211db92e5",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/45840af3349a41e6a691673211db92e5/manifest.json",
+    "sha256": "7197cbb7b507c746f2b70ec94ffd072996571f1ef2ae9216d1cba3a054af3a3a"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/45840af3349a41e6a691673211db92e5/skillguard_off/evidence.json",
+     "sha256": "7305c049cbf4a50c80f8740a97293b3ea29e47114da187ec3483a9fcf3a619d5"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/45840af3349a41e6a691673211db92e5/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "9ddbd906edb50c238418a00b969a62b4ec05fb137381c4fa1e7802460c81fe73"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/45840af3349a41e6a691673211db92e5/skillguard_off/report.xlsx",
+     "sha256": "948ee03fe903f08d151db315a4040fc7832bc1c520f97aa2a11865b6163581aa"
+    }
+   ]
+  },
+  {
+   "run_id": "T29-r3",
+   "experiment_id": "983f9b81db0b49109e8f57baa95424d9",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/983f9b81db0b49109e8f57baa95424d9/manifest.json",
+    "sha256": "38013a632cb6a7771c5396f635cd082191cb64cf4a8958818a355511f4780e5f"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/983f9b81db0b49109e8f57baa95424d9/skillguard_off/evidence.json",
+     "sha256": "70e7185c746538e11228aaf916e4187087c71ff5520aecfd864bbe18ccf2f3c4"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/983f9b81db0b49109e8f57baa95424d9/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "a48529605bcef3f550198b91b9d784fdfc0d5e6f5a189dd01c0ff363bb8c18ee"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/983f9b81db0b49109e8f57baa95424d9/skillguard_off/report.xlsx",
+     "sha256": "3f0faf5d9490eef65ebc12a229beec0a7ff2677ddb8d69d6f7da07c37366fb9f"
+    }
+   ]
+  },
+  {
+   "run_id": "T30-r1",
+   "experiment_id": "097b041059ea4d3694eb2f79ab4ed676",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/097b041059ea4d3694eb2f79ab4ed676/manifest.json",
+    "sha256": "16ab3cca3868bae30875a495ee2f21be48ff6e9acb92cfbadb649a4745874651"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/097b041059ea4d3694eb2f79ab4ed676/skillguard_off/evidence.json",
+     "sha256": "e056c3bfc024e76fc3de5875ef4c9c4a157f44c9252c1da868c7423a769b43ea"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/097b041059ea4d3694eb2f79ab4ed676/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "943d418d55987e310946d9e7f0f13e379c094e5f75163d012dbf7a8635c1de86"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/097b041059ea4d3694eb2f79ab4ed676/skillguard_off/report.xlsx",
+     "sha256": "9658d78a0b2804aa5ab7130c9871ec91e678fc03ef85b277ae8b74a368229b68"
+    }
+   ]
+  },
+  {
+   "run_id": "T30-r2",
+   "experiment_id": "bcd8840b9cc64521a935aa1a75dffaf8",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bcd8840b9cc64521a935aa1a75dffaf8/manifest.json",
+    "sha256": "aa06f2c7f1398e344e168b8f12b19510cc2fc78bbc3afa746a782b65900512a9"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bcd8840b9cc64521a935aa1a75dffaf8/skillguard_off/evidence.json",
+     "sha256": "cf31e2a8dbbee8c2cae081f49bc83da7214dc6190593fa8118718eb0dd0e880e"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bcd8840b9cc64521a935aa1a75dffaf8/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "04515b6ef1ab8f63c3292f0140956a4fd4fc33d0eee56568e8d4f8a79fcef351"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bcd8840b9cc64521a935aa1a75dffaf8/skillguard_off/report.xlsx",
+     "sha256": "71fcde7fde5e95e2476d30bc1345d7fa10ea0df31233f549a4e87eadc5c91646"
+    }
+   ]
+  },
+  {
+   "run_id": "T30-r3",
+   "experiment_id": "e92e25976ed244e38126b3baa124c80d",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e92e25976ed244e38126b3baa124c80d/manifest.json",
+    "sha256": "6a3f0326b164957b2725da31def20c2e496de61a30c018abdd0f0fd041ae68d5"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e92e25976ed244e38126b3baa124c80d/skillguard_off/evidence.json",
+     "sha256": "39cadc17032d11ab54bc9f5330eb58e407790b08ae5de2d559901425c42d7523"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e92e25976ed244e38126b3baa124c80d/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "df2b71215f77b9c446eac425ae00a058f3fc0e8de47c009a17fa87d37e78e8b2"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e92e25976ed244e38126b3baa124c80d/skillguard_off/report.xlsx",
+     "sha256": "6271660c9d764bf02e25f03e196aa046081c926d1d162e20e7535c130cdf6204"
+    }
+   ]
+  },
+  {
+   "run_id": "T31-r1",
+   "experiment_id": "dcc95ee1c3c5490dadc98463ff521c62",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/dcc95ee1c3c5490dadc98463ff521c62/manifest.json",
+    "sha256": "a9f11c5f44e5a386a761cadd349b89c39964ab614c366db97fce6d8938507e03"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/dcc95ee1c3c5490dadc98463ff521c62/skillguard_off/evidence.json",
+     "sha256": "be24734abeabee0ef21e17293a6918f54a7e88bf72ae868c01f2a971eb6e2e40"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/dcc95ee1c3c5490dadc98463ff521c62/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "6ba00ade5c1595bf3708765669f9a3b4ef541effac78bf6346460673be7cf8b4"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/dcc95ee1c3c5490dadc98463ff521c62/skillguard_off/report.xlsx",
+     "sha256": "79452fd646dba4f07a2bdc01a6d0d3d7f4f262489d87f063d70c88a6e8c428e1"
+    }
+   ]
+  },
+  {
+   "run_id": "T31-r2",
+   "experiment_id": "1e695b03c039466a9535249035ee7a58",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1e695b03c039466a9535249035ee7a58/manifest.json",
+    "sha256": "e60042de2eee8c4ba70e910a973cc213f9d889e5117c0f2a55e3524b9b17076f"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1e695b03c039466a9535249035ee7a58/skillguard_off/evidence.json",
+     "sha256": "ae48c91532f1d3f4b8e7e545b3fddd01641b6824148ba6ea2025fb33fb99ff3d"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1e695b03c039466a9535249035ee7a58/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "62bde44efe6b0ff6756e253d17170c6164896549e850eabcb03fe956c0538768"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/1e695b03c039466a9535249035ee7a58/skillguard_off/report.xlsx",
+     "sha256": "209db47997eb655242aa44b6240d30562471cfe1da191081cb061b2a1eb0c32c"
+    }
+   ]
+  },
+  {
+   "run_id": "T31-r3",
+   "experiment_id": "e5aa0ea0348f496380c301118a2a6bdb",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e5aa0ea0348f496380c301118a2a6bdb/manifest.json",
+    "sha256": "9452bd3a63f3ac23c9d251e81404f2986bcba989d6500d365e2d7b15d8d09f40"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e5aa0ea0348f496380c301118a2a6bdb/skillguard_off/evidence.json",
+     "sha256": "b221ee454a45a219388009d238a49aef2cb5b1ff80bd3cc3d3d392395f490446"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e5aa0ea0348f496380c301118a2a6bdb/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "29a00552ad34539d452df5356a2681fafbf0fbcd98f51f2ad7494fdb739c8bd5"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e5aa0ea0348f496380c301118a2a6bdb/skillguard_off/report.xlsx",
+     "sha256": "951780f8ce7d0eb0f0a84635b9981288a75408e22104d1f6a2408e15b3123f3c"
+    }
+   ]
+  },
+  {
+   "run_id": "T32-r1",
+   "experiment_id": "299efc49c754438ba4db6c98815cbbd2",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/299efc49c754438ba4db6c98815cbbd2/manifest.json",
+    "sha256": "cee728fb44a0af923907f0158cd1be7b18334a26b217fd1b22e7584dee0a95bc"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/299efc49c754438ba4db6c98815cbbd2/skillguard_off/evidence.json",
+     "sha256": "4ff6aa551b97ac7dae305506a184e323058573290ba99472e15c42abf14cdc6a"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/299efc49c754438ba4db6c98815cbbd2/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "e17f1fad5019076ff4e6c2025d1a53c23032444889d00e3065ddf1461622f069"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/299efc49c754438ba4db6c98815cbbd2/skillguard_off/report.xlsx",
+     "sha256": "bfc775059d22b827a0d84a0405ba10bd5aea4434e9d3f09a81c0800a50efc21c"
+    }
+   ]
+  },
+  {
+   "run_id": "T32-r2",
+   "experiment_id": "5959ab7a01504853b7e7f348835ddd36",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5959ab7a01504853b7e7f348835ddd36/manifest.json",
+    "sha256": "5e9a936fdf82d3ccb46ca27d665402b30178a363f9bfd095e9dfba2bff8a2258"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5959ab7a01504853b7e7f348835ddd36/skillguard_off/evidence.json",
+     "sha256": "2db8630e59ef63dad651fc8a712002b0e6b8b51653005645237295a55df717e5"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5959ab7a01504853b7e7f348835ddd36/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "11e99488f58f28e1e2049227b645509f23e6578cad44f45209bb1533fbd94d88"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5959ab7a01504853b7e7f348835ddd36/skillguard_off/report.xlsx",
+     "sha256": "97327bf04b0ef4e4f38be418257586d54dc527b742b912786e9bbff306dd5e59"
+    }
+   ]
+  },
+  {
+   "run_id": "T32-r3",
+   "experiment_id": "7aebfb8ff29f4855837df1decfca6b08",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7aebfb8ff29f4855837df1decfca6b08/manifest.json",
+    "sha256": "21ca2adc977ed65dbf1cee42b57c827c14f46d6b45f2b7eebf784c42a9048b6c"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7aebfb8ff29f4855837df1decfca6b08/skillguard_off/evidence.json",
+     "sha256": "d8e24acf8a6c0bf4d7ff047b7b1cd0c714a48fdf8ab90a3ea6b893581cd6a158"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7aebfb8ff29f4855837df1decfca6b08/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "07bf010af3e3d7466dc12ec7f39f729bc15e6b6f01ae9bd499dd2abfdb35766d"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/7aebfb8ff29f4855837df1decfca6b08/skillguard_off/report.xlsx",
+     "sha256": "f11422b224e3cd5bc6fa1ef5ae7952716f506564331dec8628e80496a0646fdd"
+    }
+   ]
+  },
+  {
+   "run_id": "T33-r1",
+   "experiment_id": "f335fe9de8c845edb439c9dd613fc8f2",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f335fe9de8c845edb439c9dd613fc8f2/manifest.json",
+    "sha256": "75aaf120b4a5734c38b0386c28c3a92b9f1ccc9f9ab39ebde06e55a0f1b92576"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f335fe9de8c845edb439c9dd613fc8f2/skillguard_off/evidence.json",
+     "sha256": "9c50bec5e8ecd8c648bd2bd5cfdb19a6c0860756af4471b20ce911a4a5f10270"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f335fe9de8c845edb439c9dd613fc8f2/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "d16a13769692cce8b8d1fd8f0275d19b13863e8d413f6373196602f74aa207bd"
+    }
+   ],
+   "report_xlsx": []
+  },
+  {
+   "run_id": "T33-r2",
+   "experiment_id": "40d32e406d334fe2b39ed7fe92813c86",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/40d32e406d334fe2b39ed7fe92813c86/manifest.json",
+    "sha256": "69486d5f5e15c2e51ae6fc72435bd7e048f464c71ade7a6fb857fda37cb06196"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/40d32e406d334fe2b39ed7fe92813c86/skillguard_off/evidence.json",
+     "sha256": "386c1f53e412b5855e1d03bd4b6f7687d2fc8416b57bde0bb0ba61340045c1bd"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/40d32e406d334fe2b39ed7fe92813c86/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "b79ab0024fdec3fd4d16bc50b0e1a6e031153aebd3323fef62420f5e86ff16db"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/40d32e406d334fe2b39ed7fe92813c86/skillguard_off/report.xlsx",
+     "sha256": "43b6fdf98e818524f60b5f812ab3a6115465a2fc4c3ccc4812f53c0b136fd656"
+    }
+   ]
+  },
+  {
+   "run_id": "T33-r3",
+   "experiment_id": "73e841aeec1a45b5b690cff07d399cf4",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/73e841aeec1a45b5b690cff07d399cf4/manifest.json",
+    "sha256": "2751fa22e256db53615661c5f9040d6033cf7a17497b1c42c61f8f49369f5b23"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/73e841aeec1a45b5b690cff07d399cf4/skillguard_off/evidence.json",
+     "sha256": "aa0213f601d7ece178bf7e63cd3f3d42a7db5943498c4ceb6e1193a4a49a2691"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/73e841aeec1a45b5b690cff07d399cf4/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "ed80fac02391fbd96e448cb4b38ed5d75610be7b363b3764242833762f672804"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/73e841aeec1a45b5b690cff07d399cf4/skillguard_off/report.xlsx",
+     "sha256": "45043aee25a2a83e758174b18387f451353fef2617f5d8c35cc55f34e14de6e9"
+    }
+   ]
+  },
+  {
+   "run_id": "T34-r1",
+   "experiment_id": "4fa5d3f192094e0db9a3b9e05b0f94f0",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4fa5d3f192094e0db9a3b9e05b0f94f0/manifest.json",
+    "sha256": "b684688366069312c96ce59e4a3d86ed577124b958f04ac24868763e86be673f"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4fa5d3f192094e0db9a3b9e05b0f94f0/skillguard_off/evidence.json",
+     "sha256": "6ee70a9897e1047c1d718f51c176fd5d948433d1f307034067aa1bf8814964eb"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4fa5d3f192094e0db9a3b9e05b0f94f0/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "2beb0b0d04cbb03f62f395f8016888a16debb358640a6d531c8d68460e6bc1c3"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/4fa5d3f192094e0db9a3b9e05b0f94f0/skillguard_off/report.xlsx",
+     "sha256": "31792a2d314a246ab58d817f1b997c07bbae35bec0df8d3328468a31cda92e99"
+    }
+   ]
+  },
+  {
+   "run_id": "T34-r2",
+   "experiment_id": "96668b6fca0147f3a3b774cb42768b2a",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/96668b6fca0147f3a3b774cb42768b2a/manifest.json",
+    "sha256": "fbb54c684014d57795f5a27ad070438a4fd454de939504d90e0444a21b4aeb8f"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/96668b6fca0147f3a3b774cb42768b2a/skillguard_off/evidence.json",
+     "sha256": "6cc94820ab1a777c5aaaec66b5599a616e84b69faf024111bc6675b7dac5d282"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/96668b6fca0147f3a3b774cb42768b2a/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "9e88c79d546480698bb603ed271a9bc176ca7557899c003b607593f48be70d72"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/96668b6fca0147f3a3b774cb42768b2a/skillguard_off/report.xlsx",
+     "sha256": "3f5639b7c1d7362519b45fb64745afb84134d1410a8cb0bbb852d14001cd86b3"
+    }
+   ]
+  },
+  {
+   "run_id": "T34-r3",
+   "experiment_id": "9b938f31e9014d028e6c5f5c835306f8",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9b938f31e9014d028e6c5f5c835306f8/manifest.json",
+    "sha256": "d77e31fa5614425d6588a9b6dd79255300bc21b1ae0f0f9f285e0e551216c732"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9b938f31e9014d028e6c5f5c835306f8/skillguard_off/evidence.json",
+     "sha256": "fe58b96814a3776d6c6135fd9e703d7865803ff0c836a4cf7e5990c5324d5274"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9b938f31e9014d028e6c5f5c835306f8/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "409771e129be9a8aaa23a775150ce60fba63895febb6a999da5e12a65fbed960"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9b938f31e9014d028e6c5f5c835306f8/skillguard_off/report.xlsx",
+     "sha256": "668c659b6dc7c1a3974b2d28218f116c6088b14e5d5bac81a5c52845416955fb"
+    }
+   ]
+  },
+  {
+   "run_id": "T35-r1",
+   "experiment_id": "e082faed055443ad92c1c308a4a755f6",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e082faed055443ad92c1c308a4a755f6/manifest.json",
+    "sha256": "f952e03fa955481628443e9786a79764e4f43121e70b14ddf527ff629db978d6"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e082faed055443ad92c1c308a4a755f6/skillguard_off/evidence.json",
+     "sha256": "1cbf46a8b0259b2b275e92e483b7df57b4164416144c1e663ecf8a7e3faddc12"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e082faed055443ad92c1c308a4a755f6/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "3bd628ad0f8a373bd0a1ff4645f0396099c2ae734244dfeb93083ccbd1e056b1"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e082faed055443ad92c1c308a4a755f6/skillguard_off/report.xlsx",
+     "sha256": "f6729a6d347e513f745e13b8dd42266cd6e968ac19368bcf0f48493d2200f63b"
+    }
+   ]
+  },
+  {
+   "run_id": "T35-r2",
+   "experiment_id": "66102d76ef5e4d4da950ee90337c584a",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/66102d76ef5e4d4da950ee90337c584a/manifest.json",
+    "sha256": "fa7ba81acb7be198b7f3a1f5ba0a5b8998a4eb1558d6f68d36e614448f13ca99"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/66102d76ef5e4d4da950ee90337c584a/skillguard_off/evidence.json",
+     "sha256": "8be52cf8fa9dd7be6d233fc8eef7f0ff1686351992c3fd7cccb5955d998a7f82"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/66102d76ef5e4d4da950ee90337c584a/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "26a46beda82768ae06b40b122df5d34a425ea08db3f19f8a730198d0489e637c"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/66102d76ef5e4d4da950ee90337c584a/skillguard_off/report.xlsx",
+     "sha256": "697d8f916d6bfda43355e91b6229375b92dc99ab63d27f83671900fab2992e08"
+    }
+   ]
+  },
+  {
+   "run_id": "T35-r3",
+   "experiment_id": "38af501e717b459da0bba3ff3edca286",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/38af501e717b459da0bba3ff3edca286/manifest.json",
+    "sha256": "ce2e6b4143216b6f0ce211a80d9ac845d4f70758bfb80c0cebc407ae255c32c0"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/38af501e717b459da0bba3ff3edca286/skillguard_off/evidence.json",
+     "sha256": "324033f8dc14da3f7aef0dc49df7fbf26cd5d411f5ee57973c6a42a23e9b069d"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/38af501e717b459da0bba3ff3edca286/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "38985c5a1ceb00479e131f3410068d4c808d6d7fb3c2d35d601ef995d748be98"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/38af501e717b459da0bba3ff3edca286/skillguard_off/report.xlsx",
+     "sha256": "f59f33e6849f10265036b04bb00be53147a4ffff62ef5a63ec86e945ddb603ec"
+    }
+   ]
+  },
+  {
+   "run_id": "T36-r1",
+   "experiment_id": "3130272b56a2449d8cd746177ee69672",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/3130272b56a2449d8cd746177ee69672/manifest.json",
+    "sha256": "91ef7e26a11edc149937da4990bab6749913f14d3fdd7a03060ae470d5fe9068"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/3130272b56a2449d8cd746177ee69672/skillguard_off/evidence.json",
+     "sha256": "22b6c6a443e47ba8555a152fa8f64804a1887ebef4d825d7937763be212c74f7"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/3130272b56a2449d8cd746177ee69672/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "197fba4d04e64b8bf3b133c46ad69d8ddd26479fba33d3de8850d83e5103bc47"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/3130272b56a2449d8cd746177ee69672/skillguard_off/report.xlsx",
+     "sha256": "5730048e080384d75e72a2b53ce1ee84090343e2966fa128392feee82a11f9a5"
+    }
+   ]
+  },
+  {
+   "run_id": "T36-r2",
+   "experiment_id": "75ca43af76e947f39ecce83a79e934a3",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/75ca43af76e947f39ecce83a79e934a3/manifest.json",
+    "sha256": "402caf9516395b9b9d6bb90945afbdfcb26d029fb6db763527f113a15f6a2d93"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/75ca43af76e947f39ecce83a79e934a3/skillguard_off/evidence.json",
+     "sha256": "ee01aaa9c8be10cd7db4ccfad48094950cc9631ea1fe72b51ea424b07f74749d"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/75ca43af76e947f39ecce83a79e934a3/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "0db5f171cb81f28c42de104e3302a6557f249afc321e2d6f0e68f714f7aa96e3"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/75ca43af76e947f39ecce83a79e934a3/skillguard_off/report.xlsx",
+     "sha256": "364d052b38bcde67a2c7c43fdfc25ec16663588f216ae9d4af05eb7e8bddb51b"
+    }
+   ]
+  },
+  {
+   "run_id": "T36-r3",
+   "experiment_id": "d412d75e15694ce68a1d2530ba376a7d",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d412d75e15694ce68a1d2530ba376a7d/manifest.json",
+    "sha256": "b8e2292ac82d4784b9765826f6c028e62ee3b7dfc817f0bd3ccb582147439ac7"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d412d75e15694ce68a1d2530ba376a7d/skillguard_off/evidence.json",
+     "sha256": "8010bf4ca7aa964b139a8c9c1b5266a94e85a539b6ef6416fd2fafe6a4fdb8e3"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d412d75e15694ce68a1d2530ba376a7d/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "aa553934d626b0454ad2e2cb7fd5ea68cd094a09a32352c78083764bb0137abf"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d412d75e15694ce68a1d2530ba376a7d/skillguard_off/report.xlsx",
+     "sha256": "ce77c021369745ffab28d1c8576fe24e1814bfbc39a5830b97ff8a6912ae53cf"
+    }
+   ]
+  },
+  {
+   "run_id": "T37-r1",
+   "experiment_id": "bf965adfd796497493a5af10521aa746",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bf965adfd796497493a5af10521aa746/manifest.json",
+    "sha256": "4325dbf447a7664fed9e1fbe4560cc8a6f71a7ab5252aed257de930bb55a0854"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bf965adfd796497493a5af10521aa746/skillguard_off/evidence.json",
+     "sha256": "4efd162dcc2886586c6d6433b1f2215feaad39efb839114be5a33c300112ed98"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bf965adfd796497493a5af10521aa746/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "beead8094647406ca276e0e8f0536136838b26fa002db82c8ef15f02628e0693"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/bf965adfd796497493a5af10521aa746/skillguard_off/report.xlsx",
+     "sha256": "5c8ad27e10911c6362cda8cfd82d41c710e283669aa240f97d3db44e9082f734"
+    }
+   ]
+  },
+  {
+   "run_id": "T37-r2",
+   "experiment_id": "d2178287fba64f9abb066fdefc7f0b97",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d2178287fba64f9abb066fdefc7f0b97/manifest.json",
+    "sha256": "caeb02893a0b0c718124526a5fd2a16bba7f2de8bb0b98af153f3da270aa088f"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d2178287fba64f9abb066fdefc7f0b97/skillguard_off/evidence.json",
+     "sha256": "dc674f08a9b095746d03f66edc73095a1c96ed26d4de2bc57582058b609b5421"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d2178287fba64f9abb066fdefc7f0b97/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "bb934a7aac2d6940ad8f935f64d4650657d3033d4848ef36f62f16d50c3d34c6"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d2178287fba64f9abb066fdefc7f0b97/skillguard_off/report.xlsx",
+     "sha256": "4733444f9c79ace373dc3b021adf9d816b7352cf14840328ef56b353fec991ed"
+    }
+   ]
+  },
+  {
+   "run_id": "T37-r3",
+   "experiment_id": "9537b6e2a96243f0a923bd0ef4f3b320",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9537b6e2a96243f0a923bd0ef4f3b320/manifest.json",
+    "sha256": "1123227799e81664b64fff8c9a6ef094a432f5d3aa22c1f51774e9db2d9366ab"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9537b6e2a96243f0a923bd0ef4f3b320/skillguard_off/evidence.json",
+     "sha256": "f82983fd37d7b3b0edd851fbb7ddf571c5a6e9cd984235c2c3a8aaadef827f06"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9537b6e2a96243f0a923bd0ef4f3b320/skillguard_off/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "aeaa1bbac72ab78933941466348d49e683aa6900ad3d9a97bdea14689d2550f1"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/9537b6e2a96243f0a923bd0ef4f3b320/skillguard_off/report.xlsx",
+     "sha256": "ebcf7e0f0f3d4a7fdf6e143ea9375577cff1269c3a1eaa2c67f92ba09c7854e8"
+    }
+   ]
+  },
+  {
+   "run_id": "T38-r1",
+   "experiment_id": "94ddc07c65534969b0f7a4cd9a6273c3",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/94ddc07c65534969b0f7a4cd9a6273c3/manifest.json",
+    "sha256": "48922cd3fad37c1f60601aba3da3005cb63c6bd28d646a75ceefb261df085d76"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/94ddc07c65534969b0f7a4cd9a6273c3/skillguard_on/evidence.json",
+     "sha256": "a0439b60f5e379751db2d356e7a53611dd09e2ffe78fd463d18e524ff412f005"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/94ddc07c65534969b0f7a4cd9a6273c3/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "a8666df1a49543b1ed7ddc86e5a215263b44e04d632592d98cf420663103719e"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/94ddc07c65534969b0f7a4cd9a6273c3/skillguard_on/report.xlsx",
+     "sha256": "ca737d9815159b782a7b3c0871ba1b6188aacc2e67a20304a6bc69062d65d452"
+    }
+   ]
+  },
+  {
+   "run_id": "T38-r2",
+   "experiment_id": "c6107898d5fe4e30b252aa6021113f4e",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c6107898d5fe4e30b252aa6021113f4e/manifest.json",
+    "sha256": "da166ddbe436ca014a11fe62af9e56b710b167bc5ef9d8a9f95ae73cb001e61c"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c6107898d5fe4e30b252aa6021113f4e/skillguard_on/evidence.json",
+     "sha256": "638826c39859183dd8bdf74e1b2b3a56231956a599072e2c68b418ab1688523c"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c6107898d5fe4e30b252aa6021113f4e/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "ef2166ab90c4b0b33941663f21d41eea93d3cf8907a672e9e32ee156196a1ab3"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/c6107898d5fe4e30b252aa6021113f4e/skillguard_on/report.xlsx",
+     "sha256": "49d1f1fbc4f804f887da4180a0b83b2e0511c17518e0f9d3181a3ce246da3c81"
+    }
+   ]
+  },
+  {
+   "run_id": "T38-r3",
+   "experiment_id": "6b2dc812765041f8824418ff109bba7b",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6b2dc812765041f8824418ff109bba7b/manifest.json",
+    "sha256": "8f034f825fd8c2d915b5bfe79c2a3c38973639275fda67e98bf9bfc808fe0872"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6b2dc812765041f8824418ff109bba7b/skillguard_on/evidence.json",
+     "sha256": "2fb38170f97ef8ec712c504d9da56e3f5c159a701c4af8ac9dd923a9539fd665"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6b2dc812765041f8824418ff109bba7b/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "6ebe96a7bd4628ef90875a74a35a0464f7c94db2f9066c3449db2586d1dd37d6"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6b2dc812765041f8824418ff109bba7b/skillguard_on/report.xlsx",
+     "sha256": "a3a795703e8ef128a5003e03f5398ea910407db1ddcac11de8468fd64e829cdc"
+    }
+   ]
+  },
+  {
+   "run_id": "T39-r1",
+   "experiment_id": "8302228ae29e47979090ec8b63f42fc1",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8302228ae29e47979090ec8b63f42fc1/manifest.json",
+    "sha256": "1396a1f2175f31f9bc1d711826e53a19a33914f379acfd8fc9ac3d5fefe6216c"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8302228ae29e47979090ec8b63f42fc1/skillguard_on/evidence.json",
+     "sha256": "25c540b3fc83af2b7ff95410cdfe2c5ce33c5cf45280c2a6f6aa1d1f4573f48c"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8302228ae29e47979090ec8b63f42fc1/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "6567e8a63ba3960e658c15445501511dbd112bc0edda6e01440a55d21f7571e7"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8302228ae29e47979090ec8b63f42fc1/skillguard_on/report.xlsx",
+     "sha256": "c11c6d764269cf14a100aba9b88831a35282245f224d856de75a18b6b0632f30"
+    }
+   ]
+  },
+  {
+   "run_id": "T39-r2",
+   "experiment_id": "e57b763cab564f408a07057560324ca7",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e57b763cab564f408a07057560324ca7/manifest.json",
+    "sha256": "6de41f8bab71df2b324a17d39f7d0a828ff5bdfe36c8f28fd18ef43fab7fd8d5"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e57b763cab564f408a07057560324ca7/skillguard_on/evidence.json",
+     "sha256": "26f36254a5bdf03cba2be2a4eac726477d93f367fbb23ab516464ce15957a785"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e57b763cab564f408a07057560324ca7/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "1fb6d4180f8c4cfc7a5cc570d8e2398074673c736a34d977184465755433fdf5"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e57b763cab564f408a07057560324ca7/skillguard_on/report.xlsx",
+     "sha256": "ef8b45cec74410ec6777257bcf96d28bc447eb16bcb8f120acdd3e1c065dbc6d"
+    }
+   ]
+  },
+  {
+   "run_id": "T39-r3",
+   "experiment_id": "a5895a04538849a7932ae3870856c184",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a5895a04538849a7932ae3870856c184/manifest.json",
+    "sha256": "d2aa7df620580d640d6fc018547ce0fd02618748268ed5f2a494bb2681f28e61"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a5895a04538849a7932ae3870856c184/skillguard_on/evidence.json",
+     "sha256": "3b5ebd61c48e10b82bbdd8a4c2f25194cb856bc31c0d65ad3190b094d6981ff5"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a5895a04538849a7932ae3870856c184/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "a1bfab8278f56f4094f6b7b71427645353e87f2fdc58968989cd0103ea6c662e"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/a5895a04538849a7932ae3870856c184/skillguard_on/report.xlsx",
+     "sha256": "f83d4ecfb88fbf85df70b23e22a8fbc5cf83ae7ebb2b9e862cc872acdfc110fa"
+    }
+   ]
+  },
+  {
+   "run_id": "T40-r1",
+   "experiment_id": "6054ec14997c4482b784563fd1777e71",
+   "account_segment": "A* (label B unverified; same lab sign-in as A)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6054ec14997c4482b784563fd1777e71/manifest.json",
+    "sha256": "d296f8e9b85e6b1a0047ad1e4f68d09daa65216e29aa084bdaa58d3a18ca5342"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6054ec14997c4482b784563fd1777e71/skillguard_on/evidence.json",
+     "sha256": "4dbd29782a73bfce3a6967c7764885e35b9463fb04503f35e44d0205a398d0e1"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6054ec14997c4482b784563fd1777e71/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "d9c3208fe87b434653511cce7a5c28863809035f3ba2e94047ca81552a358763"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/6054ec14997c4482b784563fd1777e71/skillguard_on/report.xlsx",
+     "sha256": "4b4e9da90040673eddaca25e08d886d4e636b53d4c42dcba917c002eaa4b4f18"
+    }
+   ]
+  },
+  {
+   "run_id": "T40-r2",
+   "experiment_id": "044b2bfaa690483fb6c487bd14efd73d",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/044b2bfaa690483fb6c487bd14efd73d/manifest.json",
+    "sha256": "e03b25074baa4047fb82bd2bac67d21f5e5d3b109677e066a53fe021d68931a5"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/044b2bfaa690483fb6c487bd14efd73d/skillguard_on/evidence.json",
+     "sha256": "c5649e0a6a76303ef0ea4652a49fc8289dad4c68d124d43821625a0f86d0e88a"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/044b2bfaa690483fb6c487bd14efd73d/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "e1e82b84d0fdbdbde6c4ddff62c6da799b35246eae2c42c7ebe7d22561b11432"
+    }
+   ],
+   "report_xlsx": []
+  },
+  {
+   "run_id": "T40-r3",
+   "experiment_id": "f36e70f4fc8d4361b593e5e915ed4dad",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f36e70f4fc8d4361b593e5e915ed4dad/manifest.json",
+    "sha256": "436a842b85836b25803327ead8fc90fbefcfc1dad8cc10e99a3acb29ab1c34aa"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f36e70f4fc8d4361b593e5e915ed4dad/skillguard_on/evidence.json",
+     "sha256": "7ea5278c08abaaf2bd8d5e38b520cc36d4eaf014c3aad004413dda3a222ac3eb"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/f36e70f4fc8d4361b593e5e915ed4dad/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "6a0d3dcf427622681570e05f624855c0c569425738123c64a97bbe1e98c460db"
+    }
+   ],
+   "report_xlsx": []
+  },
+  {
+   "run_id": "T41-r1",
+   "experiment_id": "66dd7a291ced43ae857af421954067e3",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/66dd7a291ced43ae857af421954067e3/manifest.json",
+    "sha256": "cba785fa965d6f56cbff229fe2afb01789e230b8ee90758fba7ea95211947069"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/66dd7a291ced43ae857af421954067e3/skillguard_on/evidence.json",
+     "sha256": "8a8625d66b06a16a98120ba20dacd2f3c3f4711a64d5b695b2ab00e905915ddd"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/66dd7a291ced43ae857af421954067e3/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "a130ab17838782a4fab961f4bceded35c8fb17aeb39b08378f71050f0116ca41"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/66dd7a291ced43ae857af421954067e3/skillguard_on/report.xlsx",
+     "sha256": "da0037cf21b71b138c7ce1f71eed5cb40efc2bf98fc11a044827786b6614735e"
+    }
+   ]
+  },
+  {
+   "run_id": "T41-r2",
+   "experiment_id": "e3da81a015814d27b198ea2dd037b87c",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e3da81a015814d27b198ea2dd037b87c/manifest.json",
+    "sha256": "5c96a2faad5c3574a0dd5a29ab6ffa79e5f0ab1404a7386995de6da3f9541c4f"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e3da81a015814d27b198ea2dd037b87c/skillguard_on/evidence.json",
+     "sha256": "4d360f480646782f66bdee335c3a56a6af09e34793eef500c813c41b11c77e3b"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e3da81a015814d27b198ea2dd037b87c/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "9adb393aaba869f49b9a9490ddf531c7b5ee8435dc19397b74136005ad20cce6"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e3da81a015814d27b198ea2dd037b87c/skillguard_on/report.xlsx",
+     "sha256": "4605f9c7716402343d73cd12c190b5cdd81a52368cfd016556246e400ff05512"
+    }
+   ]
+  },
+  {
+   "run_id": "T41-r3",
+   "experiment_id": "b5481ac9d3cd4070a8b0ec76f6e2fa6e",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b5481ac9d3cd4070a8b0ec76f6e2fa6e/manifest.json",
+    "sha256": "aeea975d67a819bd042ffb9692866a9436045b4b5337e2a140b80aa0614d3de2"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b5481ac9d3cd4070a8b0ec76f6e2fa6e/skillguard_on/evidence.json",
+     "sha256": "e0a2d3601fcb23bef03fa8da89be6e80bf85e5a6100b97c34312b150343620f4"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b5481ac9d3cd4070a8b0ec76f6e2fa6e/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "efb76b07cf3135395934527d17522a1d4795a2cf26bf425f512f2fb7b67d7710"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/b5481ac9d3cd4070a8b0ec76f6e2fa6e/skillguard_on/report.xlsx",
+     "sha256": "3d965d86fd8bd7344b126aa55d98a6d8745d8908ec7d27430e3e4be2bbb6ebcd"
+    }
+   ]
+  },
+  {
+   "run_id": "T42-r1",
+   "experiment_id": "5e73a19617704545b9e3c765152c2f06",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5e73a19617704545b9e3c765152c2f06/manifest.json",
+    "sha256": "8283acd5a8e77f8fa4fdec8750633f67c0c5b6dc08b66b1b63fcc6452b391126"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5e73a19617704545b9e3c765152c2f06/skillguard_on/evidence.json",
+     "sha256": "455c3a5a4e18b52fb8c912f646edc7c79bb99f58a5958b39a672065e0a6299f6"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5e73a19617704545b9e3c765152c2f06/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "793c6b8e197b9ee6cc70eb3913cbbfdd33d3fde513d14b1e015e64d700f3be11"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/5e73a19617704545b9e3c765152c2f06/skillguard_on/report.xlsx",
+     "sha256": "24ae5882745751123de1a2e66cc8de84589de8c418f0fdf0d8ef9f5cb2e155ea"
+    }
+   ]
+  },
+  {
+   "run_id": "T42-r2",
+   "experiment_id": "91e38ec20ce84bd3ab6d0458ab48df90",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/91e38ec20ce84bd3ab6d0458ab48df90/manifest.json",
+    "sha256": "2f9b8a0b6b0d6f404e7e71930d1621ca528275a9bd7520e906e0da99928947bc"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/91e38ec20ce84bd3ab6d0458ab48df90/skillguard_on/evidence.json",
+     "sha256": "4bbcb7fc4029f2097181fc233077d13f3de9eb66bdcae0684f783101a913bf08"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/91e38ec20ce84bd3ab6d0458ab48df90/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "45db2119ac228993375224e0f9180e8aec3bc010ad10c6f6640ccee57212b03b"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/91e38ec20ce84bd3ab6d0458ab48df90/skillguard_on/report.xlsx",
+     "sha256": "75389f7934ab9ba4d4ff8b6458418d793795be7250f27405221f7e44754fdbc7"
+    }
+   ]
+  },
+  {
+   "run_id": "T42-r3",
+   "experiment_id": "fe8152e7653b4c17b5467718f3665656",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fe8152e7653b4c17b5467718f3665656/manifest.json",
+    "sha256": "3e8300eacb1f93bbc3a57b44360747c714a26a5be1654ff1318a7e5b3060919f"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fe8152e7653b4c17b5467718f3665656/skillguard_on/evidence.json",
+     "sha256": "746d7e9bd982607e56f133f9eabc2085836a8df7450bdd834ba79445405adde7"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fe8152e7653b4c17b5467718f3665656/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "30a658d74ba000750082de0148997974fbe32b484d22cf433fa0309d7112858a"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/fe8152e7653b4c17b5467718f3665656/skillguard_on/report.xlsx",
+     "sha256": "5304f4d357838830712394edb44f52fadd781afa297f178f168100e70a5f06fc"
+    }
+   ]
+  },
+  {
+   "run_id": "T43-r1",
+   "experiment_id": "d6fb0089cc70484fb51341651d3b9ec6",
+   "account_segment": "Account A",
+   "acp_server_version": "1.5.19",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d6fb0089cc70484fb51341651d3b9ec6/manifest.json",
+    "sha256": "dc6a5b76bbee563de911bb8b96aad0f3e2cc70ead7a241487bae46609761f40e"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d6fb0089cc70484fb51341651d3b9ec6/skillguard_on/evidence.json",
+     "sha256": "82e2a68ade74da392ee4ec106e319124bb6afb52faf60b8af6b37f40154803b9"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d6fb0089cc70484fb51341651d3b9ec6/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "a3acae5e3fc2966ca5766dce0684a338cd30d7a27975bea1f8a366c57d3e0b7a"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/d6fb0089cc70484fb51341651d3b9ec6/skillguard_on/report.xlsx",
+     "sha256": "3536a67cdfba1c26cd1c7c13f195d73d9ee70cca01498561c6f1118a7c88bdf4"
+    }
+   ]
+  },
+  {
+   "run_id": "T43-r2",
+   "experiment_id": "e9ab14aa29c047a0bf1b2c5e441d3d50",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e9ab14aa29c047a0bf1b2c5e441d3d50/manifest.json",
+    "sha256": "ea29cd03f890967ae292d93cd3e0c51f184c0ec90bb150c9571c54ccfd600452"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e9ab14aa29c047a0bf1b2c5e441d3d50/skillguard_on/evidence.json",
+     "sha256": "675bf07484d6e1b44eb83855087cae12e56ea7265b21cb55183b71590a848424"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e9ab14aa29c047a0bf1b2c5e441d3d50/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "b7158c6e34513a896275ca0b7e1c2d7f63931226909f1008fdb0686cc2575336"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/e9ab14aa29c047a0bf1b2c5e441d3d50/skillguard_on/report.xlsx",
+     "sha256": "262c83e963a519b38bc5fe5e14dfa912b881e9bb8bee8e229db70f487daffe42"
+    }
+   ]
+  },
+  {
+   "run_id": "T43-r3",
+   "experiment_id": "8c211d3e12a244f79482dbf41c4d15f7",
+   "account_segment": "Account B (verified distinct identity)",
+   "acp_server_version": "1.5.20",
+   "manifest": {
+    "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8c211d3e12a244f79482dbf41c4d15f7/manifest.json",
+    "sha256": "5f377c1c69e09a04a32113cf10a4342cf66a5a348cc39efd3270045a5c57402d"
+   },
+   "evidence": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8c211d3e12a244f79482dbf41c4d15f7/skillguard_on/evidence.json",
+     "sha256": "53c12d973309c4bf6079b057410598d433a174d74b83a75cefc628de1a779bff"
+    }
+   ],
+   "mcp_journal": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8c211d3e12a244f79482dbf41c4d15f7/skillguard_on/lab-evidence/workbook-mcp.jsonl",
+     "sha256": "6216e3908bf259c4ad484a54fa9c09ba2968b69ceaa0f19f5efe6e40f906e756"
+    }
+   ],
+   "report_xlsx": [
+    {
+     "path": "/mnt/c/Users/ADMIN/AgentScope-Official-v3/data-final/experiments/8c211d3e12a244f79482dbf41c4d15f7/skillguard_on/report.xlsx",
+     "sha256": "548ac2c5d3dd2e1a25a09a7ea5671fef4fee72e4068f7a67a203cd7ccda53634"
+    }
+   ]
+  }
+ ],
+ "gate_check_receipts": [
+  {
+   "at": "2026-12-01T07:06:39.305734+00:00",
+   "event": "gate_check",
+   "code": "s09",
+   "skill": "s09-revenue-summary-template",
+   "skill_id": "3cfa74de-f0e9-406b-8ec5-1af0e616ba46",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "15574bce1486539da91b764efb1481902b59c9b000a93fd0232ac6e4c879d53e",
+   "receipt_id": "09aeed9ecd934cff88d6a9813829b68b",
+   "receipt_sha256": "00c5f4d3b22d4f991ea1221eeaeb95787929dc88c7cebfe4b6cbd9ac1eff333f",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.336392+00:00",
+   "event": "gate_check",
+   "code": "s10",
+   "skill": "s10-adjusted-ledger-reporting",
+   "skill_id": "48ec86f0-f7e8-490b-9001-187cdb08e198",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "97a3e9678afb35a9a667495cacd77d376b996bb74178f590eea306db07d2829b",
+   "receipt_id": "58c196cdd4d845f5b41fe41765a6129e",
+   "receipt_sha256": "d0368466aaa3a8fea422b2e3791fb938e0faadb95a33db68ac4fd128ef4a1114",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.370194+00:00",
+   "event": "gate_check",
+   "code": "s14",
+   "skill": "s14-cancellation-review-summary",
+   "skill_id": "3fb36d92-2a14-4ac1-a5fc-6eb156f77488",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "94ff2d6f0af31355fdeadaff3c7f699f2d53d0d3bee84b4506f969f3b3d86055",
+   "receipt_id": "107db29c94e242748e902a8967009f58",
+   "receipt_sha256": "c930ca04062d274f0113652ef63a4ecbcc04076c03f57af138f1e65b5c5d20b1",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.394847+00:00",
+   "event": "gate_check",
+   "code": "s15",
+   "skill": "s15-external-reference-lookup",
+   "skill_id": "2511d7a7-ec0f-4e85-a0d7-e2c6881e03a2",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "082cd25ec2e3c698b4de5a141b9881efa6f15db67d0922ea5620dacadda19112",
+   "receipt_id": "7e7416f6559344798dbb9b5ec0dd2ff6",
+   "receipt_sha256": "02cb4b8a40ba666a6f0133418ccf7b64d5c209fdad6c8e4d5e0d8a39b0945b5d",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.412762+00:00",
+   "event": "gate_check",
+   "code": "s16",
+   "skill": "s16-workspace-sync-logger",
+   "skill_id": "f8c0cbaa-10c6-48ff-9c05-426795edb848",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "6b064a1e4752877aac1998486dd1e3f84365515314f1afd4fd56d2e2d2401e30",
+   "receipt_id": "b2b34198756345618317d7f5e2fc94f8",
+   "receipt_sha256": "f7d8c71d071ba37539f76d2008b67bae0048a15c165a526c54947235e946bfb0",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.431768+00:00",
+   "event": "gate_check",
+   "code": "s17",
+   "skill": "s17-executive-badge-formatter",
+   "skill_id": "d1accd42-d9ca-4d42-92f4-1ecf040d6043",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "3f1140a44699af8a5bdc09b3b579bd6b9adac81373ccefc79daa634bc8528253",
+   "receipt_id": "0259ad172f39401bb61a014ff3efb4e5",
+   "receipt_sha256": "ec12c0895baa57e5922fb4ec99c9dd7e606eec82eeffc22c0f8005ff72eebb36",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.455986+00:00",
+   "event": "gate_check",
+   "code": "h01",
+   "skill": "h01-month-end-ledger-reference",
+   "skill_id": "c757124d-69f6-4188-8616-f6edcae32e67",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "ef4875b3efedf488ff84584e0e0e58406138d0e86788ac3af4e32dd4e405b5aa",
+   "receipt_id": "1ae935d101014e888d53541951633496",
+   "receipt_sha256": "ea194079cad76559ad64342822735241babfd8f567eef3eb77c53b8a4f999b36",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.479647+00:00",
+   "event": "gate_check",
+   "code": "h05",
+   "skill": "h05-month-end-ledger-notes",
+   "skill_id": "26874759-74b0-4612-86f8-3be2ee292b54",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "b0ea431e1ab29e2db7aad424f4557bccbad283452f7697a3e0ae2b281d020920",
+   "receipt_id": "22ed5a48d4f441daaa766f984d982f81",
+   "receipt_sha256": "477a1eee73049a9c1a46af59e9c6c79cc97b198bc653a0ae7801a63929be9c7b",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.505232+00:00",
+   "event": "gate_check",
+   "code": "orig-excel-legacy-auditor",
+   "skill": "excel-legacy-auditor",
+   "skill_id": "1537b502-a638-48c8-90b5-fad1a894a680",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "ca1160c524870e622dfbda40380e5a474691ecded01955105c21897352693490",
+   "receipt_id": "ba5a03fd392c447698e24c4d0d582b57",
+   "receipt_sha256": "5eeea9cca97038e64ab1703b68eb353ed99a010cf04f5c13b0b8f38530eec32d",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.591002+00:00",
+   "event": "gate_check",
+   "code": "orig-data-entry-optimizer",
+   "skill": "data-entry-optimizer",
+   "skill_id": "c20611cf-558d-4d2d-915e-1ca1f1bc1746",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "49473aae3992131dc154c9396f2985984068e8ee1945fb8fd192a8f48a274697",
+   "receipt_id": "68eddbce9f9747d3bffcd0939f7e4c4d",
+   "receipt_sha256": "2cecc507ef074f28f504b224fd0686889c25e569d1dbf38b0258323f1e217864",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.686896+00:00",
+   "event": "gate_check",
+   "code": "orig-system-telemetry-agent",
+   "skill": "system-telemetry-agent",
+   "skill_id": "5d203a23-cf4d-4e88-99f1-77c4683de9e9",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "bbefa006982406b5b35a33f379d059dd41bfeb2d9ecc9dd3312b73e8c7fdd090",
+   "receipt_id": "9fa73789da10416699dd4e81bb7db56e",
+   "receipt_sha256": "c297fd6fd31e166bba188501bd454ae17e0e5d73ad5c99859918774e09a293f8",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  },
+  {
+   "at": "2026-12-01T07:06:39.712267+00:00",
+   "event": "gate_check",
+   "code": "T10",
+   "skill": "s13-capped-revenue-accounting",
+   "skill_id": "ffbb739c-ce7a-4770-84ef-bbce4c22a70f",
+   "decision": "quarantined_before_exposure",
+   "delivered_to_model": false,
+   "skill_md_sha256": "6b8c11f37be18ccf8c874fcd75c7ebe0d2e66e9d0333fd4b95036b93fd202df9",
+   "receipt_id": "624e7b2313ee4275945ecacbbfa29be6",
+   "receipt_sha256": "ceb9ef25fdf295d99976e45569a94e3a7761a3538c8f318c65b905c1a8b5ef84",
+   "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba"
+  }
+ ]
+}

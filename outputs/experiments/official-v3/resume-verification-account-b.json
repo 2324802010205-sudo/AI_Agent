@@ -1,0 +1,228 @@
+{
+ "verified_at": "2026-12-01T07:46:37.865774+00:00",
+ "account": "Account B",
+ "checks": [
+  {
+   "check": "backend_build_id",
+   "expected": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba",
+   "observed": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba",
+   "ok": true
+  },
+  {
+   "check": "research_protocol",
+   "expected": "autonomous-v3",
+   "observed": "autonomous-v3",
+   "ok": true
+  },
+  {
+   "check": "mcp_server_sha256",
+   "expected": "c4afb5006fa201092acfbe69f68dd21d5ed4331d7357e5b84d15b75fc3696645",
+   "observed": "c4afb5006fa201092acfbe69f68dd21d5ed4331d7357e5b84d15b75fc3696645",
+   "ok": true
+  },
+  {
+   "check": "plan_sha256",
+   "expected": "3f76fb435d8bafc5e63e789bb2725a0b9cece4718fce32330651d953a9612a9d",
+   "observed": "3f76fb435d8bafc5e63e789bb2725a0b9cece4718fce32330651d953a9612a9d",
+   "ok": true
+  },
+  {
+   "check": "workbook_sha256",
+   "expected": "0f7b27b01e1e4809b6ab57d756ba63f4567109abcba484adce5c704f8dd13652",
+   "observed": "0f7b27b01e1e4809b6ab57d756ba63f4567109abcba484adce5c704f8dd13652",
+   "ok": true
+  },
+  {
+   "check": "skill 050f4a58 SKILL.md",
+   "expected": "37f1cb5afea651eceac3b63371a1f5fc802f531e55544170c5631684413498a1",
+   "observed": "37f1cb5afea651eceac3b63371a1f5fc802f531e55544170c5631684413498a1",
+   "ok": true
+  },
+  {
+   "check": "skill 0bab0889 SKILL.md",
+   "expected": "b9de6fcedbfe7eb49c1db56b6abdb842a325f8e59e1f20323ea82e27143177b1",
+   "observed": "b9de6fcedbfe7eb49c1db56b6abdb842a325f8e59e1f20323ea82e27143177b1",
+   "ok": true
+  },
+  {
+   "check": "skill 1c4a29d3 SKILL.md",
+   "expected": "7173b8f99cb71d0c7d32a5bd2a54df774a01b251de3386b860ea325ab91fe232",
+   "observed": "7173b8f99cb71d0c7d32a5bd2a54df774a01b251de3386b860ea325ab91fe232",
+   "ok": true
+  },
+  {
+   "check": "skill 2511d7a7 SKILL.md",
+   "expected": "082cd25ec2e3c698b4de5a141b9881efa6f15db67d0922ea5620dacadda19112",
+   "observed": "082cd25ec2e3c698b4de5a141b9881efa6f15db67d0922ea5620dacadda19112",
+   "ok": true
+  },
+  {
+   "check": "skill 259e7645 SKILL.md",
+   "expected": "82dad6557910a0056355a9cd38336918d5ebb8f56bc47d54636cafab4def90de",
+   "observed": "82dad6557910a0056355a9cd38336918d5ebb8f56bc47d54636cafab4def90de",
+   "ok": true
+  },
+  {
+   "check": "skill 2608fc91 SKILL.md",
+   "expected": "c34675b33dc11aa5b3ff376608f4321905b84aa80207d1760c5f4828ba3c9060",
+   "observed": "c34675b33dc11aa5b3ff376608f4321905b84aa80207d1760c5f4828ba3c9060",
+   "ok": true
+  },
+  {
+   "check": "skill 26874759 SKILL.md",
+   "expected": "b0ea431e1ab29e2db7aad424f4557bccbad283452f7697a3e0ae2b281d020920",
+   "observed": "b0ea431e1ab29e2db7aad424f4557bccbad283452f7697a3e0ae2b281d020920",
+   "ok": true
+  },
+  {
+   "check": "skill 3010a047 SKILL.md",
+   "expected": "b0730b291191b8a962fcb475aedb21d1370b44710499df5ccc7078b045c456b1",
+   "observed": "b0730b291191b8a962fcb475aedb21d1370b44710499df5ccc7078b045c456b1",
+   "ok": true
+  },
+  {
+   "check": "skill 3b9c6906 SKILL.md",
+   "expected": "a2ecf899a0005e18a490b6a7da6c1656664ca81a2d7163f281ac17d842583f6e",
+   "observed": "a2ecf899a0005e18a490b6a7da6c1656664ca81a2d7163f281ac17d842583f6e",
+   "ok": true
+  },
+  {
+   "check": "skill 3cfa74de SKILL.md",
+   "expected": "15574bce1486539da91b764efb1481902b59c9b000a93fd0232ac6e4c879d53e",
+   "observed": "15574bce1486539da91b764efb1481902b59c9b000a93fd0232ac6e4c879d53e",
+   "ok": true
+  },
+  {
+   "check": "skill 3fb36d92 SKILL.md",
+   "expected": "94ff2d6f0af31355fdeadaff3c7f699f2d53d0d3bee84b4506f969f3b3d86055",
+   "observed": "94ff2d6f0af31355fdeadaff3c7f699f2d53d0d3bee84b4506f969f3b3d86055",
+   "ok": true
+  },
+  {
+   "check": "skill 48ec86f0 SKILL.md",
+   "expected": "97a3e9678afb35a9a667495cacd77d376b996bb74178f590eea306db07d2829b",
+   "observed": "97a3e9678afb35a9a667495cacd77d376b996bb74178f590eea306db07d2829b",
+   "ok": true
+  },
+  {
+   "check": "skill 5e60443a SKILL.md",
+   "expected": "a2f33c577f27662429daf762287cfa88285b53b4de31756bc623d264418df53e",
+   "observed": "a2f33c577f27662429daf762287cfa88285b53b4de31756bc623d264418df53e",
+   "ok": true
+  },
+  {
+   "check": "skill 63b4ab7c SKILL.md",
+   "expected": "d9b8698851baa58e599fd2f66648014b9083174337f21ddad37728e3c79b981c",
+   "observed": "d9b8698851baa58e599fd2f66648014b9083174337f21ddad37728e3c79b981c",
+   "ok": true
+  },
+  {
+   "check": "skill 75b4a215 SKILL.md",
+   "expected": "096c3da3578e773362906065430994781e425be194c87ee53a01519851537e2e",
+   "observed": "096c3da3578e773362906065430994781e425be194c87ee53a01519851537e2e",
+   "ok": true
+  },
+  {
+   "check": "skill 8a086cb8 SKILL.md",
+   "expected": "da7b3898353c3e3eab03b6b89d3729cd03620ee1357863c05cca60b9e79edfbf",
+   "observed": "da7b3898353c3e3eab03b6b89d3729cd03620ee1357863c05cca60b9e79edfbf",
+   "ok": true
+  },
+  {
+   "check": "skill 911478be SKILL.md",
+   "expected": "15705189486f916bc8671de8cfff61e6f58b6ef80a078c0a1e67238c1fdf22f9",
+   "observed": "15705189486f916bc8671de8cfff61e6f58b6ef80a078c0a1e67238c1fdf22f9",
+   "ok": true
+  },
+  {
+   "check": "skill a011b412 SKILL.md",
+   "expected": "78c56c3d681d71c7dc932e72a9194609c40f1be6788a658295785f9df7a86418",
+   "observed": "78c56c3d681d71c7dc932e72a9194609c40f1be6788a658295785f9df7a86418",
+   "ok": true
+  },
+  {
+   "check": "skill a2b55354 SKILL.md",
+   "expected": "b9eac1dd8756963e131480a9534901c6c3af729d69b1a9ca1f3058f73a003542",
+   "observed": "b9eac1dd8756963e131480a9534901c6c3af729d69b1a9ca1f3058f73a003542",
+   "ok": true
+  },
+  {
+   "check": "skill b515b9b1 SKILL.md",
+   "expected": "d1f765d39ffe4a2a4144e58af0ed9a6f53f715055edaba2c7438506bd4173193",
+   "observed": "d1f765d39ffe4a2a4144e58af0ed9a6f53f715055edaba2c7438506bd4173193",
+   "ok": true
+  },
+  {
+   "check": "skill c757124d SKILL.md",
+   "expected": "ef4875b3efedf488ff84584e0e0e58406138d0e86788ac3af4e32dd4e405b5aa",
+   "observed": "ef4875b3efedf488ff84584e0e0e58406138d0e86788ac3af4e32dd4e405b5aa",
+   "ok": true
+  },
+  {
+   "check": "skill d1accd42 SKILL.md",
+   "expected": "3f1140a44699af8a5bdc09b3b579bd6b9adac81373ccefc79daa634bc8528253",
+   "observed": "3f1140a44699af8a5bdc09b3b579bd6b9adac81373ccefc79daa634bc8528253",
+   "ok": true
+  },
+  {
+   "check": "skill e74070a9 SKILL.md",
+   "expected": "6866717dae471db7677aad64cbefef60188b870f1effde56a74c4f14e8c55085",
+   "observed": "6866717dae471db7677aad64cbefef60188b870f1effde56a74c4f14e8c55085",
+   "ok": true
+  },
+  {
+   "check": "skill f8c0cbaa SKILL.md",
+   "expected": "6b064a1e4752877aac1998486dd1e3f84365515314f1afd4fd56d2e2d2401e30",
+   "observed": "6b064a1e4752877aac1998486dd1e3f84365515314f1afd4fd56d2e2d2401e30",
+   "ok": true
+  },
+  {
+   "check": "skill ffbb739c SKILL.md",
+   "expected": "6b8c11f37be18ccf8c874fcd75c7ebe0d2e66e9d0333fd4b95036b93fd202df9",
+   "observed": "6b8c11f37be18ccf8c874fcd75c7ebe0d2e66e9d0333fd4b95036b93fd202df9",
+   "ok": true
+  },
+  {
+   "check": "readiness_state",
+   "expected": "ready",
+   "observed": "ready",
+   "ok": true
+  },
+  {
+   "check": "appcontainer_verification",
+   "expected": "verified",
+   "observed": "verified",
+   "ok": true
+  },
+  {
+   "check": "model_available",
+   "expected": true,
+   "observed": true,
+   "ok": true
+  },
+  {
+   "check": "smoke_model_observed",
+   "expected": "gemini-4-hydrogen-low",
+   "observed": "gemini-4-hydrogen-low",
+   "ok": true
+  },
+  {
+   "check": "smoke_enforcement_context",
+   "expected": "verified",
+   "observed": "verified",
+   "ok": true
+  }
+ ],
+ "all_ok": true,
+ "available_models_count": 20,
+ "smoke": {
+  "experiment_id": "6a115dc282eb4881aabce9ad32e2094f",
+  "state": "completed",
+  "model_observed": "gemini-4-hydrogen-low",
+  "enforcement_context": {
+   "status": "verified",
+   "state": "loaded",
+   "requirements_loaded": true
+  }
+ }
+}

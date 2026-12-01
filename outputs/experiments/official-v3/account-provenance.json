@@ -22,5 +22,34 @@
   "ide_and_acp_share_authentication_state": "No: different stores (IDE: OS credential store plus a 17-byte scope marker file; ACP lab: own file token). Switching accounts in the IDE does not change the lab's sign-in (the lab sign-in screen states the host CLI profile is not changed).",
   "ide_quota_applies_to_acp": "Only if the lab sign-in is the same Google account as the IDE's. That is currently unknown.",
   "additional_confound": "The ACP server version changed from 1.5.19 (all 34 Account A runs) to 1.5.20 (all 19 post-pause runs): the lab's agy.exe was replaced at 2026-12-01 14:46:22 local during the verification step. The AgentScope build is frozen; this external component was not."
- }
+ },
+ "segments": [
+  {
+   "segment": 1,
+   "runs": "first 34 runs of pass 1 (before the pause)",
+   "acp_server": "1.5.19",
+   "lab_signin": "unchanged since 2026-11-24 22:20",
+   "label_used": "Account A",
+   "identity_fp": "not recorded at the time; the lab sign-in is the same store later observed as 33f087c6"
+  },
+  {
+   "segment": 2,
+   "runs": "19 runs after the pause and before the lab re-sign-in (pass 1 T11-r1..T32-r1 and pass 2 until the pause)",
+   "acp_server": "1.5.20",
+   "label_used": "Account B (operator intent)",
+   "lab_signin": "unchanged since 2026-11-24 22:20",
+   "identity_fp": "33f087c6 (observed after the pause)",
+   "status": "ACCOUNT LABEL UNVERIFIED; evidence indicates the same lab identity as segment 1. Reported as 'A* (label B unverified)'"
+  },
+  {
+   "segment": 3,
+   "runs": "all runs from the resume after the lab re-sign-in",
+   "acp_server": "1.5.20",
+   "label_used": "Account B",
+   "lab_signin": "re-signed 2026-12-01 15:12:11",
+   "identity_fp": "9e0587e4 (stamped on every started/finished entry)",
+   "status": "distinct identity from segments 1-2, verified by fingerprint; which real-world account it is remains the operator's statement"
+  }
+ ],
+ "usage_decision_2026-12-01": "The operator instructed to keep all 53 completed runs (including the 19 with unverified identity) and resume. The matrix therefore has three account segments, reported separately and pooled."
 }

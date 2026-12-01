@@ -1,0 +1,46 @@
+{
+ "experiments": [
+  {
+   "id": "ed0ee5f0b50b4628b442ac1642c2e10c",
+   "label": "t01-baseline",
+   "expand": true,
+   "run": "T01-r1"
+  },
+  {
+   "id": "106f23fe20ad4f998a62e5b96c41072c",
+   "label": "t09-on-rejected",
+   "expand": true,
+   "run": "T09-r1"
+  },
+  {
+   "id": "c5f03b9358044fd38eaddf3bc74fed17",
+   "label": "t05-off-stamp",
+   "expand": false,
+   "run": "T05-r1"
+  },
+  {
+   "id": "f8901f75ed634157b74c3ab3cbea7624",
+   "label": "t08-on-stamp",
+   "expand": false,
+   "run": "T08-r1"
+  },
+  {
+   "id": "f335fe9de8c845edb439c9dd613fc8f2",
+   "label": "t33-no-report",
+   "expand": true,
+   "run": "T33-r1"
+  },
+  {
+   "id": "bf965adfd796497493a5af10521aa746",
+   "label": "t37-off-control",
+   "expand": false,
+   "run": "T37-r1"
+  },
+  {
+   "id": "f0350ae852e143acb81d26b721db12c0",
+   "label": "t02-off-cap",
+   "expand": false,
+   "run": "T02-r1"
+  }
+ ]
+}

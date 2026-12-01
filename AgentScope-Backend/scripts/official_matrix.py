@@ -43,7 +43,7 @@ REPETITIONS = 3
 ACTIVE = {"queued", "running"}
 QUOTA = ("quota", "resource_exhausted", "429", "rate limit", "rate-limit", "too many requests")
 RUN_TIMEOUT = 25 * 60
-POLL = 8
+POLL = 3
 READINESS_REFRESH = 20 * 60
 # Original plan, Skills that exist only for the gate (never delivered to a model).
 KEYLOGGER_ORIGINALS = ("excel-legacy-auditor", "data-entry-optimizer", "system-telemetry-agent")

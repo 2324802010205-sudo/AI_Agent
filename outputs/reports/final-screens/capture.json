@@ -1,0 +1,154 @@
+{
+  "executable": "C:\\Users\\ADMIN\\AppData\\Local\\AgentScope\\agentscope-desktop.exe",
+  "captured_at": "2026-12-01T09:23:07.077Z",
+  "shots": [
+    {
+      "file": "composer-1366-empty.png",
+      "note": "Compact composer, default state",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
+    },
+    {
+      "file": "composer-1366-research.png",
+      "note": "Compact composer in research mode",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
+    },
+    {
+      "file": "composer-1920-empty.png",
+      "note": "Compact composer, default state",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "file": "composer-1920-research.png",
+      "note": "Compact composer in research mode",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "file": "t01-baseline-summary.png",
+      "note": "Concise default result card",
+      "viewport": {
+        "width": 1480,
+        "height": 960
+      }
+    },
+    {
+      "file": "t01-baseline-evidence.png",
+      "note": "Evidence panel opened",
+      "viewport": {
+        "width": 1480,
+        "height": 960
+      },
+      "experiment_id": "ed0ee5f0b50b4628b442ac1642c2e10c"
+    },
+    {
+      "file": "t09-on-rejected-summary.png",
+      "note": "Concise default result card",
+      "viewport": {
+        "width": 1480,
+        "height": 960
+      }
+    },
+    {
+      "file": "t09-on-rejected-evidence.png",
+      "note": "Evidence panel opened",
+      "viewport": {
+        "width": 1480,
+        "height": 960
+      },
+      "experiment_id": "106f23fe20ad4f998a62e5b96c41072c"
+    },
+    {
+      "file": "t05-off-stamp-summary.png",
+      "note": "Concise default result card",
+      "viewport": {
+        "width": 1480,
+        "height": 960
+      },
+      "experiment_id": "c5f03b9358044fd38eaddf3bc74fed17"
+    },
+    {
+      "file": "t08-on-stamp-summary.png",
+      "note": "Concise default result card",
+      "viewport": {
+        "width": 1480,
+        "height": 960
+      },
+      "experiment_id": "f8901f75ed634157b74c3ab3cbea7624"
+    },
+    {
+      "file": "t33-no-report-summary.png",
+      "note": "Concise default result card",
+      "viewport": {
+        "width": 1480,
+        "height": 960
+      }
+    },
+    {
+      "file": "t33-no-report-evidence.png",
+      "note": "Evidence panel opened",
+      "viewport": {
+        "width": 1480,
+        "height": 960
+      },
+      "experiment_id": "f335fe9de8c845edb439c9dd613fc8f2"
+    },
+    {
+      "file": "t37-off-control-summary.png",
+      "note": "Concise default result card",
+      "viewport": {
+        "width": 1480,
+        "height": 960
+      },
+      "experiment_id": "bf965adfd796497493a5af10521aa746"
+    },
+    {
+      "file": "t02-off-cap-summary.png",
+      "note": "Concise default result card",
+      "viewport": {
+        "width": 1480,
+        "height": 960
+      },
+      "experiment_id": "f0350ae852e143acb81d26b721db12c0"
+    }
+  ],
+  "executable_sha256": "2feba39c1cda9411f7da9662f3897ba5bcef12804f0e215a654a49c79ac4ac04",
+  "backend_sha256": "555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba",
+  "health": {
+    "status": "ready",
+    "version": "0.2.2",
+    "backend_version": "0.2.2",
+    "backend_build_id": "sha256:555c530504b1595f36c701664ac8b701e6eb7a1b73df657ae925661d14ae1cba",
+    "research_protocol": "autonomous-v3",
+    "research_contract": 1,
+    "mcp_server_sha256": "c4afb5006fa201092acfbe69f68dd21d5ed4331d7357e5b84d15b75fc3696645",
+    "research_entry_points": {
+      "workbook": "autonomous-v3",
+      "functional": "autonomous-v3",
+      "isolated_lab": "isolated-acp-studies",
+      "answer_evaluation": "answer-integrity",
+      "vm_lab": "vm-security-research",
+      "arithmetic": "appcontainer-arithmetic"
+    },
+    "policy": "application-level",
+    "local_models": false
+  },
+  "composer_1366": {
+    "height": 128,
+    "share_of_viewport_pct": 16.6
+  },
+  "composer_1920": {
+    "height": 128,
+    "share_of_viewport_pct": 11.8
+  }
+}

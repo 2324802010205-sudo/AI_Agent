@@ -59,9 +59,11 @@ try {
     const rows = page.locator('.experiment-row');
     await rows.first().waitFor({ timeout: 20000 });
     const texts = await rows.allInnerTexts();
-    const when = new Date(experiment.created_at);
-    const index = texts.findIndex((t) => t.includes(experiment.model) && t.includes(String(when.getMinutes()).padStart(2, '0')));
-    assert(index >= 0, `history row for ${job.id} not found`);
+    // Rows show "HH:MM:SS d/M/yyyy" in the UI locale: match on that exact second, not on the model.
+    const stamp = await page.evaluate((iso) => new Date(iso).toLocaleString('vi-VN'), experiment.created_at);
+    let index = texts.findIndex((t) => t.includes(stamp));
+    if (index < 0) index = texts.findIndex((t) => t.includes(stamp.split(' ')[0]));
+    assert(index >= 0, `history row for ${job.id} (${stamp}) not found`);
     await rows.nth(index).getByRole('button', { name: /Mở/ }).click();
     await waitFor(async () => (await page.locator(`[data-experiment-id="${job.id}"]`).count()) > 0, 20000, 'experiment card');
     const card = page.locator(`[data-experiment-id="${job.id}"]`).first();
