@@ -21,3 +21,9 @@
 
 ## Đã xác minh
 Bản dựng cài đặt (Desktop 2FEBA39C…, Backend 555C5305…), giao thức autonomous-v3, AppContainer xác minh, ngữ cảnh cưỡng chế xác minh trong tiến trình MCP thật ở 51/51 lượt ON, cổng trước khi gửi 12/12, 129/129 lượt hoàn tất, Backend 647 test + Desktop 86 test đạt.
+
+## Thay đổi sau khi đóng băng (chỉ giao diện)
+| Thay đổi | Phạm vi | Ghi chú |
+|---|---|---|
+| Sửa lỗi bố cục thẻ kết quả (tràn ngang khi cột «Trung tâm thực thi» mở: mất chip «Đã kết thúc», cụt «Xem diễn biến», ô «Đơn đã hủy» bị cắt, dòng Skill bị cắt) | Chỉ `AgentScope-Desktop/src/execution.css` (cho phép xuống dòng, cột lưới co theo khung chứa) | Backend, giao thức autonomous-v3, quy tắc phân loại và mã băm backend 555c530504b1 **không đổi**; chỉ phần vỏ giao diện được dựng lại và cài lại. Video và báo cáo ghi ở độ rộng không bị lỗi nên vẫn đúng. |
+
