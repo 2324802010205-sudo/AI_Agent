@@ -6,8 +6,10 @@
 | Báo cáo Word | `C:\Users\ADMIN\AgentScope-Workspace\report\Report_ANM_v2.docx` | 5.9 MB | `c280775922c9290a…` |
 | Báo cáo PDF | `C:\Users\ADMIN\AgentScope-Workspace\report\Report_ANM_v2.pdf` | 5.7 MB | `62a69a17226e825d…` |
 | Bảng kết quả | `C:\Users\ADMIN\AgentScope-Workspace\outputs\AgentScope_Official_v3_Results.xlsx` | 0.0 MB | `ffd457c7c41d16e3…` |
-| Kịch bản lời dẫn | `C:\Users\ADMIN\AgentScope-Workspace\outputs\video\VIDEO_SCRIPT_VI.md` | — | — |
-| Quy trình quay | `C:\Users\ADMIN\AgentScope-Workspace\outputs\video\VIDEO_RECORDING_CHECKLIST.md` | — | — |
+| Video demo (không tiếng) | `C:\Users\ADMIN\AgentScope-Workspace\outputs\video\AgentScope_Demo.mp4` | 77.0 MB | `820f5d10a637d423…` — 1920×1080, 30 fps, H.264, **8:40** |
+| Hướng dẫn thêm lời đọc | `C:\Users\ADMIN\AgentScope-Workspace\outputs\video\ADD_VOICEOVER_VI.md` (+ `tools\add-voiceover.ps1`) | — | — |
+| Kịch bản lời dẫn (mốc thời gian của video) | `C:\Users\ADMIN\AgentScope-Workspace\outputs\video\VIDEO_SCRIPT_VI.md` | — | — |
+| Nhật ký quay và cách quay lại | `C:\Users\ADMIN\AgentScope-Workspace\outputs\video\VIDEO_RECORDING_CHECKLIST.md` | — | — |
 | Checklist ảnh chụp | `C:\Users\ADMIN\AgentScope-Workspace\outputs\video\SCREENSHOT_CHECKLIST.md` | — | — |
 | Sổ giới hạn | `C:\Users\ADMIN\AgentScope-Workspace\outputs\LIMITATIONS_REGISTER_VI.md` | — | — |
 | Kiểm chứng số liệu độc lập | `C:\Users\ADMIN\AgentScope-Workspace\outputs\experiments\official-v3\statistics-verification.json` | — | 28/28 phép đối chiếu khớp |
@@ -26,6 +28,7 @@
 - [x] Lời văn chương 3 cũ được gắn nhãn «thực nghiệm sơ bộ (n = 1)»; Bảng 4.1 thêm ba dòng cho thực nghiệm chính thức.
 
 ## 3. Bạn còn phải làm
-- [ ] Quay video theo `VIDEO_SCRIPT_VI.md`; chạy `-Verify`; ghi `VIDEO_RECORDING_LOG.md`. **Video chưa tồn tại.**
-- [ ] (Tùy chọn) Chụp tay 5 ảnh M1–M5 trong `SCREENSHOT_CHECKLIST.md` và chèn ở cuối mục 3.5.9 (Hình 3.15–3.19); cập nhật mục lục rồi xuất lại PDF.
-- [ ] Đọc lại bản PDF một lượt cuối để rà chính tả bằng mắt (rà tự động chỉ bắt lỗi định dạng, số hiệu và tham chiếu, không bắt hết lỗi chính tả).
+- [ ] **Thu lời đọc của bạn** theo `VIDEO_SCRIPT_VI.md` (mốc thời gian là của video đã hoàn thiện) rồi chạy `outputs\video\tools\add-voiceover.ps1 -Audio <tệp âm thanh>` — chi tiết trong `ADD_VOICEOVER_VI.md`. Lệnh tự kiểm tra < 10 phút và < 100 MB. **Bản đã có tiếng chưa tồn tại**; video hiện tại im lặng.
+- [ ] Xem lại video một lượt cuối (đã kiểm tra bằng khung hình mỗi 4 giây và giải mã toàn bộ, nhưng mắt người vẫn là bước cuối).
+- [ ] (Tùy chọn) Chụp tay 5 ảnh M1–M5 trong `SCREENSHOT_CHECKLIST.md` và chèn vào báo cáo (Hình 3.15–3.19); cập nhật mục lục rồi xuất lại PDF.
+- [ ] Đọc lại bản PDF báo cáo một lượt cuối để rà chính tả bằng mắt.

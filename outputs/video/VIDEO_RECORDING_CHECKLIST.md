@@ -1,29 +1,42 @@
-# VIDEO_RECORDING_CHECKLIST — quay và kiểm tra video demo
+# VIDEO_RECORDING_CHECKLIST — nhật ký quay video và cách quay lại
 
-> **Trạng thái: chưa có video nào được quay.** Công cụ đã được cài trên máy này và đã kiểm chứng hoạt động (xem mục 1), nhưng nội dung video cần bạn đọc lời dẫn, nên bản ghi cuối cùng chưa tồn tại. Không có số liệu thời lượng hay dung lượng nào được khẳng định cho video.
+> **Trạng thái: video ĐÃ được quay và xuất** — `outputs\video\AgentScope_Demo.mp4`, SHA-256 `820f5d10a637d423…`.
 
-## 1. Công cụ đã cài (winget) và đã kiểm tra
-| Công cụ | Phiên bản | Đường dẫn | Kiểm tra đã làm |
-|---|---|---|---|
-| OBS Studio | 33.0.3 | `C:\Program Files\obs-studio\bin\64bit\obs64.exe` | tệp tồn tại sau khi cài (cài thành công, mã thoát 0); chưa mở giao diện |
-| FFmpeg | 9.1 (gyan.dev full) | `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_…\ffmpeg-9.1-full_build\bin\ffmpeg.exe` | chụp thử 3 giây vùng 128×72 bằng gdigrab, mã hóa H.264 30 fps, đo lại bằng ffprobe: h264, 3,0 s (tệp thử đã xóa; không ghi lại nội dung màn hình của bạn) |
-| Micro | Microphone Array (Intel Smart Sound) | — | FFmpeg liệt kê được thiết bị; **chưa thu thử âm thanh** |
-| Trình dẫn thao tác | `AgentScope-Desktop/scripts/demo-walkthrough.mjs` | — | chạy thử nhanh đủ 9 đoạn trên ứng dụng đã cài, không lỗi |
-| Trình ghi/kiểm tra | `outputs/video/tools/record-demo.ps1` | — | `-ListDevices` và `-Verify` đã chạy; ghi âm + hình đầy đủ **chưa chạy** |
+## 1. Kết quả kiểm tra (ffprobe / ffmpeg, đo lại)
+| Mục | Giá trị |
+|---|---|
+| Định dạng / codec | MP4, H.264 High, yuv420p |
+| Độ phân giải / tốc độ khung | 1920x1080, 30 fps (15 600 khung hình) |
+| Thời lượng | **520 s = 8:40** (< 10 phút) |
+| Dung lượng | **77.0 MB** (< 100 MB; mục tiêu 75–85 MB) |
+| Tốc độ bit | 1184 kb/s (hình), không có luồng âm thanh |
+| Giải mã toàn bộ tệp | không lỗi |
+| Quét hình | đã xem khung hình mỗi 4 giây suốt 8:40 của tệp cuối: chỉ có ứng dụng AgentScope và bảng tính, không thông báo, không cửa sổ lạ |
 
-## 2. Quy trình quay (khuyến nghị)
-1. Đóng thông báo, trình duyệt, ứng dụng chat; màn hình 1920×1080, tỷ lệ 100 %.
-2. Mở sẵn: `report\Report_ANM_v2.pdf` (cho các đoạn 0:40, 5:35, 6:50, 7:50) và `outputs\AgentScope_Official_v3_Results.xlsx`.
-3. **Cách A — OBS:** thêm nguồn «Display Capture» (hoặc «Window Capture» cho AgentScope) và «Audio Input Capture» (micro). Cài đặt → Output: x264, CBR 6000 kb/s, định dạng **MKV**; Video 1920×1080, 30 fps. Bấm *Start Recording*.
-4. **Cách B — FFmpeg (một lệnh, ra MP4 đúng cấu hình nộp bài):**
-   `powershell -File outputs\video\tools\record-demo.ps1 -Mic "Microphone Array (2- Intel® Smart Sound Technology for Digital Microphones)" -Out AgentScope_SkillGuard_demo.mp4` — nhấn **Q** để dừng. (Cấu hình 1200 kb/s hình + 96 kb/s tiếng, 30 fps, H.264/AAC.)
-5. Trong một cửa sổ PowerShell khác, chạy trình dẫn thao tác (`VIDEO_SCRIPT_VI.md`, mục «Cách quay»), đọc lời dẫn theo từng đoạn. Quay từng đoạn riêng nếu muốn quay lại đoạn lỗi (`--from N`).
-6. Nếu quay bằng OBS (MKV 6000 kb/s), nén lại bằng FFmpeg:
-   `ffmpeg -y -i raw.mkv -vf "scale=1920:1080,fps=30" -c:v libx264 -preset slow -b:v 1200k -maxrate 1500k -bufsize 3000k -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart AgentScope_SkillGuard_demo.mp4`
+## 2. Cách đã quay
+* **Ứng dụng:** bản AgentScope đã cài (`agentscope-desktop.exe`, v0.2.2, bản dựng 555c530504b1) trên **bản sao** dữ liệu đánh giá `AgentScope-Official-v3\screens-data`. Không gửi tin nhắn, không chạy thí nghiệm, không bật/chạy gói Skill nào; không bấm «Tải Excel», «Xuất bằng chứng» hay «Chạy kiểm tra cục bộ».
+* **Con trỏ và thao tác thật:** `inputd.ps1` di chuyển con trỏ Windows thật bằng đường cong mượt và bấm thật; trước mỗi lần bấm kiểm tra cửa sổ dưới con trỏ chính là ứng dụng. Viền vàng quanh bằng chứng chỉ là một đường viền tạm thời vẽ trong phiên quay, không sửa ứng dụng.
+* **Bảng tính:** mở bằng WPS Office (máy không có Microsoft Excel) trên **bản sao chỉ đọc** của `report.xlsx` T01-r1, T05-r1, T09-r1 và của `AgentScope_Official_v3_Results.xlsx`; chỉ chọn ô/chuyển sheet, không sửa.
+* **Quay:** FFmpeg `gdigrab` 1920×1080, 30 fps, x264 gần như không mất dữ liệu; 9 đoạn (take) quay riêng, mỗi đoạn có đồng hồ riêng nên dài đúng kế hoạch; ghép bằng `assemble-demo.mjs` (cắt thẳng, chỉ mờ vào/ra ở đầu/cuối), nén hai lượt H.264.
+* **Màn hình:** 1920×1200 ở tỷ lệ 125 % → ứng dụng được đặt đúng 1920×1080 vùng khách, chữ hiển thị lớn rõ.
 
-## 3. Kiểm tra bắt buộc sau khi quay
-`powershell -File outputs\video\tools\record-demo.ps1 -Verify AgentScope_SkillGuard_demo.mp4` in ra thời lượng, dung lượng, codec và kết luận ĐẠT/KHÔNG ĐẠT so với giới hạn **< 10 phút** và **< 100 MB**.
-* Với ≈ 8:40 phút, cấu hình trên cho ≈ 80 MB (ước tính, **phải đo lại**).
-* Xem lại toàn bộ ở 100 %: chữ thẻ kết quả, bảng, mã băm đọc được; không lộ thông tin cá nhân; âm thanh không rè; không có cảnh mở mã của ba gói; không bật gói nào.
-* Phát được bằng trình phát Windows và trình duyệt.
-* Ghi vào `VIDEO_RECORDING_LOG.md`: đường dẫn, thời lượng và dung lượng **đo được**, lệnh đã dùng, ngày quay. Chỉ khi có số đo thật mới được nói video đã đạt giới hạn.
+## 3. Sự cố gặp khi quay và cách xử lý (trung thực)
+| Sự cố | Xử lý |
+|---|---|
+| Thông báo Zalo xuất hiện trong khung hình ở bản quay thử | Windows 11 vẽ thông báo trong shell nên không phát hiện được bằng cửa sổ; công tắc chung không chặn Zalo. Giải pháp: đặt giá trị `Enabled=0` cho **từng** nguồn thông báo trong lúc quay (46 nguồn), **sao lưu trước** và **khôi phục chính xác** sau đó (đã kiểm tra: không còn giá trị nào bị để lại). Các đoạn có thông báo đã bị bỏ và quay lại. |
+| Một cửa sổ khác che mất bảng tính vài giây (thấy VS Code bên dưới) | Thêm bộ theo dõi: mỗi 0,3 giây dò 6 điểm trong khung hình; cửa sổ của tiến trình lạ hoặc con trỏ lệch vị trí thì **hủy đoạn và quay lại**. Đoạn lỗi đã được bỏ. |
+| Đoạn 2 chạy quá giờ và chưa tới chế độ SkillGuard ON | Rút gọn nhịp rồi quay lại; bản cuối có OFF rồi ON. |
+| Bảng tính hiện thanh tab/quảng cáo của WPS | Dịch cửa sổ lên trên màn hình để chỉ còn lưới ô và thanh tab sheet; còn một dải công cụ định dạng mỏng ở mép trên. |
+| Thanh «AI chưa xác minh» ở góc phải | Đúng thực tế: bản sao dữ liệu không đăng nhập mô hình. Lời dẫn có nói rõ. |
+
+## 4. Quay lại một đoạn
+```
+cd AgentScope-Desktop
+node scripts\record-product-demo.mjs --segments 5 --speed 1 --out ..\outputs\video\clips      # ví dụ: quay lại đoạn 5 (T09-r1)
+node scripts\assemble-demo.mjs --clips ..\outputs\video\clips --out ..\outputs\video\AgentScope_Demo.mp4 --kbps 1400
+```
+Không chạm chuột/bàn phím lúc quay (con trỏ thật đang được điều khiển). Nếu quá trình bị dừng giữa chừng và thông báo vẫn tắt: `node scripts\record-product-demo.mjs --restore-notifications`.
+Sau khi quay lại: chạy `python outputs\video\tools\make_script.py` để sinh lại lời dẫn với mốc thời gian mới.
+
+## 5. Công cụ
+OBS Studio 33.0.3 (đã cài, chưa dùng để quay video này), FFmpeg 9.1 (dùng để quay và nén), `outputs\video\tools\{record-demo.ps1, inputd.ps1, exceld.ps1, winctl.ps1, add-voiceover.ps1, make_script.py}`, `AgentScope-Desktop\scripts\{record-product-demo.mjs, demo-lib.mjs, assemble-demo.mjs}`.

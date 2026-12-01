@@ -1,0 +1,14 @@
+{
+  "file": "C:\\Users\\ADMIN\\AgentScope-Workspace\\outputs\\video\\AgentScope_Demo.mp4",
+  "codec": "h264",
+  "profile": "High",
+  "resolution": "1920x1080",
+  "fps": "30/1",
+  "pix_fmt": "yuv420p",
+  "frames": 15600,
+  "duration_s": 520,
+  "size_mb": 77,
+  "bitrate_kbps": 1184,
+  "decode_errors": "none",
+  "audio_streams": 0
+}

@@ -3,7 +3,7 @@
 ## Chưa làm / không có
 | Hạng mục | Tình trạng | Lý do / việc cần làm |
 |---|---|---|
-| Video demo | **Không có** | OBS 33.0.3 và FFmpeg 9.1 đã được cài và kiểm chứng; còn thiếu phần đọc lời dẫn nên chưa quay |
+| Video demo | **Đã có (im lặng)** | `outputs/video/AgentScope_Demo.mp4` 8:40, 1920×1080, 30 fps, H.264, 77.0 MB; quay trên bản sao dữ liệu bằng ứng dụng đã cài; bảng tính mở bằng WPS Office (không có Microsoft Excel); chưa có lời đọc, người dùng thu và ghép theo `ADD_VOICEOVER_VI.md` |
 | 24 ô giữ chỗ ảnh gốc của báo cáo | **Đã xử lý** (7 điền ảnh thật, 17 bỏ) | Lượt 20/11/2026 không còn ảnh chụp; không dùng ảnh lượt 67 dòng thay thế; mục 3.3 có ghi chú |
 | Lượt Gemini thật chạy ba gói rủi ro cao dưới ON | Không thực hiện | Cổng giữ chúng trước khi gửi; theo yêu cầu an toàn không chạy mã gốc |
 | Ảnh chụp trang Skills / phát hiện ba gói / biên nhận cổng | Chưa chụp | Hướng dẫn thủ công trong SCREENSHOT_CHECKLIST.md |
