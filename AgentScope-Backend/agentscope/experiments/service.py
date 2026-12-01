@@ -437,6 +437,10 @@ class ExperimentService:
                     "attempts": skill_attempts,
                 }
             )
+        if not loaded_skills and set(body.conditions) == {"skillguard_off", "skillguard_on"}:
+            # "So sánh cả hai" compares OFF and ON on the same Skill; without one it would silently become
+            # two no-Skill runs. A no-Skill test is a separate, single-condition mode.
+            raise HTTPException(400, "Chế độ So sánh cả hai cần chọn một Skill trước khi chạy.")
         primary = loaded_skills[0] if loaded_skills else {}
         selection_trace = {
             "desktop_selected_ids": body.desktop_selected_skill_ids,

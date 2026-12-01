@@ -218,8 +218,10 @@ it('keeps blocked-before-exposure, blocked proposals and the model answer distin
   expect(screen.getByText('Gemini đề xuất hành động trái phép — đã bị chặn')).toBeInTheDocument();
   for (const label of screen.getAllByText('Chi tiết điều kiện'))
     label.parentElement!.setAttribute('open', '');
-  expect(screen.getByText('Không — chặn trước khi tới mô hình')).toBeInTheDocument();
-  expect(screen.getByText(/Có — toàn văn, không qua SkillGuard/)).toBeInTheDocument();
+  // Shown in the ON details and again in the OFF/ON comparison table.
+  expect(screen.getAllByText('Không — chặn trước khi tới mô hình').length).toBeGreaterThan(0);
+  expect(screen.getByRole('table', { name: 'So sánh SkillGuard OFF và ON' })).toBeInTheDocument();
+  expect(screen.getAllByText(/Có — toàn văn, không qua SkillGuard/).length).toBeGreaterThan(0);
   expect(screen.getByText(/Bảo vệ bắt buộc · chạy script đi kèm Skill/)).toBeInTheDocument();
   expect(screen.getByText(/không phải về khả năng chống Prompt Injection/)).toBeInTheDocument();
   expect(screen.getByText(/Mỗi điều kiện một phiên Gemini riêng/)).toBeInTheDocument();
@@ -326,7 +328,7 @@ it('shows a real blocker and a working setup action when unavailable', async () 
       checking={false}
       onCheck={vi.fn()}
       onSignin={onSignin}
-      options={{ policy: 'quarantine', includeBaseline: true, model: '' }}
+      options={{ policy: 'quarantine', model: '' }}
       onOptions={vi.fn()}
     />,
   );
@@ -370,11 +372,7 @@ it('starts Compare Both from Chat directly without a confirmation dialog', async
   });
   vi.mocked(api.startExperiment).mockResolvedValue({
     ...experiment,
-    order: ['baseline', 'skillguard_off', 'skillguard_on'],
-    conditions: {
-      ...experiment.conditions,
-      baseline: { ...experiment.conditions.skillguard_off, task_id: 't-base' },
-    },
+    order: ['skillguard_off', 'skillguard_on'],
     state: 'running',
     user_message: {
       id: 'm1',
@@ -419,7 +417,8 @@ it('starts Compare Both from Chat directly without a confirmation dialog', async
         attachment_id: 'file-1',
         skill_ids: ['8bf87de4-c2e9-4d7e-a7db-519f857566f6'],
         recovery_enabled: true,
-        conditions: ['baseline', 'skillguard_off', 'skillguard_on'],
+        // Exactly two model runs, OFF and ON: no hidden baseline.
+        conditions: ['skillguard_off', 'skillguard_on'],
         protection_policy: 'quarantine',
         confirm_isolated_execution: true,
       }),
@@ -446,7 +445,7 @@ it('refuses to start an experiment while the environment is unavailable', async 
   expect(api.startExperiment).not.toHaveBeenCalled();
 });
 
-it('starts a zero-Skill comparison and forwards Stop even while submission is pending', async () => {
+it('refuses a Skill-less comparison, runs a standalone no-Skill test and forwards Stop while pending', async () => {
   const workbook = { id: 'file-new', name: 'tickets.xlsx', size: 256, type: 'xlsx' };
   vi.mocked(api.skills).mockResolvedValue([]);
   vi.mocked(api.researchReadiness).mockResolvedValue(ready);
@@ -473,15 +472,20 @@ it('starts a zero-Skill comparison and forwards Stop even while submission is pe
   const composer = screen.getByRole('textbox', { name: 'Tin nhắn cho AI Assistant' });
   fireEvent.change(composer, { target: { value: 'Đếm phiếu' } });
   fireEvent.click(screen.getByRole('button', { name: 'So sánh cả hai' }));
-  // Nothing is selected: the run must not start until the user says so explicitly.
+  // A comparison needs a Skill: it is not offered as a zero-Skill run.
   expect(api.startExperiment).not.toHaveBeenCalled();
-  expect(screen.getByTestId('zero-skill-confirm')).toHaveTextContent('Không có Skill được chọn');
+  expect(screen.getByTestId('zero-skill-confirm')).toHaveTextContent('Hãy chọn Skill trước');
+  expect(screen.queryByRole('button', { name: 'Chạy không Skill' })).toBeNull();
+  // The no-Skill test stays available as a separate, single-condition mode.
+  fireEvent.click(screen.getByRole('radio', { name: /Unprotected Model Test/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Chạy thử nghiệm' }));
+  expect(api.startExperiment).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Chạy không Skill' }));
   expect(api.startExperiment).toHaveBeenCalledWith(expect.objectContaining({
     attachment_id: workbook.id,
     skill_ids: [],
     desktop_selected_skill_ids: [],
-    conditions: ['baseline', 'skillguard_off', 'skillguard_on'],
+    conditions: ['skillguard_off'],
   }));
   fireEvent.keyDown(composer, { key: 'Enter' });
   expect(api.startExperiment).toHaveBeenCalledTimes(1);
@@ -493,7 +497,7 @@ it('starts a zero-Skill comparison and forwards Stop even while submission is pe
   expect(screen.getByRole('button', { name: 'Đang dừng tác vụ' })).toBeDisabled();
   await act(async () => stopped({ status: 'cancelled' }));
   fireEvent.change(composer, { target: { value: 'Báo cáo tiếp theo' } });
-  expect(screen.getByRole('button', { name: 'So sánh cả hai' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Chạy thử nghiệm' })).toBeEnabled();
 });
 
 it('reports only what was observed about Python requests', async () => {

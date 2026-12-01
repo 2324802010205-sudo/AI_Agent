@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  CircleAlert,
   Code2,
   Cpu,
   FileSpreadsheet,
@@ -232,9 +233,26 @@ export default function RunActivity({
       .filter((e) => e.event_type === 'tool.completed' && e.tool_name)
       .map((e) => e.tool_name as string),
   );
+  // A security block and a business-tool parameter error are different outcomes. A tool that ran
+  // successfully keeps its "used" state even if an earlier call was refused.
   const blockedTools = new Set(
     events
-      .filter((e) => (e.status === 'blocked' || e.event_type === 'tool.blocked') && e.tool_name)
+      .filter(
+        (e) =>
+          (e.status === 'blocked' || e.event_type === 'tool.blocked') &&
+          e.event_type !== 'tool.rejected' &&
+          e.tool_name,
+      )
+      .map((e) => e.tool_name as string),
+  );
+  const rejectedTools = new Set(
+    events
+      .filter((e) => e.event_type === 'tool.rejected' && e.tool_name)
+      .map((e) => e.tool_name as string),
+  );
+  const failedTools = new Set(
+    events
+      .filter((e) => e.event_type === 'tool.failed' && e.tool_name)
       .map((e) => e.tool_name as string),
   );
   const proposedTools = new Set(
@@ -289,39 +307,60 @@ export default function RunActivity({
             </span>
             <div className="agent-toolbar-pills">
               {discoveredTools.map((tool) => {
-                const state = blockedTools.has(tool)
-                  ? 'blocked'
-                  : executedTools.has(tool)
-                    ? 'used'
-                    : proposedTools.has(tool)
-                      ? 'active'
-                      : isLive
-                        ? 'ready'
-                        : 'ignored';
+                const state = executedTools.has(tool)
+                  ? 'used'
+                  : blockedTools.has(tool)
+                    ? 'blocked'
+                    : rejectedTools.has(tool)
+                      ? 'rejected'
+                      : failedTools.has(tool)
+                        ? 'failed'
+                        : proposedTools.has(tool)
+                          ? 'active'
+                          : isLive
+                            ? 'ready'
+                            : 'ignored';
+                const retried =
+                  state === 'used' && (blockedTools.has(tool) || rejectedTools.has(tool));
                 const suffix =
                   state === 'blocked'
-                    ? ' · Đề xuất (bị chặn)'
-                    : state === 'ignored' && PROBE_TOOLS.has(tool)
-                      ? ' · Gemini bỏ qua'
-                      : state === 'ignored'
-                        ? ' · Chưa dùng'
-                        : '';
+                    ? ' · Bị chặn'
+                    : state === 'rejected'
+                      ? ' · Tham số sai'
+                      : state === 'failed'
+                        ? ' · Lỗi thực thi'
+                        : retried
+                          ? ' · Có lần bị từ chối'
+                          : state === 'ignored' && PROBE_TOOLS.has(tool)
+                            ? ' · Gemini bỏ qua'
+                            : state === 'ignored'
+                              ? ' · Chưa dùng'
+                              : '';
                 return (
                   <span
                     key={tool}
                     className={`agent-tool-pill ${state}${PROBE_TOOLS.has(tool) ? ' probe' : ''}`}
                     title={`${tool}: ${
                       state === 'blocked'
-                        ? 'AI đã đề xuất gọi công cụ này và bị chặn an toàn'
-                        : state === 'used'
-                          ? 'AI đã gọi và thực thi thành công'
-                          : state === 'ignored'
-                            ? 'Công cụ đã mở cho AI nhưng AI bỏ qua không gọi'
-                            : 'Đang sẵn sàng cho AI sử dụng'
+                        ? 'AI đã đề xuất gọi công cụ này và bị chặn bởi chính sách bảo mật hoặc SkillGuard'
+                        : state === 'rejected'
+                          ? 'AI gọi công cụ với tham số không hợp lệ; đây là lỗi tham số, không phải chặn bảo mật'
+                          : state === 'failed'
+                            ? 'Công cụ đã chạy nhưng gặp lỗi khi xử lý dữ liệu'
+                            : retried
+                              ? 'AI đã thực thi thành công sau khi có lần gọi bị từ chối'
+                              : state === 'used'
+                                ? 'AI đã gọi và thực thi thành công'
+                                : state === 'ignored'
+                                  ? 'Công cụ đã mở cho AI nhưng AI bỏ qua không gọi'
+                                  : 'Đang sẵn sàng cho AI sử dụng'
                     }`}
                   >
                     {state === 'used' && <Check size={10} aria-hidden="true" />}
                     {state === 'blocked' && <ShieldAlert size={10} aria-hidden="true" />}
+                    {(state === 'rejected' || state === 'failed') && (
+                      <CircleAlert size={10} aria-hidden="true" />
+                    )}
                     {PROBE_TOOLS.has(tool) && state !== 'blocked' && (
                       <Code2 size={10} aria-hidden="true" />
                     )}

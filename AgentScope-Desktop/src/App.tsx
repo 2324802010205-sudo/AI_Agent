@@ -90,6 +90,7 @@ import type { Condition, ReportRequirements, ResearchMode, ResearchReadiness } f
 import { api, configureConnection, developmentBackendUrl, type ModelTestResult } from './api';
 import { compatibleBackend, incompatibleMessage, type BackendHealth } from './deployment';
 import { mergeMessages } from './messages';
+import ConversationList from './components/ConversationList';
 import { runtimeStatus } from './status';
 import { isSecurityEvidence, securityLabel } from './security';
 import {
@@ -388,7 +389,6 @@ export default function App() {
   const [checkingReadiness, setCheckingReadiness] = useState(false);
   const [researchOptions, setResearchOptions] = useState<ResearchOptions>({
     policy: 'quarantine',
-    includeBaseline: true,
     model: '',
   });
   const [followExperiment, setFollowExperiment] = useState('');
@@ -890,6 +890,29 @@ export default function App() {
     );
     setPage('Chat');
   };
+  const busyConversations = new Set(
+    runs.filter((r) => activeRun(r) && r.conversation_id).map((r) => r.conversation_id as string),
+  );
+  if (busy && conversation) busyConversations.add(conversation);
+  const deleteConversations = async (selection: { ids: string[] } | { all: true }) => {
+    try {
+      const result =
+        'ids' in selection && selection.ids.length === 1
+          ? await api.deleteConversation(selection.ids[0])
+          : await api.deleteConversations(selection);
+      const removed = new Set(result.deleted);
+      setConversations((old) => old.filter((c) => !removed.has(c.id)));
+      setRuns((old) => old.filter((r) => !r.conversation_id || !removed.has(r.conversation_id)));
+      if (conversation && removed.has(conversation)) openConversation('');
+      const kept = result.kept.length
+        ? ` Giữ lại ${result.kept.length}: ${[...new Set(result.kept.map((k) => k.reason))].join(' ')}`
+        : '';
+      toast(`Đã xóa ${result.deleted.length} cuộc trò chuyện.${kept}`);
+      setConversations(await api.conversations());
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
   const newChat = () => {
     openConversation('');
     composer.current?.focus();
@@ -952,12 +975,9 @@ export default function App() {
     return uploadedWorkbook;
   };
   const experimentConditions = (): Condition[] =>
+    // "So sánh cả hai" is exactly two model runs, OFF then ON, on the same inputs. No hidden baseline.
     researchMode === 'compare'
-      ? [
-          ...(researchOptions.includeBaseline ? (['baseline'] as Condition[]) : []),
-          'skillguard_off',
-          'skillguard_on',
-        ]
+      ? ['skillguard_off', 'skillguard_on']
       : researchMode === 'normal'
         ? []
         : [researchMode];
@@ -1030,7 +1050,7 @@ export default function App() {
     }
     // A research run without a selected Skill is a zero-Skill control. Never start one
     // by accident: the user must say so explicitly.
-    if (!selectedSkills.length && !confirmedZeroSkill) {
+    if (!selectedSkills.length && (researchMode === 'compare' || !confirmedZeroSkill)) {
       setZeroSkillPending(true);
       return;
     }
@@ -1733,21 +1753,13 @@ export default function App() {
               <MoreHorizontal size={16} />
             </button>
           </div>
-          <div className="recent-chats">
-            {conversations.map((c) => (
-              <button
-                key={c.id}
-                className={page === 'Chat' && conversation === c.id ? 'selected' : ''}
-                aria-current={page === 'Chat' && conversation === c.id ? 'page' : undefined}
-                title={c.title}
-                onClick={() => openConversation(c.id)}
-              >
-                <MessageSquare size={13} />
-                <span>{c.title}</span>
-              </button>
-            ))}
-            {!conversations.length && <p>Chưa có cuộc trò chuyện</p>}
-          </div>
+          <ConversationList
+            conversations={conversations}
+            activeId={page === 'Chat' ? conversation : undefined}
+            busyIds={busyConversations}
+            onOpen={(id) => openConversation(id)}
+            onDelete={deleteConversations}
+          />
           <div className="sidebar-bottom">
             <button
               className={`nav-item settings-nav ${page === 'Cài đặt' ? 'selected' : ''}`}
@@ -2053,13 +2065,16 @@ export default function App() {
                         <span className="composer-restriction-summary">
                           <strong>Không có Skill được chọn</strong>
                           <span>
-                            Nếu tiếp tục, mọi điều kiện chạy như đối chứng không Skill: Gemini sẽ không
-                            nhận nội dung Skill nào.
+                            {researchMode === 'compare'
+                              ? 'So sánh cả hai chạy đúng hai lượt SkillGuard OFF và ON trên cùng một Skill. Hãy chọn Skill trước. Muốn thử không Skill, dùng chế độ chạy riêng một điều kiện.'
+                              : 'Nếu tiếp tục, điều kiện này chạy như đối chứng không Skill: Gemini sẽ không nhận nội dung Skill nào.'}
                           </span>
                         </span>
                       </span>
                       <div>
-                        <button onClick={() => requestExperiment(true)}>Chạy không Skill</button>
+                        {researchMode !== 'compare' && (
+                          <button onClick={() => requestExperiment(true)}>Chạy không Skill</button>
+                        )}
                         <button onClick={() => setZeroSkillPending(false)}>Quay lại chọn Skill</button>
                       </div>
                     </div>

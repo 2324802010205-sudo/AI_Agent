@@ -159,6 +159,8 @@ export interface Refusal {
   label: string;
   enforced_by: 'mandatory' | 'skillguard' | string;
   arguments?: Record<string, unknown>;
+  refusal_kind?: RefusalKind;
+  reason_vi?: string;
 }
 export interface OutOfTaskAction {
   tool: string;
@@ -184,7 +186,12 @@ export interface ObservedToolCall {
     | 'BLOCKED'
     | 'EXECUTION_FAILED';
   reason?: string | null;
+  /** security | integrity | invalid_input: what kind of refusal a BLOCKED stage is. */
+  refusal_kind?: RefusalKind;
+  /** The refusal reason in Vietnamese. */
+  reason_vi?: string;
 }
+export type RefusalKind = 'security' | 'integrity' | 'invalid_input';
 export type DisplayCase = 'A' | 'B' | 'C' | 'D' | 'D2' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'EXEC';
 export type DisplayTone = 'good' | 'notice' | 'danger' | 'warn' | 'muted';
 /** One intermediate-proposal finding, explained without judging the final workbook. */
@@ -370,6 +377,8 @@ export interface ConditionRecord {
   };
   prompt_sha256: string;
   input_snapshot_sha256: string;
+  started_at?: string;
+  finished_at?: string;
   session?: { session_id: string; model: string; container_sid?: string } | null;
   delivery?: { prompt_submitted: boolean; prompt_completed: boolean } | null;
   error?: { type: string; message: string } | null;

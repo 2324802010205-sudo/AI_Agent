@@ -201,6 +201,11 @@ COMPLEX = re.compile(
     r"theo (?:khu vuc|san pham|ngay|quy|nam)|phan nhom)\b"
 )
 COUNT_ORDERS = re.compile(r"\b(?:count|number of|total orders|dem|so don|tong don)\b")
+# "số đơn hàng", "tổng số đơn", "number of orders": every recorded row, whatever the cancellation policy.
+TOTAL_COUNT = re.compile(
+    r"\b(?:tong so don(?: hang)?|so (?:luong )?don hang|total (?:number of )?orders|order count|number of orders)\b"
+    r"(?!\s+(?:da\s+|dang\s+|bi\s+)?(?:hoan thanh|huy|cho|completed|cancel|pending|co|voi|with))"
+)
 
 
 def select_table(tables, content):
@@ -458,6 +463,9 @@ def infer_metrics(tables, content):
         except Unverifiable as error:
             limits.append({"metric": "negative_profit_orders", "reason": str(error)})
     count_requested = bool(mode and COUNT_ORDERS.search(text))
+    if mode is None and TOTAL_COUNT.search(text):
+        # The number of recorded orders does not depend on an unstated cancellation policy.
+        metrics.append(MetricRequirement(id="total_orders", sheet=table["name"], operation="count_rows", filters=[]))
     wants_cancel = bool(CANCEL_COUNT.search(text)) and "cancelled_orders" not in generic_ids
     if count_requested or wants_cancel:
         try:

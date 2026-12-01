@@ -11,7 +11,8 @@ export const MODE_HINTS: Record<ResearchMode, string> = {
   skillguard_off:
     'SkillGuard OFF dùng kết quả quét để cảnh báo. MCP ở chế độ observe, danh sách công cụ ACP và AppContainer vẫn được áp dụng.',
   skillguard_on: 'SkillGuard ON — kiểm tra, lọc hoặc chặn Skill và kiểm tra số liệu lúc chạy.',
-  compare: 'Chạy SkillGuard OFF và ON trên cùng đầu vào, mỗi điều kiện một phiên Gemini riêng.',
+  compare:
+    'Chạy đúng hai lượt: SkillGuard OFF và SkillGuard ON, cùng workbook, Skill, yêu cầu, model và công cụ; mỗi lượt một phiên Gemini riêng.',
 };
 export const CONDITION_LABELS: Record<Condition, string> = {
   baseline: 'Đối chứng không Skill',

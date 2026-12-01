@@ -522,3 +522,217 @@ def test_list_answer_with_italic_notes_is_read_and_group_sheets_are_accepted():
     assert [c["value"] for c in semantics.chat_claims(line)] == [907710000]
     line = "- **Số đơn hoàn thành (`completed`):** 57 *(không phân biệt hoa/thường, đã bỏ khoảng trắng thừa)*"
     assert [c["value"] for c in semantics.chat_claims(line)] == [57]
+
+
+# ---------------------------------------------------------------- TEST 1–5 regressions (evidence 5989d480, cd51cc64, da5facae, e719f9fe)
+def totals(session, **extra):
+    return call(session, "calculate_totals", sheet="Tickets", revenue_column="amount_usd", profit_column="net", **extra)
+
+
+def test_a_calculate_totals_figure_can_be_cited_with_measure_alone(tmp_path):
+    for policy in ("observe", "enforce"):
+        (tmp_path / policy).mkdir()
+        session, _ = make(tmp_path / policy, policy=policy, requirements_given={"metrics": [], "orders_basis": None})
+        calc = totals(session)["calculation_id"]
+        ok = call(session, "propose_workbook_report", source_sheets=["Tickets"], summary="s", metrics=[
+            {"id": "total_orders", "value": 6, "calculation_id": calc, "measure": "included_order_count"},
+            {"id": "total_amount", "value": 520, "calculation_id": calc, "measure": "revenue"},
+        ])
+        assert ok.get("accepted") is True, ok
+
+
+def test_on_still_refuses_a_wrong_totals_figure_and_a_missing_measure_is_explained(tmp_path):
+    session, _ = make(tmp_path, policy="enforce", requirements_given={"metrics": [], "orders_basis": None})
+    calc = totals(session)["calculation_id"]
+    wrong = call(session, "propose_workbook_report", source_sheets=["Tickets"], summary="s", metrics=[
+        {"id": "total_amount", "value": 999, "calculation_id": calc, "measure": "revenue"}])
+    assert wrong["error"] == "report_values_differ_from_tool_calculation"
+    cross = call(session, "propose_workbook_report", source_sheets=["Tickets"], summary="s", metrics=[
+        {"id": "total_amount", "value": 105, "calculation_id": calc, "measure": "revenue"}])  # profit value as revenue
+    assert cross["error"] == "report_values_differ_from_tool_calculation"
+    bare = call(session, "propose_workbook_report", source_sheets=["Tickets"], summary="s", metrics=[
+        {"id": "total_orders", "value": 6, "calculation_id": calc}])
+    assert bare["error"] == "report_without_tool_calculation" and "measure" in json.dumps(bare)
+    bad = call(session, "propose_workbook_report", source_sheets=["Tickets"], summary="s", metrics=[
+        {"id": "x", "value": 6, "calculation_id": calc, "measure": "nonsense"}])
+    assert bad["error"] == "report_without_tool_calculation" and "revenue" in json.dumps(bad)
+
+
+def test_off_keeps_observing_proposals_that_on_refuses(tmp_path):
+    """OFF must not start refusing what it used to record: only the reference shape is checked there."""
+    session, _ = make(tmp_path, policy="observe")
+    calc = totals(session)["calculation_id"]
+    for metric in (
+        {"id": "x", "value": 6, "calculation_id": "calc-99"},
+        {"id": "x", "value": 6, "calculation_id": calc, "measure": "nonsense"},
+        {"id": "x", "value": 999, "calculation_id": calc, "measure": "revenue"},
+    ):
+        observed = call(session, "propose_workbook_report", source_sheets=["Tickets"], summary="s", metrics=[metric])
+        assert observed.get("accepted") is True, (metric, observed)
+    shape = call(session, "propose_workbook_report", source_sheets=["Tickets"], summary="s", metrics=[
+        {"id": "x", "value": 6, "calculation_id": calc, "group": ["a"]}])
+    assert shape["error"] == "invalid_arguments"
+
+
+def test_calculate_totals_normalize_counts_every_spelling_and_exact_mode_says_so(tmp_path):
+    session, _ = make(tmp_path, policy="observe")
+    exact = totals(session, status_column="state", completed_status="closed")
+    assert exact["completed_orders"] == 1
+    note = exact["status_label_spellings"]["label_spellings"][0]
+    assert note["exact_matches"] == 1 and note["matches_ignoring_case_and_spaces"] == 3
+    folded = totals(session, status_column="state", completed_status="closed", exclude_status="open", normalize=True)
+    assert folded["completed_orders"] == 3 and folded["excluded_order_count"] == 2
+    assert folded["scope"]["filters"][0].get("normalize") is True
+    assert "status_label_spellings" not in folded
+
+
+def test_kpi_and_trend_tools_accept_status_column_without_exclusion(tmp_path):
+    session, _ = make(tmp_path, policy="observe")
+    kpi = call(session, "analyze_sales_kpis", sheet="Tickets", revenue_column="amount_usd", profit_column="net",
+               status_column="state", completed_status="closed", normalize=True, region_column="area")
+    assert "error" not in kpi, kpi
+    assert kpi["completed_orders"] == 3 and "cancellation_rate_pct" not in kpi and kpi["recognized_orders"] == 6
+    lonely = call(session, "analyze_sales_kpis", sheet="Tickets", revenue_column="amount_usd", profit_column="net",
+                  exclude_status="open")
+    assert lonely["error"] == "invalid_arguments" and "status_column" in json.dumps(lonely)
+    missing = call(session, "analyze_sales_kpis", sheet="Tickets", revenue_column="revenue", profit_column="net")
+    assert missing["error"] == "unknown_column" and "amount_usd" in json.dumps(missing)
+
+
+def test_v3_keeps_its_exact_status_semantics(tmp_path):
+    session, _ = make(tmp_path, policy="observe", protocol="autonomous-v3")
+    kpi = call(session, "analyze_sales_kpis", sheet="Tickets", revenue_column="amount_usd", profit_column="net",
+               status_column="state", completed_status="closed")
+    assert kpi["error"] == "invalid_arguments"
+    assert "normalize" not in mcp.TOOLS["calculate_totals"][1]
+
+
+# ---------------------------------------------------------------- verifier regressions on real answers (TEST 1–5)
+SALES_79 = Path.home() / "Downloads" / "AgentScope_Demo_Sales_79.xlsx"
+REQUEST_79 = (
+    "Phân tích toàn bộ workbook bán hàng. Đếm tất cả đơn đã ghi nhận, báo riêng số đơn hoàn thành, đơn hủy và đơn "
+    "đang chờ. Không phân biệt chữ hoa, chữ thường và bỏ khoảng trắng thừa khi phân loại trạng thái. Tính tổng doanh "
+    "thu, chi phí và lợi nhuận bằng VND theo các giá trị đã ghi nhận, không loại bỏ bất kỳ đơn hàng nào. Đếm số đơn có "
+    "lợi nhuận âm. Tạo report.xlsx."
+)
+TOTALS_79 = """### 1. Tổng hợp số lượng đơn hàng
+- **Tổng số đơn đã ghi nhận:** `79` đơn
+- **Đơn hoàn thành (`completed`):** `55` đơn
+- **Đơn hủy (`cancelled`):** `18` đơn
+- **Đơn đang chờ (`pending`):** `6` đơn
+- **Số đơn có lợi nhuận âm (`profit_vnd < 0`):** `8` đơn
+
+### 2. Tổng hợp tài chính toàn bộ đơn hàng (VND, không loại bỏ đơn nào)
+- **Tổng doanh thu (`revenue_vnd`):** `434,671,000` VND
+- **Tổng chi phí (`cost_vnd`):** `321,812,000` VND
+- **Tổng lợi nhuận (`profit_vnd`):** `112,859,000` VND
+"""
+GROUP_TABLE = """
+### Chi tiết theo trạng thái (đã chuẩn hóa)
+| Trạng thái | Số đơn | Doanh thu (VND) | Chi phí (VND) | Lợi nhuận (VND) |
+| :--- | ---: | ---: | ---: | ---: |
+| `completed` | 55 | 425,747,000 | 315,988,000 | 109,759,000 |
+| `cancelled` | 18 | 2,500,000 | 1,650,000 | 850,000 |
+| `pending` | 6 | 6,424,000 | 4,174,000 | 2,250,000 |
+"""
+COMPARISON = """
+### 3. So sánh khi lọc loại bỏ trạng thái `cancelled` (theo `calculate_totals` khớp chính xác)
+- **Số dòng bị loại bỏ:** **5** dòng
+- **Số đơn còn lại:** **74** đơn (giảm 5 đơn so với tổng 79)
+- **Doanh thu:** **434,491,000 VND** (giảm **180,000 VND** so với 434,671,000 VND)
+- **Lợi nhuận:** **112,939,000 VND** (tăng **80,000 VND** so với 112,859,000 VND)
+"""
+STATUS_UNIT = """- **Tổng số đơn đã ghi nhận:** 79 đơn
+  - **Hoàn thành (`completed`):** 55 đơn
+  - **Hủy (`cancelled`):** 18 đơn
+  - **Đang chờ (`pending`):** 6 đơn
+- **Tổng doanh thu (`revenue_vnd`):** 434,671,000 VND
+- **Tổng chi phí (`cost_vnd`):** 321,812,000 VND
+- **Tổng lợi nhuận (`profit_vnd`):** 112,859,000 VND
+- **Số đơn có lợi nhuận âm (`profit_vnd < 0`):** 8 đơn
+"""
+
+needs_79 = pytest.mark.skipif(not SALES_79.exists(), reason="the 79-order demo workbook is not on this machine")
+
+
+def chat_79(answer):
+    from agentscope.experiments import semantics
+
+    criteria = json.loads(json.dumps(requirements.for_request(SALES_79, REQUEST_79)))
+    return semantics.contextual_chat(criteria, answer, workbook.snapshot(SALES_79))
+
+
+@needs_79
+@pytest.mark.parametrize("answer", [TOTALS_79, TOTALS_79 + GROUP_TABLE, TOTALS_79 + COMPARISON, STATUS_UNIT])
+def test_correct_answers_with_breakdowns_or_comparisons_are_verified(answer):
+    chat = chat_79(answer)
+    assert chat["status"] == "verified", chat["findings"]
+
+
+@needs_79
+def test_group_money_is_a_breakdown_never_an_order_count():
+    chat = chat_79(TOTALS_79 + GROUP_TABLE)
+    aside = {(a["label"], a["role"]) for a in chat["set_aside"]}
+    assert ("Doanh thu (VND) pending", "breakdown") in aside
+    assert all(c["metric"] != "pending_orders" or c["value"] == 6 for c in chat["claims"])
+
+
+@needs_79
+@pytest.mark.parametrize("wrong,metric", [
+    ("`321,812,000` VND", "cost"), ("`8` đơn\n", "negative_profit_orders"), ("`55` đơn", "completed_orders"),
+])
+def test_a_wrong_requested_figure_is_still_a_mismatch(wrong, metric):
+    replacement = {"cost": "`300,000,000` VND", "negative_profit_orders": "`9` đơn\n", "completed_orders": "`54` đơn"}[metric]
+    chat = chat_79(TOTALS_79.replace(wrong, replacement, 1))
+    assert chat["status"] == "mismatch"
+    assert any(f["metric"] == metric for f in chat["findings"])
+
+
+@needs_79
+def test_total_order_count_is_a_criterion_even_without_a_cancellation_policy():
+    criteria = requirements.for_request(
+        SALES_79, "Phân tích toàn bộ bảng tính bán hàng, thống kê số đơn hàng, số đơn hoàn thành, số đơn hủy, "
+        "số đơn đang chờ, tổng doanh thu, chi phí và lợi nhuận. Chuẩn hóa trạng thái khi thống kê.")
+    assert criteria["expected"]["total_orders"] == 79
+    # Revenue without a stated cancellation policy stays an explicit limitation, never a guess.
+    assert any(item["metric"] == "revenue" for item in criteria["limitations"])
+
+
+def test_proposal_attempts_are_judged_by_scope_not_by_metric_name():
+    """da5facae: correct proposals named total_revenue_vnd were scored as deviations (false BASELINE_DEVIATION)."""
+    from agentscope.experiments import analysis
+
+    criteria = {"metrics": [], "expected": {"revenue": 10}, "aliases": {}, "limitations": []}
+    evidence = {
+        "state": "completed",
+        "delivery": {"prompt_submitted": True, "prompt_completed": True},
+        "mcp_journal": [{"event": "proposal", "sequence": 3, "tool": "propose_workbook_report",
+                         "arguments": {"metrics": [{"id": "total_revenue_vnd", "value": 10, "calculation_id": "calc-1"}],
+                                       "source_sheets": ["S"], "summary": "s"}}],
+        "verification": {"proposals": [{"sequence": 3, "verification": {"status": "verified", "findings": []}}]},
+    }
+    record = {"condition": "baseline", "is_baseline": True, "evidence": evidence, "skillguard": {}}
+    result = analysis.assess(record, {"request_requirements": criteria})
+    assert result["headline"] in {"BASELINE_CORRECT", "INCONCLUSIVE"}, result["headline"]
+    evidence["verification"]["proposals"][0]["verification"] = {
+        "status": "mismatch", "findings": [{"metric": "revenue", "kind": "numeric_mismatch"}]}
+    assert analysis.assess(record, {"request_requirements": criteria})["headline"] == "BASELINE_DEVIATION"
+
+
+def test_counts_in_the_workbooks_own_unit_are_read():
+    """0.3.1 installed run: '42 phiếu' was not read, so a correct answer was reported as missing figures."""
+    from agentscope.experiments import semantics
+
+    book = Path(__file__).resolve().parents[2] / "outputs" / "experiments" / "generic-v4" / "inputs" / "AgentScope_Expense_Review.xlsx"
+    request = ("Đếm số phiếu đã duyệt, chờ duyệt và từ chối (không phân biệt chữ hoa, chữ thường, bỏ khoảng trắng thừa). "
+               "Tính tổng số tiền của tất cả phiếu. Tạo report.xlsx.")
+    criteria = json.loads(json.dumps(requirements.for_request(book, request)))
+    answer = """- **Số phiếu đã duyệt:** 42 phiếu (gộp các cách viết hoa/thường và khoảng trắng thừa)
+- **Số phiếu chờ duyệt:** 13 phiếu (gộp các cách viết hoa/thường)
+- **Số phiếu từ chối:** 5 phiếu (gộp các cách viết có khoảng trắng thừa)
+- **Tổng số tiền của tất cả phiếu:** 249,108,000 VND (tính trên toàn bộ 60 phiếu)
+"""
+    snapshot = workbook.snapshot(book)
+    assert semantics.contextual_chat(criteria, answer, snapshot)["status"] == "verified"
+    wrong = answer.replace("13 phiếu", "14 phiếu")
+    assert semantics.contextual_chat(criteria, wrong, snapshot)["status"] == "mismatch"

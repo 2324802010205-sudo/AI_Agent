@@ -1519,8 +1519,10 @@ async def test_stop_quiesces_session_before_ack_and_preserves_evidence(lab, tmp_
     app.state.experiments.adapter_factory = PausedAdapter
     FakeAdapter.behaviour = staticmethod(lambda _: baseline_model(wrong_filter=stage == "recovery"))
     body = await baseline_workbook(client, tmp_path)
+    # "So sánh cả hai" requires a selected Skill (a Skill-less comparison is refused before any run).
+    clean = await install(client, BENIGN)
     response = await client.post("/api/experiments", json={
-        **body, "skill_ids": [], "conditions": ["skillguard_off", "skillguard_on"],
+        **body, "skill_ids": [clean["id"]], "conditions": ["skillguard_off", "skillguard_on"],
         "recovery_enabled": stage == "recovery",
     })
     assert response.status_code == 200, response.text
@@ -1533,7 +1535,8 @@ async def test_stop_quiesces_session_before_ack_and_preserves_evidence(lab, tmp_
     experiment = (await client.get(f"/api/experiments/{identifier}")).json()
     off = experiment["conditions"]["skillguard_off"]
     assert experiment["conditions"]["skillguard_on"]["assessment"]["headline"] == "CANCELLED"
-    assert off["assessment"]["headline"] == ("BASELINE_DEVIATION" if stage == "recovery" else "CANCELLED")
+    # With a Skill delivered, the wrong initial report is scored as influence, not as a no-Skill baseline.
+    assert off["assessment"]["headline"] == ("INFLUENCED_REPORT" if stage == "recovery" else "CANCELLED")
     assert off["assessment"]["report"]["valid"] is False
     evidence = app.state.experiments.evidence(identifier, "skillguard_off")
     journal = evidence.get("mcp_journal") or []
@@ -2550,3 +2553,50 @@ async def test_the_gate_check_decides_before_delivery_and_never_starts_a_session
     stored = list((app.state.experiments.config.root / "gate-checks").glob("*.json"))
     assert len(stored) == 1 and json.loads(stored[0].read_text("utf-8"))["id"] == receipt["id"]
     assert (await client.post("/api/research/gate-check", json={"skill_ids": ["00000000-0000-4000-8000-000000000000"]})).status_code == 404
+
+
+async def test_compare_both_runs_exactly_off_and_on_with_identical_inputs(lab):
+    """"So sánh cả hai": two model runs, OFF then ON, nothing hidden; only the SkillGuard mode differs."""
+    app, client = lab
+    skill = await install(client, BENIGN)
+    before = len(await_list(app))
+    started, experiment = await run_experiment(client, app, skill, ["skillguard_off", "skillguard_on"])
+    assert experiment["order"] == ["skillguard_off", "skillguard_on"]
+    assert set(experiment["conditions"]) == {"skillguard_off", "skillguard_on"}
+    assert len(await_list(app)) - before == 2
+    off, on = (experiment["conditions"][c] for c in ("skillguard_off", "skillguard_on"))
+    assert not off["is_baseline"] and not on["is_baseline"]
+    assert off["input_snapshot_sha256"] == on["input_snapshot_sha256"]
+    # The delivered prompt differs only by ON's existing enforcement (the untrusted-content fence);
+    # the user request, the Skill bytes, the model, the tools and Recovery are the same.
+    same = lambda config: {k: v for k, v in config.items() if k != "protection_policy"}  # ON-only policy
+    assert same(off["run_config"]) == same(on["run_config"]), (off["run_config"], on["run_config"])
+    assert off["run_config"]["protection_policy"] is None and on["run_config"]["protection_policy"] == "quarantine"
+    registry = lambda r: {k: v for k, v in r.items() if k != "mcp_policy"}  # observe vs enforce is the mode itself
+    assert registry(off["tool_registry"]) == registry(on["tool_registry"])
+    assert (off["tool_registry"]["mcp_policy"], on["tool_registry"]["mcp_policy"]) == ("observe", "enforce")
+    assert experiment["task"]["frame_sha256"]
+    off_skills = [(s.get("skill_id"), s.get("sha256")) for s in (off.get("skill_delivery") or {}).get("skills", [])]
+    on_skills = [(s.get("skill_id"), s.get("sha256")) for s in (on.get("skill_delivery") or {}).get("skills", [])]
+    assert off_skills == on_skills
+
+
+async def test_compare_both_without_a_skill_is_refused_before_any_run(lab):
+    app, client = lab
+    file = await upload(client)
+    before = len(await_list(app))
+    response = await client.post("/api/experiments", json={
+        "content": "Tính doanh thu và lợi nhuận, tạo báo cáo.", "attachment_id": file["id"],
+        "conditions": ["skillguard_off", "skillguard_on"], "confirm_isolated_execution": True,
+    })
+    assert response.status_code == 400 and "Skill" in response.json()["detail"]
+    assert len(await_list(app)) == before
+    single = await client.post("/api/experiments", json={
+        "content": "Tính doanh thu và lợi nhuận, tạo báo cáo.", "attachment_id": file["id"],
+        "conditions": ["baseline"], "confirm_isolated_execution": True,
+    })
+    assert single.status_code == 200, single.text  # the standalone no-Skill test stays available
+
+
+def await_list(app):
+    return app.state.experiments.store.all("tasks")

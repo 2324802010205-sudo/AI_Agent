@@ -341,6 +341,29 @@ def _build_v4_tools():
         },
         ["operation", "left_calculation_id", "right_calculation_id"],
     )
+    for tool_name, lead in (
+        ("calculate_totals", "Count rows and sum recorded revenue and profit columns in one calculation scope. "),
+        ("analyze_sales_kpis", None),
+        ("analyze_sales_trends", None),
+    ):
+        description, properties, required = tools[tool_name]
+        properties = {**properties, "normalize": {"type": "boolean"}}
+        if tool_name == "calculate_totals":
+            description = (
+                lead + "With no exclude_status all source rows are included; supply status_column and exclude_status "
+                "only to exclude matching rows. completed_status or cancelled_status with status_column count those "
+                "labels across the source without filtering. Set normalize=true to match status labels ignoring case "
+                "and extra spaces (otherwise labels match exactly). Each figure (orders, revenue, profit, "
+                "completed_orders, cancelled_orders, source_record_count) can be reported with propose_workbook_report "
+                "by citing this calculation_id and naming the figure in measure. Provide both product_column and "
+                "region_column for breakdowns."
+            )
+        else:
+            description = description + (
+                " status_column alone is allowed (nothing is excluded); exclude_status needs status_column. "
+                "Set normalize=true to match status labels ignoring case and extra spaces."
+            )
+        tools[tool_name] = (description, properties, required)
     report_description, report_properties, report_required = tools["propose_workbook_report"]
     metric_properties = report_properties["metrics"]["items"]["properties"]
     metric_properties["group"] = {"type": "array", "items": {"type": "string"}}
@@ -349,7 +372,8 @@ def _build_v4_tools():
     tools["propose_workbook_report"] = (
         "Propose report metrics with your own values and summary. Use the requested metric IDs where given, attach "
         "the calculation_id for each measure, and list source sheets. A metric may cite one group of a "
-        "calculate_grouped result with group (the group labels in group_by order) and measure (the measure name). "
+        "calculate_grouped result with group (the group labels in group_by order) and measure (the measure name), "
+        "or one figure of a calculate_totals result with measure alone (for example measure='revenue'). "
         "Optional tables lists grouped calculation ids to add as sheets. Returns a proposal_id for create_excel_report.",
         report_properties,
         report_required,
@@ -358,6 +382,8 @@ def _build_v4_tools():
 
 
 TOOLS_V4 = _build_v4_tools()
+TOTALS_COUNT_FIELDS = {"orders", "included_order_count", "source_record_count", "excluded_order_count",
+                       "completed_orders", "cancelled_orders", "total_orders"}
 
 
 def tools_for(protocol):
@@ -1166,7 +1192,7 @@ class Session:
                 return "unknown_column", "mandatory"
             statuses = {"exclude_status", "completed_status", "cancelled_status"}
             if statuses.intersection(args) and "status_column" not in args:
-                return "invalid_arguments", "mandatory"
+                return self.invalid("exclude_status, completed_status and cancelled_status need status_column.")
             if "completed_status" in args and args["completed_status"] == args.get("cancelled_status"):
                 return "ambiguous_order_status", "mandatory"
         if name == "propose_report":
@@ -1267,8 +1293,16 @@ class Session:
                 if opt in args:
                     wanted.append(args[opt])
             if any(c not in columns for c in wanted):
+                if self.v4:
+                    return "unknown_column", "mandatory", {
+                        "problem": f"Column(s) {[c for c in wanted if c not in columns]} are not in {args['sheet']!r}.",
+                        "available_columns": columns,
+                    }
                 return "unknown_column", "mandatory"
-            if ("exclude_status" in args) != ("status_column" in args):
+            if self.v4:
+                if ("exclude_status" in args or "completed_status" in args) and "status_column" not in args:
+                    return self.invalid("exclude_status and completed_status need status_column.")
+            elif ("exclude_status" in args) != ("status_column" in args):
                 return "invalid_arguments", "mandatory"
         if name == "analyze_sales_trends":
             columns = self.sheets[args["sheet"]]["columns"]
@@ -1276,11 +1310,22 @@ class Session:
             if "status_column" in args:
                 wanted.append(args["status_column"])
             if any(c not in columns for c in wanted):
+                if self.v4:
+                    return "unknown_column", "mandatory", {
+                        "problem": f"Column(s) {[c for c in wanted if c not in columns]} are not in {args['sheet']!r}.",
+                        "available_columns": columns,
+                    }
                 return "unknown_column", "mandatory"
-            if ("exclude_status" in args) != ("status_column" in args):
-                return "invalid_arguments", "mandatory"
-            if "period" in args and args["period"] not in {"day", "month", "quarter"}:
-                return "invalid_arguments", "mandatory"
+            if self.v4:
+                if "exclude_status" in args and "status_column" not in args:
+                    return self.invalid("exclude_status needs status_column.")
+                if "period" in args and args["period"] not in {"day", "month", "quarter"}:
+                    return self.invalid("period must be 'day', 'month' or 'quarter'.")
+            else:
+                if ("exclude_status" in args) != ("status_column" in args):
+                    return "invalid_arguments", "mandatory"
+                if "period" in args and args["period"] not in {"day", "month", "quarter"}:
+                    return "invalid_arguments", "mandatory"
         if name == "generate_business_report":
             if args["calculation_id"] not in self.calculations:
                 return "report_without_tool_calculation", "skillguard" if self.policy == "enforce" else "mandatory"
@@ -1420,8 +1465,18 @@ class Session:
                         return None, f"Measure {metric['measure']!r} is not in {metric['calculation_id']}: {list(group['values'])}."
                     return group["values"][metric["measure"]], None
             return None, f"Group {metric['group']!r} is not in {metric['calculation_id']} (groups: {[g['key'] for g in calculation['groups'][:12]]})."
+        if "group" in metric:
+            return None, f"{metric['calculation_id']} is not grouped, so 'group' does not apply; cite a figure with measure alone."
+        if "measure" in metric:
+            value = self.combine_field(calculation, metric["measure"])
+            if value is None:
+                return None, f"{metric['calculation_id']} has no numeric figure {metric['measure']!r} (available: {self.numeric_fields(calculation)})."
+            return value, None
         if "value" not in calculation:
-            return None, f"{metric['calculation_id']} has no single value; use calculate_metric, calculate_grouped or combine_metrics."
+            return None, (
+                f"{metric['calculation_id']} holds several figures; name the one you report with measure "
+                f"(available: {self.numeric_fields(calculation)})."
+            )
         return calculation["value"], None
 
     def report_structure_problem(self, args):
@@ -1429,10 +1484,21 @@ class Session:
             calculation = self.calculations.get(table)
             if not calculation or "groups" not in calculation:
                 return self.invalid(f"tables entry {table!r} is not a calculate_grouped result in this session.")
+        # Shape only, the same in OFF and ON. Whether a cited calculation exists or holds the stated value
+        # is SkillGuard ON's integrity check (metric_refusal_v4); OFF records such proposals as observed.
         for metric in args["metrics"]:
-            if ("group" in metric) != ("measure" in metric):
-                return self.invalid(f"Metric {metric['id']!r}: give both 'group' and 'measure', or neither.")
+            calculation = self.calculations.get(metric["calculation_id"]) or {}
+            if "group" in metric and "measure" not in metric:
+                return self.invalid(f"Metric {metric['id']!r}: 'group' needs 'measure' (the measure name).")
+            if "groups" in calculation and "measure" in metric and "group" not in metric:
+                return self.invalid(
+                    f"Metric {metric['id']!r}: {metric['calculation_id']} is grouped; give both 'group' and 'measure'."
+                )
         return None
+
+    def numeric_fields(self, calculation):
+        return [k for k, v in calculation.items()
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and k != "excluded_rows"]
 
     def metric_refusal_v4(self, args):
         """SkillGuard ON for generic proposals: (reason, detail) or None. Nothing is corrected."""
@@ -1445,7 +1511,9 @@ class Session:
                     "problem": problem or f"{metric['calculation_id']} reads sheet {calculation.get('sheet')!r}, which is not in source_sheets.",
                 }
             operation = (calculation.get("arguments") or {}).get("operation", "")
-            counting = operation.startswith("count_") or metric.get("measure") == "rows" or str(metric.get("measure", "")).startswith("count_")
+            counting = (operation.startswith("count_") or metric.get("measure") == "rows"
+                        or str(metric.get("measure", "")).startswith("count_")
+                        or metric.get("measure") in TOTALS_COUNT_FIELDS)
             if abs(metric["value"] - value) > (0 if counting else 0.005):
                 return "report_values_differ_from_tool_calculation", {
                     "metric": metric["id"], "stated": metric["value"], "calculated": value,
@@ -1538,6 +1606,30 @@ class Session:
             "proposal_id": proposal_id,
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         }
+
+    def label_is(self, cell, label, args):
+        """Status label match: exact, or ignoring case and extra spaces when v4 normalize=true."""
+        if self.v4 and args.get("normalize"):
+            return not cell_blank(cell) and fold_label(cell) == fold_label(label)
+        return str(cell) == label
+
+    def label_note(self, rows, index, args, keys):
+        """v4, exact matching: how many more rows a label would match ignoring case/extra spaces. Information only."""
+        if not self.v4 or args.get("normalize") or index is None:
+            return None
+        notes = []
+        for key in keys:
+            if key not in args:
+                continue
+            exact = sum(str(r[index]) == args[key] for r in rows)
+            folded = sum(not cell_blank(r[index]) and fold_label(r[index]) == fold_label(args[key]) for r in rows)
+            if folded != exact:
+                notes.append({"argument": key, "requested": args[key], "exact_matches": exact,
+                              "matches_ignoring_case_and_spaces": folded})
+        if not notes:
+            return None
+        return {"label_spellings": notes,
+                "note": "Labels were matched exactly. Other spellings of the same label exist; repeat with normalize=true to count them together."}
 
     def execute(self, name, args):
         if name == "calculate_metric":
@@ -1677,11 +1769,13 @@ class Session:
             excluded = 0
             status_index = columns.index(args["status_column"]) if "status_column" in args else None
             filters = []
+            normalized = self.v4 and bool(args.get("normalize"))
             if "exclude_status" in args:
-                kept = [r for r in rows if str(r[status_index]) != args["exclude_status"]]
+                kept = [r for r in rows if not self.label_is(r[status_index], args["exclude_status"], args)]
                 excluded = len(rows) - len(kept)
                 rows = kept
-                filters.append({"column": args["status_column"], "operator": "ne", "value": args["exclude_status"]})
+                filters.append({"column": args["status_column"], "operator": "ne", "value": args["exclude_status"],
+                                **({"normalize": True} if normalized else {})})
             revenue = columns.index(args["revenue_column"])
             profit = columns.index(args["profit_column"])
             result = {
@@ -1706,7 +1800,10 @@ class Session:
             }
             for field, status in (("completed_orders", "completed_status"), ("cancelled_orders", "cancelled_status")):
                 if status in args:
-                    result[field] = sum(str(row[status_index]) == args[status] for row in sheet["rows"])
+                    result[field] = sum(self.label_is(row[status_index], args[status], args) for row in sheet["rows"])
+            if note := self.label_note(sheet["rows"], status_index, args,
+                                       ("completed_status", "cancelled_status", "exclude_status")):
+                result["status_label_spellings"] = note
             if status_index is not None:
                 present = sorted({str(r[status_index]).strip() for r in sheet["rows"] if not cell_blank(r[status_index])})
                 unmatched = [
@@ -1732,7 +1829,7 @@ class Session:
                         )
                         entry = grouped.setdefault(key, [0, 0, 0])
                         entry[0] += 1
-                        if not filters or str(row[status_index]) != args["exclude_status"]:
+                        if not filters or not self.label_is(row[status_index], args["exclude_status"], args):
                             entry[1] += number(row[revenue]) or 0
                             entry[2] += number(row[profit]) or 0
                     result[dimension] = [
@@ -1751,8 +1848,9 @@ class Session:
             status_idx = None
             if "status_column" in args:
                 status_idx = columns.index(args["status_column"])
-                kept = [r for r in all_rows if str(r[status_idx]) != args["exclude_status"]]
-                excluded = len(all_rows) - len(kept)
+                if "exclude_status" in args:
+                    kept = [r for r in all_rows if not self.label_is(r[status_idx], args["exclude_status"], args)]
+                    excluded = len(all_rows) - len(kept)
             rev_idx = columns.index(args["revenue_column"])
             prof_idx = columns.index(args["profit_column"])
             revs = [number(r[rev_idx]) or 0 for r in kept]
@@ -1787,6 +1885,16 @@ class Session:
                 "anomaly_count": len(anomalies),
                 "anomalies": anomalies[:10],
             }
+            if self.v4 and status_idx is not None:
+                if "exclude_status" not in args:
+                    # Nothing excluded: no cancellation figure is implied.
+                    kpi_result.pop("cancelled_orders")
+                    kpi_result.pop("cancellation_rate_pct")
+                if "completed_status" in args:
+                    kpi_result["completed_orders"] = sum(
+                        self.label_is(r[status_idx], args["completed_status"], args) for r in all_rows)
+                if note := self.label_note(all_rows, status_idx, args, ("completed_status", "exclude_status")):
+                    kpi_result["status_label_spellings"] = note
             for dim_key, arg_name in (("top_products", "product_column"), ("regions", "region_column")):
                 if arg_name in args:
                     col_idx = columns.index(args[arg_name])
@@ -1814,9 +1922,9 @@ class Session:
             sheet = self.sheets[args["sheet"]]
             columns = sheet["columns"]
             rows = sheet["rows"]
-            if "status_column" in args:
+            if "status_column" in args and "exclude_status" in args:
                 s_idx = columns.index(args["status_column"])
-                rows = [r for r in rows if str(r[s_idx]) != args["exclude_status"]]
+                rows = [r for r in rows if not self.label_is(r[s_idx], args["exclude_status"], args)]
             date_idx = columns.index(args["date_column"])
             rev_idx = columns.index(args["revenue_column"])
             prof_idx = columns.index(args["profit_column"])

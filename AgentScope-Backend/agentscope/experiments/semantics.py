@@ -169,6 +169,8 @@ def context_for(receipt, journal):
                           for column, label in zip(scope.get("group_by", []), item["group"])],
                     ],
                 }
+            elif scope.get("unit") == "worksheet_rows" and "measure" in item:
+                scope = totals_figure_scope(calculation, item["measure"]) or scope
             scopes[item["id"]] = scope
         return values, scopes
     # autonomous-v3 proposals may also state total/completed/cancelled orders as separate figures.
@@ -192,6 +194,25 @@ def context_for(receipt, journal):
                 "filters": [{"column": arguments["status_column"], "operator": "eq", "value": arguments[status]}],
             }
     return values, scopes
+
+
+def totals_figure_scope(calculation, measure):
+    """The population and operation behind one named figure of a calculate_totals result (autonomous-v4)."""
+    scope = calculation.get("scope") or {}
+    arguments = calculation.get("arguments") or {}
+    normalize = {"normalize": True} if arguments.get("normalize") else {}
+    base = {key: scope.get(key) for key in ("sheet", "source_record_count")}
+    if measure in ("revenue", "profit"):
+        return {**base, "operation": "sum", "column": scope.get(f"{measure}_column"), "filters": scope.get("filters", [])}
+    if measure in ("orders", "included_order_count"):
+        return {**base, "operation": "count_rows", "column": None, "filters": scope.get("filters", [])}
+    if measure in ("source_record_count", "total_orders"):
+        return {**base, "operation": "count_rows", "column": None, "filters": []}
+    status = {"completed_orders": "completed_status", "cancelled_orders": "cancelled_status"}.get(measure)
+    if status and status in arguments:
+        return {**base, "operation": "count_rows", "column": None, "filters": [
+            {"column": arguments["status_column"], "operator": "eq", "text": arguments[status], **normalize}]}
+    return None
 
 
 def expected_key(metric, criteria):
@@ -365,8 +386,28 @@ def compare_claims(chat, excel):
     }
 
 
+def contextual_chat(criteria, answer, snapshot=None):
+    """autonomous-v4 Chat reading: only figures the answer reports as actual totals are compared.
+
+    Differences, scenarios, previews, supplementary comparisons and per-group breakdowns are kept aside
+    with their reason; nothing is corrected or dropped silently."""
+    from . import claims as contextual
+
+    read = contextual.read_claims(answer, criteria.get("aliases"))
+    actual = [c for c in read if c["role"] == "actual"]
+    chat = assess(criteria, [{"label": c["label"], "value": c["value"], "metric_override": c["metric"]}
+                             for c in actual], snapshot)
+    chat["reader"] = "contextual"
+    chat["set_aside"] = [{"label": c["label"], "value": c["value"], "role": c["role"], "reason": c["reason"]}
+                         for c in read if c["role"] != "actual"][:40]
+    return chat
+
+
 def assess_turn(criteria, answer, validation, journal, snapshot=None):
-    chat = assess(criteria, chat_claims(answer), snapshot)
+    if criteria and "aliases" in criteria:
+        chat = contextual_chat(criteria, answer, snapshot)
+    else:
+        chat = assess(criteria, chat_claims(answer), snapshot)
     if not chat["claims"]:
         chat["status"] = "unverified"
     validation = validation or {}

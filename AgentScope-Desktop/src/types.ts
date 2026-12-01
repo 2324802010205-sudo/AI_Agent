@@ -43,6 +43,12 @@ export interface Conversation {
   created_at: string;
   selected_skill_id?: string | null;
 }
+export interface ConversationDeletion {
+  deleted: string[];
+  /** Conversations kept, each with the Vietnamese reason (running, research evidence, not found). */
+  kept: { id: string; reason: string }[];
+  files_removed: number;
+}
 export interface RunReport {
   file_id: string;
   name: string;

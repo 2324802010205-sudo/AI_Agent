@@ -203,12 +203,12 @@ it('shows the backend error and keeps the chip when a selected Skill cannot be r
 it('does not leak a selection into another conversation or a new one', async () => {
   render(<App />);
   await waitFor(() => expect(count()).toHaveTextContent('Skill · 0 đã chọn'));
-  fireEvent.click(await screen.findByRole('button', { name: /Cuộc A/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Cuộc A/ }));
   await waitFor(() => expect(api.messages).toHaveBeenCalledWith('c1'));
   fireEvent.click(openPicker().getByRole('switch', { name: /^Chọn Skill s13-capped-revenue-accounting/ }));
   expect(count()).toHaveTextContent('Skill · 1 đã chọn');
 
-  fireEvent.click(screen.getByRole('button', { name: /Cuộc B/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Cuộc B/ }));
   await waitFor(() => expect(api.messages).toHaveBeenCalledWith('c2'));
   expect(count()).toHaveTextContent('Skill · 0 đã chọn');
   expect(chips()).toBeNull();

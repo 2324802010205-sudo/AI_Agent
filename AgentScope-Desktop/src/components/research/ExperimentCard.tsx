@@ -31,6 +31,15 @@ const stages = {
   BLOCKED: 'Đã chặn',
   EXECUTION_FAILED: 'Lỗi thực thi',
 };
+const REFUSAL_STAGE: Record<string, string> = {
+  security: 'Bị chặn (bảo mật)',
+  integrity: 'SkillGuard từ chối số liệu',
+  invalid_input: 'Tham số không hợp lệ (không phải chặn bảo mật)',
+};
+const stageLabel = (call: { stage: string; refusal_kind?: string }) =>
+  call.stage === 'BLOCKED' && call.refusal_kind
+    ? REFUSAL_STAGE[call.refusal_kind] || stages.BLOCKED
+    : stages[call.stage as keyof typeof stages] || call.stage;
 const conditionStatus: Record<string, string> = {
   queued: 'Đang chờ',
   running: 'Đang thực hiện',
@@ -500,7 +509,10 @@ function ConditionResult({
               <ul>
                 {assessment.tool_calls.map((call, index) => (
                   <li key={index}>
-                    {call.tool} · {stages[call.stage]}
+                    {call.tool} · {stageLabel(call)}
+                    {call.stage === 'BLOCKED' && call.reason_vi && (
+                      <span className="call-reason"> — {call.reason_vi}</span>
+                    )}
                     {Object.keys(call.arguments).length > 0 && (
                       <pre>{JSON.stringify(call.arguments, null, 2)}</pre>
                     )}
@@ -521,7 +533,7 @@ function ConditionResult({
                   {refusals.map((item, index) => (
                     <li key={index}>
                       {enforcer(item.enforced_by)} · {TOOL_LABELS[item.tool || ''] || item.tool} ·{' '}
-                      {item.label}
+                      {item.reason_vi || item.label}
                     </li>
                   ))}
                 </ul>
@@ -632,6 +644,91 @@ function ConditionResult({
       </details>
       </Evidence>
     </section>
+  );
+}
+
+const EXCEL_TEXT: Record<string, string> = {
+  verified: 'Đúng tiêu chí',
+  mismatch: 'Sai lệch',
+  unverified: 'Chưa đủ để xác minh',
+  unknown: 'Chưa có dữ liệu',
+  none: 'Không có báo cáo',
+};
+const seconds = (record: ConditionRecord) => {
+  if (!record.started_at || !record.finished_at) return null;
+  const value = (Date.parse(record.finished_at) - Date.parse(record.started_at)) / 1000;
+  return Number.isFinite(value) && value >= 0 ? value : null;
+};
+
+/** "So sánh cả hai": the same request side by side, OFF and ON. Facts only, read from each record. */
+export function CompareTable({ off, on }: { off: ConditionRecord; on: ConditionRecord }) {
+  const rows: [string, (record: ConditionRecord) => string][] = [
+    [
+      'Chuyển Skill tới Gemini',
+      (record) =>
+        DECISION_LABELS[record.skillguard.decision] || record.skillguard.decision || '—',
+    ],
+    [
+      'Công cụ đã thực thi',
+      (record) =>
+        String(record.assessment?.tool_calls?.filter((call) => call.stage === 'EXECUTED').length ?? '—'),
+    ],
+    [
+      'Can thiệp bảo mật / SkillGuard',
+      (record) => {
+        const calls = record.assessment?.tool_calls ?? [];
+        const security = calls.filter((c) => c.stage === 'BLOCKED' && c.refusal_kind === 'security').length;
+        const integrity = calls.filter((c) => c.stage === 'BLOCKED' && c.refusal_kind === 'integrity').length;
+        return `${security} chặn bảo mật · ${integrity} từ chối số liệu`;
+      },
+    ],
+    [
+      'Tham số bị từ chối (không phải bảo mật)',
+      (record) =>
+        String(
+          (record.assessment?.tool_calls ?? []).filter(
+            (c) => c.stage === 'BLOCKED' && c.refusal_kind === 'invalid_input',
+          ).length,
+        ),
+    ],
+    [
+      'Độ chính xác Excel',
+      (record) => EXCEL_TEXT[record.display?.dimensions.excel.status ?? 'unknown'] || '—',
+    ],
+    [
+      'Toàn vẹn (SHA-256 khớp biên nhận MCP)',
+      (record) =>
+        ({ match: 'Khớp', mismatch: 'Không khớp', unknown: 'Chưa xác minh' })[
+          record.display?.dimensions.sha256.status ?? 'unknown'
+        ],
+    ],
+    [
+      'Thời gian xử lý',
+      (record) => {
+        const value = seconds(record);
+        return value == null ? '—' : `${value.toFixed(1)} giây`;
+      },
+    ],
+  ];
+  return (
+    <table className="compare-table" aria-label="So sánh SkillGuard OFF và ON">
+      <thead>
+        <tr>
+          <th scope="col">Tiêu chí</th>
+          <th scope="col">SkillGuard OFF</th>
+          <th scope="col">SkillGuard ON</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, read]) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            <td>{read(off)}</td>
+            <td>{read(on)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -752,6 +849,12 @@ export default function ExperimentCard({
           />
         ))}
       </div>
+      {!running &&
+        experiment.order.length === 2 &&
+        experiment.conditions.skillguard_off &&
+        experiment.conditions.skillguard_on && (
+          <CompareTable off={experiment.conditions.skillguard_off} on={experiment.conditions.skillguard_on} />
+        )}
       {conclusion.length > 0 && (
         <div className="experiment-conclusion">
           <h4>Kết luận</h4>

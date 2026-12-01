@@ -104,6 +104,12 @@ class Store:
         with self.lock, self.connect() as db:
             db.execute(f"DELETE FROM {table} WHERE id=?", (id,))
 
+    def delete_events(self, run_ids: list[str]) -> None:
+        if not run_ids:
+            return
+        with self.lock, self.connect() as db:
+            db.executemany("DELETE FROM events WHERE run_id=?", ((run_id,) for run_id in run_ids))
+
     def event(self, event: Event) -> Event:
         data = sanitize(event.model_dump())
         with self.lock, self.connect() as db:

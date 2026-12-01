@@ -509,6 +509,37 @@ details[open] > summary > .execution-chevron {
   background: #ffffff0a;
 }
 
+.compare-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #ffffff10;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.compare-table thead th {
+  color: #a49cc2;
+  font-weight: 600;
+}
+
+.compare-table tbody th {
+  color: #b9bcd0;
+  font-weight: 500;
+}
+
+.call-reason {
+  color: #d9c08c;
+}
+
 .experiment-conclusion {
   border-left: 2px solid #a78bfa52;
   padding-left: 9px;

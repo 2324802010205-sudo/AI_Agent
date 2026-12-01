@@ -621,6 +621,13 @@ details[open] > summary > .activity-chevron {
   font-weight: 500;
 }
 
+.agent-tool-pill.rejected,
+.agent-tool-pill.failed {
+  border-color: #f2c66d4d;
+  background: #f2c66d14;
+  color: #ecd29a;
+}
+
 .agent-tool-pill.ignored {
   border-color: #ffffff0c;
   background: #ffffff04;

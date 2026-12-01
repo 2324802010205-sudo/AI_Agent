@@ -13,7 +13,7 @@ it('blocks research against a legacy Backend and binds new submissions to the ob
   const fetch = vi.fn(async (_url: string, _options: RequestInit) => Response.json({}));
   vi.stubGlobal('fetch', fetch);
   configureConnection('http://127.0.0.1:8765', 'legacy');
-  fetch.mockImplementationOnce(async () => Response.json({ status: 'ready', version: '0.3.0' }));
+  fetch.mockImplementationOnce(async () => Response.json({ status: 'ready', version: '0.3.1' }));
   await api.health();
 
   for (const route of ['/conversations/1/messages', '/experiments', '/research/functional', '/isolated-lab/suites', '/evaluation/prepare', '/lab/plans/1/run']) {

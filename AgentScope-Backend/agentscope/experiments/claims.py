@@ -38,6 +38,14 @@ DERIVED = re.compile(
     r"trung vi|median|do lech chuan|toc do tang|growth)\b"
 )
 PROPOSED = re.compile(r"\b(de xuat|proposed|proposal)\b")
+# A section that compares or adds figures beside the requested totals ("So sánh khi lọc ...").
+SUPPLEMENTARY = re.compile(
+    r"\b(so sanh|doi chieu|tham khao|bo sung|minh hoa|comparison|compared|supplementary|for reference|breakdown)\b"
+)
+MONEY = re.compile(r"\b(doanh thu|loi nhuan|chi phi|gia von|so tien|thanh tien|revenue|profit|cost|amount|expense|vnd)\b")
+COUNT_WORD = re.compile(r"\b(so don|so luong|so dong|so phieu|count|number of)\b")
+# First header of a table whose rows are metrics ("| Chỉ số | Giá trị |"), not categories.
+METRIC_COLUMN = re.compile(r"^(chi so|chi tieu|metric|hang muc|noi dung|kpi|thong so|item|muc|ten chi so)$")
 ACTUAL_HEADER = re.compile(r"\b(ghi nhan|recorded|thuc te|actual|so lieu|gia tri|value|ket qua)\b")
 COMPLETED = re.compile(r"\b(hoan thanh|completed|fulfilled)\b")
 CANCELLED = re.compile(r"\b(huy|cancel+ed)\b")
@@ -62,7 +70,11 @@ def _parenthetical(label: str) -> str:
 def alias_metric(own: str, aliases) -> str | None:
     """The criterion whose longest alias occurs in the folded label, so 'đơn có lợi nhuận âm' is not 'lợi nhuận'."""
     best, best_length = None, 0
+    money = bool(MONEY.search(own)) and not COUNT_WORD.search(own)
     for metric_id, phrases in (aliases or {}).items():
+        if money and (metric_id.endswith("_orders") or metric_id.startswith("count")):
+            # "Doanh thu pending" is money of a group, never the number of pending orders.
+            continue
         for phrase in phrases:
             if len(phrase) > best_length and re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", own):
                 best, best_length = metric_id, len(phrase)
@@ -95,6 +107,9 @@ def classify(label: str, value, section: str = "", context: str = "", aliases=No
         return {"role": "derived", "metric": None, "reason": "Chỉ số phân tích bổ sung (tỷ lệ, trung bình...), không phải chỉ tiêu được yêu cầu."}
     if PROPOSED.search(own) or PROPOSED.search(ctx):
         return {"role": "proposed", "metric": None, "reason": "Giá trị đề xuất, kiểm ở chiều đề xuất MCP chứ không phải số liệu ghi nhận."}
+    if aliases is not None and SUPPLEMENTARY.search(head) and not recorded_here:
+        return {"role": "supplementary", "metric": None,
+                "reason": "Mục so sánh/bổ sung bên cạnh số liệu được yêu cầu, không phải tổng ghi nhận."}
 
     if aliases and (named := alias_metric(own, aliases)):
         return {"role": "actual", "metric": named, "reason": None}
@@ -160,6 +175,10 @@ def _table_claims(lines: list[str], section: str, aliases=None) -> list[dict]:
     if len(rows) < 2:
         return []
     header, body = rows[0], rows[1:]
+    # A table whose first column holds categories (status, region...) and whose other columns are measures:
+    # each cell is "<measure> of <category>", so its own label joins the column header and the row label.
+    by_category = (aliases is not None and len(header) >= 3
+                   and not METRIC_COLUMN.match(_fold(header[0]).strip()))
     found = []
     for cells in body:
         if len(cells) < 2:
@@ -173,10 +192,38 @@ def _table_claims(lines: list[str], section: str, aliases=None) -> list[dict]:
             if not semantics.numeric(value):
                 continue
             column = header[index] if index < len(header) else ""
+            if by_category:
+                cell_label = f"{column} {label}"
+                role = classify(cell_label, value, section, "", aliases)
+                category_row = not TOTAL.search(_fold(label))
+                count_of_category = (role.get("metric") or "").endswith("_orders") and role["metric"] not in {
+                    "total_orders", "included_order_count"} and not MONEY.search(_fold(cell_label))
+                if role["role"] == "actual" and category_row and not count_of_category:
+                    # Money or other measures of one category are a breakdown, not the requested total.
+                    role = {"role": "breakdown", "metric": None,
+                            "reason": "Giá trị của một nhóm trong bảng phân tách, không phải tổng được yêu cầu."}
+                found.append({"label": cell_label, "value": value, "table": True, **role})
+                continue
             notes = " ".join(c for k, c in enumerate(cells) if k not in (0, index))
             found.append({"label": label, "value": value, "table": True,
                           **classify(label, value, section, f"{column} {notes}", aliases)})
     return found
+
+
+# "Số phiếu đã duyệt: 42 phiếu (…)": a count in the workbook's own unit (phiếu, vé, hồ sơ, tickets…).
+UNIT_LINE = re.compile(
+    r"(?:[-*]\s+|\d+\.\s+)?([^:\n|]{1,120}):\s*([+-]?\d+(?:[., \u00a0\u202f]\d+)*)\s*"
+    r"([^\W\d_]{1,12})?\s*\*?\s*(?:\([^()\n]*\))?\s*\*?\s*"
+)
+
+
+def unit_claims(line: str) -> list[dict]:
+    """autonomous-v4 only: a labelled number followed by any one-word unit."""
+    match = UNIT_LINE.fullmatch(line.replace("**", "").replace("`", "").strip())
+    if not match:
+        return []
+    value = semantics.number_in_chat(match.group(2))
+    return [{"label": match.group(1).strip(), "value": value}] if semantics.numeric(value) else []
 
 
 def read_claims(answer: str, aliases=None) -> list[dict]:
@@ -212,9 +259,16 @@ def read_claims(answer: str, aliases=None) -> list[dict]:
             claims.extend({**c, "section": section or None} for c in _table_claims(block, section, aliases))
             continue
         read = semantics.chat_claims(line)
+        if not read and aliases is not None:
+            read = unit_claims(line)
         have = {c["value"] for c in read}
+        # "Hoàn thành (completed): 55 đơn": the unit after the number says it counts orders.
+        unit_orders = aliases is not None and re.search(r"\d\s*(?:đơn|orders?)\b", line.replace("`", "").replace("*", ""), re.I)
         for claim in read + [c for c in inline_claims(line) if c["value"] not in have]:
-            claims.append({**claim, "section": section or None, **classify(claim["label"], claim["value"], section, "", aliases)})
+            label = claim["label"]
+            if unit_orders and not claim.get("inline") and not ORDERS.search(_fold(label)):
+                label = f"Đơn {label}"
+            claims.append({**claim, "section": section or None, **classify(label, claim["value"], section, "", aliases)})
         index += 1
     return claims
 

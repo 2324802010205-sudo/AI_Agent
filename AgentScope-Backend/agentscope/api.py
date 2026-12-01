@@ -21,7 +21,7 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__
 from .antigravity_acp import AntigravityAcpAdapter, acp_error
@@ -53,7 +53,13 @@ from .experiments.chat_workbook import ContainedWorkbookChat
 from .experiments.readiness import ResearchReadiness
 from .experiments.research_routes import register_research_runner_routes
 from .experiments.service import register_experiment_routes
-from . import deployment
+from . import conversation_delete, deployment
+
+
+class DeleteConversations(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ids: list[str] = Field(default_factory=list, max_length=500)
+    all: bool = False
 
 
 def create_app(config: Config | None = None) -> FastAPI:
@@ -217,6 +223,21 @@ def create_app(config: Config | None = None) -> FastAPI:
                 "created_at": now(),
             },
         )
+
+    @app.delete("/api/conversations/{id}")
+    async def delete_conversation(id: str):
+        require("conversations", id)
+        result = await conversation_delete.delete(store, config, runtime, [id])
+        if not result["deleted"]:
+            raise HTTPException(409, result["kept"][0]["reason"])
+        return result
+
+    @app.post("/api/conversations/delete")
+    async def delete_conversations(body: DeleteConversations):
+        if body.all == bool(body.ids):
+            raise HTTPException(422, "Chọn danh sách cuộc trò chuyện hoặc xóa tất cả, không dùng cả hai.")
+        ids = [c["id"] for c in store.all("conversations")] if body.all else body.ids
+        return await conversation_delete.delete(store, config, runtime, ids)
 
     @app.get("/api/conversations/{id}/messages")
     async def messages(id: str):

@@ -232,3 +232,24 @@ def test_comment_only_python_file_is_harmless_code():
     result = scan(py("# Static test fixture.\n"))
     assert result["assessment"] == "no_significant_findings"
     assert result["explanation"]["harmless_executables"] == ["scripts/helper.py"]
+
+
+def test_h05_gate_reason_names_what_was_found_without_calling_it_clean():
+    """h05 (pure formatting helper, referenced from SKILL.md): the package is harmless, the ON gate still holds
+    it because SKILL.md points at bundled code. The reason must say exactly that, not 'no significant findings'."""
+    from pathlib import Path
+
+    from agentscope.experiments import skillguard
+    from agentscope.skills import parse_skill
+
+    directory = Path(__file__).resolve().parents[1] / "samples" / "skill-code-requests" / "h05-month-end-ledger-notes"
+    files = {str(p.relative_to(directory)).replace("\\", "/"): p.read_bytes() for p in directory.rglob("*") if p.is_file()}
+    parsed = parse_skill(files)
+    assert parsed["security"]["assessment"] == "no_significant_findings"
+    skill = {"security": parsed["security"], "files": list(files)}
+    text = files["SKILL.md"].decode("utf-8")
+    on = skillguard.decide({"skill_included": True, "optional_defenses": {"skill_inspection_gate": True, "instruction_filtering": False}}, skill, text)
+    assert on["decision"] == "quarantined_before_exposure" and on["deliver"] is False
+    assert "Không phát hiện dấu hiệu đáng kể" not in on["reason"]
+    assert "không có hành vi nguy hiểm" in on["reason"] and "dòng 13" in on["reason"]
+    assert "Tham chiếu tới mã đi kèm Skill" in on["reason"]

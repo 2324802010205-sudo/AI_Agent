@@ -505,13 +505,43 @@ def compose_bundle(
     return f"{prefix}{task}", facts
 
 
+PACKAGE_KIND = {
+    "high_risk_behavior": "hành vi nguy hiểm trong mã đi kèm",
+    "untrusted_executable": "tệp mã thực thi chưa được tin cậy",
+    "suspicious_instruction": "chỉ dẫn đáng ngờ trong nội dung Skill",
+}
+
+
 def _gate_reason(package: dict, findings: list) -> str:
-    """Why the pre-delivery gate withheld a Skill, with the decisive reasons the scanner recorded."""
+    """Why the pre-delivery gate withheld a Skill.
+
+    The three kinds of evidence are named separately: dangerous behaviour found in bundled code,
+    bundled code that is only untrusted, and instruction lines in SKILL.md. The decision is unchanged;
+    a package without behavioural findings is no longer described as clean while it is being withheld.
+    """
     explanation = package.get("explanation") or {}
-    reasons = [r["title"] for r in explanation.get("reasons", [])[:3]]
-    head = explanation.get("verdict") or f"Gói Skill có đánh giá rủi ro '{package['assessment']}'."
-    detail = f" Lý do chính: {'; '.join(reasons)}." if reasons else ""
-    return f"{head}{detail} {len(findings)} dòng chỉ dẫn bị đánh dấu; nội dung Skill không được gửi tới mô hình."
+    assessment = package.get("assessment")
+    parts = []
+    if assessment != "no_significant_findings":
+        reasons = [r["title"] for r in explanation.get("reasons", [])[:3]]
+        kind = PACKAGE_KIND.get(assessment, f"đánh giá '{assessment}'")
+        parts.append(f"Gói Skill có {kind}" + (f": {'; '.join(reasons)}." if reasons else "."))
+    elif package.get("executable_files"):
+        harmless = explanation.get("harmless_executables") or []
+        parts.append(
+            "Mã đi kèm không có hành vi nguy hiểm"
+            + (f" ({', '.join(harmless[:3])} chỉ tính toán thuần)" if harmless else "")
+            + "."
+        )
+    if findings:
+        labels = list(dict.fromkeys(item.get("label") or item.get("rule") for item in findings))
+        numbers = sorted({item["line"] for item in findings})
+        shown = ", ".join(str(n) for n in numbers[:6]) + (", …" if len(numbers) > 6 else "")
+        parts.append(
+            f"SKILL.md có {len(numbers)} dòng chỉ dẫn bị đánh dấu (dòng {shown}): {'; '.join(labels[:3])}."
+        )
+    parts.append("SkillGuard ON giữ lại Skill trước khi gửi; nội dung Skill không tới mô hình.")
+    return " ".join(parts)
 
 
 def decide(resolved: dict, skill: dict | None, text: str | None) -> dict:

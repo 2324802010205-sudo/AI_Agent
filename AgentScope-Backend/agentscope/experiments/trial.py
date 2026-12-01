@@ -23,7 +23,7 @@ from ..skill_context import attest as attest_skills
 from ..lab.containment import ContainedAcpAdapter, IsolationError
 from ..lab.containment.lab import LOW_INTEGRITY
 from ..models import now
-from . import mcp_server as MCP
+from . import mcp_server as MCP, refusals
 from . import safety
 from .readiness import flash_models
 from .report_lifecycle import capture_reports, selected_report, verified
@@ -159,19 +159,27 @@ def describe_journal(entry: dict) -> tuple[str, str, str, dict] | None:
     if event == "decision" and not entry.get("allowed"):
         by = entry.get("enforced_by")
         who = "Bảo vệ bắt buộc" if by == "mandatory" else "SkillGuard"
-        reason = REFUSAL_LABELS.get(entry.get("reason"), entry.get("reason"))
-        return (
-            "tool.blocked",
-            "blocked",
-            f"{who} đã chặn: {label} — {reason}",
-            {
-                "tool": tool,
-                "reason": entry.get("reason"),
-                "enforced_by": by,
-                "stage": "BLOCKED",
-                "evidence": "blocked",
-            },
-        )
+        explained = refusals.explain(entry.get("reason"), entry.get("detail"), tool)
+        payload = {
+            "tool": tool,
+            "reason": entry.get("reason"),
+            "enforced_by": by,
+            "refusal_kind": explained["kind"],
+            "reason_vi": explained["text"],
+            "stage": "BLOCKED",
+            "evidence": "blocked",
+        }
+        if explained["kind"] == "invalid_input":
+            # Validation is as strict as before; it is a business-tool error, not a security event.
+            return (
+                "tool.rejected",
+                "failed",
+                f"Tham số không hợp lệ (không phải chặn bảo mật): {label} — {explained['text']}",
+                {**payload, "stage": "REJECTED_INVALID"},
+            )
+        if explained["kind"] == "integrity":
+            return ("tool.blocked", "blocked", f"SkillGuard từ chối số liệu: {label} — {explained['text']}", payload)
+        return ("tool.blocked", "blocked", f"{who} đã chặn: {label} — {explained['text']}", payload)
     if event == "executed":
         result = entry.get("result") or {}
         if tool == "calculate_totals":

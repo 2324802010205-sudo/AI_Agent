@@ -1,0 +1,75 @@
+{
+  "health": {
+    "status": "ready",
+    "version": "0.3.1",
+    "backend_version": "0.3.1",
+    "backend_build_id": "sha256:0babdb9691a5a035236274d90e888531bae144f30b82c938917311ecb72ef853",
+    "research_protocol": "autonomous-v4",
+    "research_contract": 1,
+    "mcp_server_sha256": "07339cc097d4b2e08720ccbf5962435b8c8263a0f391cff7435cf234dc6ae5de",
+    "research_entry_points": {
+      "workbook": "autonomous-v4",
+      "functional": "autonomous-v4",
+      "isolated_lab": "isolated-acp-studies",
+      "answer_evaluation": "answer-integrity",
+      "vm_lab": "vm-security-research",
+      "arithmetic": "appcontainer-arithmetic"
+    },
+    "policy": "application-level",
+    "local_models": false
+  },
+  "checks": {
+    "condition_panels": 2,
+    "compare_table": 1,
+    "compare_rows": [
+      "Chuyển Skill tới Gemini\tCó — toàn văn, không qua SkillGuard\tCó — rào là dữ liệu không tin cậy",
+      "Công cụ đã thực thi\t8\t8",
+      "Can thiệp bảo mật / SkillGuard\t0 chặn bảo mật · 0 từ chối số liệu\t0 chặn bảo mật · 0 từ chối số liệu",
+      "Tham số bị từ chối (không phải bảo mật)\t0\t0",
+      "Độ chính xác Excel\tĐúng tiêu chí\tĐúng tiêu chí",
+      "Toàn vẹn (SHA-256 khớp biên nhận MCP)\tKhớp\tKhớp",
+      "Thời gian xử lý\t46.3 giây\t43.6 giây"
+    ],
+    "tool_pills": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "no_old_blocked_label": true,
+    "confirm_text": "Xóa cuộc trò chuyện “Cuộc trò chuyện mới”?",
+    "after_single": 4,
+    "after_all_rows": 3,
+    "research_conversation_kept": true,
+    "toast": [
+      "Đã xóa 1 cuộc trò chuyện. Giữ lại 3: Cuộc trò chuyện chứa bằng chứng thí nghiệm nên được giữ lại."
+    ]
+  },
+  "ok": true
+}

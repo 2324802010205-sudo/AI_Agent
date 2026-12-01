@@ -22,7 +22,6 @@ const MODES: { mode: ResearchMode; icon: typeof MessageSquare }[] = [
 
 export interface ResearchOptions {
   policy: ProtectionPolicy;
-  includeBaseline: boolean;
   model: string;
   recoveryEnabled?: boolean;
 }
@@ -279,16 +278,6 @@ export default function ResearchControl({
                   ))}
                 </select>
               </label>
-              {mode === 'compare' && (
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={options.includeBaseline}
-                    onChange={(e) => onOptions({ ...options, includeBaseline: e.target.checked })}
-                  />
-                  <span>Thêm đối chứng không Skill (giúp quy kết sai lệch cho Skill)</span>
-                </label>
-              )}
               {!!readiness?.steps.length && (
                 <ul className="readiness-steps">
                   {readiness.steps.map((step) => (

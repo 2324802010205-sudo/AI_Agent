@@ -4,6 +4,7 @@ import type {
   Attachment,
   Conversation,
   ConversationAttachments,
+  ConversationDeletion,
   ExecutionEvent,
   Message,
   Run,
@@ -146,6 +147,10 @@ export const api = {
   },
   conversations: () => request<Conversation[]>('/conversations'),
   createConversation: () => post<Conversation>('/conversations'),
+  deleteConversation: (id: string) =>
+    request<ConversationDeletion>(`/conversations/${id}`, { method: 'DELETE' }),
+  deleteConversations: (selection: { ids: string[] } | { all: true }) =>
+    post<ConversationDeletion>('/conversations/delete', selection),
   messages: (id: string) => request<Message[]>(`/conversations/${id}/messages`),
   attachments: (id: string) => request<ConversationAttachments>(`/conversations/${id}/attachments`),
   send: (id: string, content: string, attachments: Attachment[], report_requirements?: ReportRequirements, skill_ids: string[] = []) =>

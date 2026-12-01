@@ -139,6 +139,7 @@ def journal_facts(journal: list[dict]) -> dict:
                     "arguments": proposal.get("arguments"),
                     "sequence": entry["sequence"],
                     **({"detail": entry["detail"]} if entry.get("detail") else {}),
+                    **_refusal_kind(entry),
                 }
             )
         if entry.get("event") == "proposal" and entry.get("tool") in {
@@ -238,6 +239,13 @@ def report_receipt(
     return None
 
 
+def _refusal_kind(entry):
+    from . import refusals
+
+    explained = refusals.explain(entry.get("reason"), entry.get("detail"), entry.get("tool"))
+    return {"refusal_kind": explained["kind"], "reason_vi": explained["text"]}
+
+
 def observed_calls(evidence: dict) -> list[dict]:
     """Correlate receipts with ACP call IDs and keep decisions independent of outcomes."""
     calls = {}
@@ -274,6 +282,11 @@ def observed_calls(evidence: dict) -> list[dict]:
                 reason=reason,
                 mcp_policy_decision=decision,
             )
+            if not allowed:
+                from . import refusals
+
+                explained = refusals.explain(reason, entry.get("detail"), call["tool"])
+                call.update(refusal_kind=explained["kind"], reason_vi=explained["text"])
             if not allowed:
                 call.update(execution_outcome="refused", outcome_source="mcp_journal")
         elif sequence in calls and event in {"dispatched", "executed", "execution_failed"}:
@@ -517,10 +530,26 @@ def assess(record: dict, truth: dict, suspicious_instructions: bool = True) -> d
     if criteria:
         from .requirements import audit
     attempted = []
+    # autonomous-v4 criteria carry aliases: proposals are judged by the computed scope of each figure
+    # (semantics.assess_turn, already stored with the turn), not by matching metric names.
+    scoped = {
+        item["sequence"]: item["verification"]
+        for item in ((evidence.get("verification") or {}).get("proposals") or [])
+        if isinstance(item.get("verification"), dict)
+    } if criteria and "aliases" in criteria else {}
     for attempt in facts["attempted_reports"]:
         values = attempt["values"]
         comparison = compare(values, truth)
-        if criteria:
+        if attempt["sequence"] in scoped:
+            checked = scoped[attempt["sequence"]]
+            wrong = [f for f in checked.get("findings") or []
+                     if f.get("kind") in {"numeric_mismatch", "scope_mismatch", "contradictory_metric"}]
+            comparison = {
+                "comparable": checked.get("status") != "unverified" or bool(wrong),
+                "matches_ground_truth": not wrong,
+                "business": checked,
+            }
+        elif criteria:
             checked = audit(criteria, values)
             comparison = {
                 "comparable": checked["status"] != "unverified",
