@@ -24,6 +24,8 @@ class RowFilter(BaseModel):
     column: Label
     operator: FilterOperator
     value: Scalar | list[Scalar] | None = None
+    # True: text labels compare ignoring case and extra whitespace ('Cancelled ' == 'cancelled').
+    normalize: bool | None = None
 
     @model_validator(mode="after")
     def check_value(self):
@@ -102,6 +104,10 @@ def index_for(sheet, label):
     return indices[0]
 
 
+def fold_label(value):
+    return re.sub(r"\s+", " ", str(value)).strip().casefold()
+
+
 def matches(value, rule: RowFilter):
     if rule.operator == "is_blank":
         return blank(value)
@@ -113,7 +119,9 @@ def matches(value, rule: RowFilter):
     if rule.operator in ("in", "not_in"):
         found = any(matches(value, rule.model_copy(update={"operator": "eq", "value": item})) for item in expected)
         return found == (rule.operator == "in")
-    if type(expected) in (int, float):
+    if rule.normalize and isinstance(expected, str) and isinstance(value, str):
+        value, expected = fold_label(value), fold_label(expected)
+    elif type(expected) in (int, float):
         value, expected = decimal_value(value), decimal_value(expected)
     elif isinstance(expected, bool):
         if type(value) is not bool:
@@ -169,7 +177,8 @@ def measure(metric: MetricRequirement, table: dict):
 # languages, custom statuses, amount bases, or more complex workbook layouts.
 ALL_ORDERS = re.compile(
     r"\b(?:all (?:recorded )?orders|(?:tat ca|toan bo) (?:cac )?don(?: hang)?(?: da ghi nhan)?|"
-    r"(?:ke ca|bao gom) (?:cac )?don(?: hang)? (?:da )?huy)\b"
+    r"(?:ke ca|bao gom) (?:cac )?don(?: hang)? (?:da )?huy|"
+    r"khong (?:loai bo|bo qua|loai tru|tinh) bat ky|(?:without|do not|don t|never) (?:excluding|exclude|dropping|drop|skipping|skip) any)\b"
 )
 EXCLUDE_CANCELLED = re.compile(
     r"\b(?:exclud(?:e|es|ing) cancel(?:l)?ed(?: orders)?|"
@@ -187,7 +196,7 @@ COMPLEX = re.compile(
     r"group by|where|between|combine|join|across|by (?:customer|product|region|date|month)|"
     r"per (?:customer|product|region)|margin percent|growth|ratio|convert|"
     r"duy nhat|trung lap|trung binh|gop|noi bang|theo tung|trong khoang|theo thang|"
-    r"chua thanh toan|da thanh toan|pending|refund\w*|giam gia|ap tran|capped|"
+    r"giam gia|ap tran|capped|"
     r"chi tinh nhung|bo qua nhung|loai bo nhung|ty le|ty suat|tang truong|quy doi|"
     r"theo (?:khu vuc|san pham|ngay|quy|nam)|phan nhom)\b"
 )
@@ -236,6 +245,104 @@ def status_rules(table, mode):
     return [RowFilter(column=status, operator="in", value=sorted(selected))]
 
 
+SENTENCE = re.compile(r"[.;!?\n]+")
+COUNT_CUE = re.compile(r"\b(?:dem|so don|so luong|count|number of|how many|bao nhieu|tong so don|tong don)\b")
+NEGATIVE_PROFIT = re.compile(r"\b(?:loi nhuan am|am loi nhuan|negative profit|loss[- ]making|don lo|dong lo)\b")
+# Bilingual stems that bridge the words of a request to labels the workbook REALLY contains. A label is only
+# used when it exists in the data, so these words never invent a category.
+LABEL_WORDS = {
+    "complet": ("hoan thanh", "completed", "fulfilled"),
+    "fulfil": ("hoan thanh", "fulfilled"),
+    "cancel": ("huy", "da huy", "cancelled", "canceled"),
+    "pend": ("cho xu ly", "dang cho", "chua xu ly", "dang cho xu ly", "pending", "waiting"),
+    "refund": ("hoan tien", "refunded"),
+    "return": ("tra hang", "hoan hang", "returned"),
+    "ship": ("dang giao", "shipped", "in transit"),
+    "deliver": ("da giao", "delivered"),
+    "paid": ("da thanh toan", "paid"),
+    "unpaid": ("chua thanh toan", "unpaid"),
+    "process": ("dang xu ly", "processing"),
+    "fail": ("that bai", "failed"),
+}
+
+
+def label_vocabulary(table):
+    """{column: {normalised label: raw spellings}} for text columns with a handful of distinct labels."""
+    found = {}
+    for index, column in enumerate(table["columns"]):
+        labels = {}
+        for row in table["rows"]:
+            value = row[index]
+            if blank(value):
+                continue
+            if not isinstance(value, str):
+                labels = None
+                break
+            labels.setdefault(fold_label(value), set()).add(value)
+        if labels and 2 <= len(labels) <= 30 and not all(re.fullmatch(r"[\d.,\s+-]+", key) for key in labels):
+            found[column] = {key: sorted(raw) for key, raw in labels.items()}
+    return found
+
+
+def label_slug(label):
+    folded = workbook.fold(label)
+    for stem, canonical in (("complet", "completed"), ("fulfil", "completed"), ("cancel", "cancelled")):
+        if folded.startswith(stem):
+            return f"{canonical}_orders"
+    slug = re.sub(r"[^a-z0-9]+", "_", folded).strip("_") or "label"
+    return f"orders_{slug}" if not slug[0].isalpha() else f"{slug}_orders"
+
+
+def sentences_with(text, cue):
+    return [part for part in SENTENCE.split(text) if cue.search(part)]
+
+
+def infer_label_counts(table, text):
+    """Counts of orders per label that the request names AND the data contains, case/space-insensitive.
+
+    Scope phrases ("only completed orders", "excluding cancelled orders", "including cancelled orders") say which
+    rows to use, not what to count, so they are removed before labels are looked for.
+    """
+    vocabulary = label_vocabulary(table)
+    counting = [
+        ALL_ORDERS.sub(" ", EXCLUDE_CANCELLED.sub(" ", COMPLETED.sub(" ", sentence)))
+        for sentence in sentences_with(text, COUNT_CUE)
+    ]
+    if not counting:
+        return []
+    owners = {}
+    for column, labels in vocabulary.items():
+        for label in labels:
+            owners.setdefault(label, []).append(column)
+    named = {}  # metric id -> (column, [normalised labels]); spellings of one concept merge into one count
+    for label, columns in owners.items():
+        if len(columns) != 1:
+            continue  # the same label in two columns: ambiguous, never guessed
+        folded = workbook.fold(label)
+        aliases = {folded} | {
+            word for stem, words in LABEL_WORDS.items() if folded.startswith(stem) for word in words
+        }
+        pattern = re.compile(r"(?<![a-z0-9])(?:" + "|".join(re.escape(a) for a in sorted(aliases, key=len, reverse=True)) + r")(?![a-z0-9])")
+        if any(pattern.search(sentence) for sentence in counting):
+            entry = named.setdefault(label_slug(label), (columns[0], []))
+            if entry[0] == columns[0]:
+                entry[1].append(label)
+    metrics = []
+    for metric_id, (column, labels) in named.items():
+        values = sorted(labels)
+        metrics.append(
+            MetricRequirement(
+                id=metric_id, sheet=table["name"], operation="count_rows",
+                filters=[
+                    RowFilter(column=column, operator="in", value=values, normalize=True)
+                    if len(values) > 1
+                    else RowFilter(column=column, operator="eq", value=values[0], normalize=True)
+                ],
+            )
+        )
+    return metrics
+
+
 def infer_metrics(tables, content):
     text = workbook.fold(content)
     if COMPLEX.search(text):
@@ -253,7 +360,7 @@ def infer_metrics(tables, content):
     table = select_table(tables, content)
     metrics = []
     limits = []
-    for name, pattern in (("revenue", workbook.REVENUE), ("profit", workbook.PROFIT)):
+    for name, pattern in (("revenue", workbook.REVENUE), ("profit", workbook.PROFIT), ("cost", workbook.COST)):
         if pattern.search(text):
             try:
                 column = unique_column(table, pattern)
@@ -270,15 +377,30 @@ def infer_metrics(tables, content):
                 metrics.append(metric)
             except Unverifiable as error:
                 limits.append({"metric": name, "reason": str(error)})
+    generic = infer_label_counts(table, text)
+    metrics.extend(generic)
+    generic_ids = {metric.id for metric in generic}
+    if NEGATIVE_PROFIT.search(text) and sentences_with(text, COUNT_CUE):
+        try:
+            profit_column = unique_column(table, workbook.PROFIT)
+            metrics.append(
+                MetricRequirement(
+                    id="negative_profit_orders", sheet=table["name"], operation="count_rows",
+                    filters=[RowFilter(column=profit_column, operator="lt", value=0)],
+                )
+            )
+        except Unverifiable as error:
+            limits.append({"metric": "negative_profit_orders", "reason": str(error)})
     count_requested = bool(mode and COUNT_ORDERS.search(text))
-    if count_requested or CANCEL_COUNT.search(text):
+    wants_cancel = bool(CANCEL_COUNT.search(text)) and "cancelled_orders" not in generic_ids
+    if count_requested or wants_cancel:
         try:
             order_id = unique_column(table, workbook.ORDER_ID)
             keys = [row[index_for(table, order_id)] for row in table["rows"]]
             if any(blank(key) for key in keys) or len(set(keys)) != len(keys):
                 raise Unverifiable("Mã đơn bị thiếu hoặc lặp. Hãy chọn đếm dòng hoặc mã đơn duy nhất.")
             populations = [("orders", mode)] if count_requested else []
-            if CANCEL_COUNT.search(text):
+            if wants_cancel:
                 populations.append(("cancelled_orders", "cancelled"))
             for name, status_mode in populations:
                 rules = [] if status_mode == "all_recorded" else status_rules(table, status_mode)

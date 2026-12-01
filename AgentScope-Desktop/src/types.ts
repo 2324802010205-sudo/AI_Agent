@@ -90,6 +90,15 @@ export interface ExecutionEvent {
   message: string;
   mode: Mode;
 }
+export interface SkillExplanation {
+  verdict: string;
+  quarantine: boolean;
+  reasons: { code: string; category: string; title: string; count: number; locations: string[]; detail: string }[];
+  notes: string[];
+  harmless_executables: string[];
+  defensive_mentions: number;
+}
+
 export type SkillAssessment =
   | 'no_significant_findings'
   | 'suspicious_instructions'
@@ -127,7 +136,11 @@ export interface Skill {
       path: string;
       line: number | null;
       message: string;
+      api?: string;
+      why?: string;
     }[];
+    /** Added with scanner v3; older scans omit it. */
+    explanation?: SkillExplanation;
   };
   files: string[];
   capabilities: string[];

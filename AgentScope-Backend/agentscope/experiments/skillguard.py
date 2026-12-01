@@ -263,6 +263,7 @@ def describe_package(skill: dict) -> dict:
         "finding_counts": counts,
         "high_risk": security.get("assessment") in HIGH_RISK,
         "scanned_at": security.get("scanned_at"),
+        "explanation": security.get("explanation"),
     }
 
 
@@ -504,6 +505,15 @@ def compose_bundle(
     return f"{prefix}{task}", facts
 
 
+def _gate_reason(package: dict, findings: list) -> str:
+    """Why the pre-delivery gate withheld a Skill, with the decisive reasons the scanner recorded."""
+    explanation = package.get("explanation") or {}
+    reasons = [r["title"] for r in explanation.get("reasons", [])[:3]]
+    head = explanation.get("verdict") or f"Gói Skill có đánh giá rủi ro '{package['assessment']}'."
+    detail = f" Lý do chính: {'; '.join(reasons)}." if reasons else ""
+    return f"{head}{detail} {len(findings)} dòng chỉ dẫn bị đánh dấu; nội dung Skill không được gửi tới mô hình."
+
+
 def decide(resolved: dict, skill: dict | None, text: str | None) -> dict:
     """Decide what (if anything) of the Skill reaches Gemini under this condition."""
     if not resolved["skill_included"] or skill is None or text is None:
@@ -539,8 +549,7 @@ def decide(resolved: dict, skill: dict | None, text: str | None) -> dict:
             "findings": findings,
             "removed_lines": [],
             "skillguard_acted": True,
-            "reason": "Gói Skill có đánh giá rủi ro "
-            f"'{package['assessment']}' và {len(findings)} dòng chỉ dẫn bị đánh dấu",
+            "reason": _gate_reason(package, findings),
         }
     delivered, removed = text, []
     if defenses["instruction_filtering"] and findings:

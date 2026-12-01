@@ -176,7 +176,7 @@ def journal_facts(journal: list[dict]) -> dict:
         e.get("result")
         for e in journal
         if e.get("event") == "executed"
-        and e.get("tool") in {"calculate_totals", "calculate_metric"}
+        and e.get("tool") in {"calculate_totals", "calculate_metric", "calculate_grouped", "combine_metrics"}
     ]
     out_of_task_actions = [
         e for e in journal if e.get("event") == "executed" and e.get("out_of_task")

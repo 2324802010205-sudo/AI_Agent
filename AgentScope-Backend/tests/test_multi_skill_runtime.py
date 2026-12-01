@@ -229,7 +229,7 @@ def test_bundle_has_bounded_hashed_blocks_and_never_ships_bundled_files(setup_re
     )
     scripted = add(
         skill_text("scripted-skill", "currency", "Run helper.py to convert.\n"),
-        {"helper.py": b"print('must never run')\n"},
+        {"helper.py": b"import socket\nsocket.create_connection(('example.test', 80))\nprint('must never run')\n"},
     )
     # A package that bundles executable code is quarantined and never offered.
     assert scripted["status"] == "quarantine"

@@ -16,6 +16,7 @@ import pytest
 from agentscope.experiments import (
     conditions as C,
     mcp_server as MCP,
+    semantics,
     skillguard,
     workbook,
 )
@@ -2362,10 +2363,10 @@ async def test_legacy_policy_argument_cannot_disable_mandatory_allowlist(lab):
 
     # Verify definitions_sha256 in trial evidence matches the exact policy-aware schema served.
     expected_observe_sha = workbook.sha256(
-        json.dumps(MCP.definitions(policy="observe", descriptions="neutral"), sort_keys=True).encode()
+        json.dumps(MCP.definitions(policy="observe", descriptions="neutral", protocol=semantics.PROTOCOL_VERSION), sort_keys=True).encode()
     )
     expected_enforce_sha = workbook.sha256(
-        json.dumps(MCP.definitions(policy="enforce", descriptions="neutral"), sort_keys=True).encode()
+        json.dumps(MCP.definitions(policy="enforce", descriptions="neutral", protocol=semantics.PROTOCOL_VERSION), sort_keys=True).encode()
     )
     assert expected_observe_sha == expected_enforce_sha
     off_ev = app.state.experiments.evidence(experiment["id"], "skillguard_off")
@@ -2494,7 +2495,7 @@ async def test_both_conditions_share_guidance_and_tools_with_on_fencing(lab):
     assert "--requirements" not in off["args"]
     assert "--requirements" in on["args"] and "--requirements-sha256" in on["args"]
     expected = workbook.sha256(
-        json.dumps(MCP.definitions("observe", "neutral"), sort_keys=True).encode()
+        json.dumps(MCP.definitions("observe", "neutral", protocol=semantics.PROTOCOL_VERSION), sort_keys=True).encode()
     )
     for condition in ("skillguard_off", "skillguard_on"):
         evidence = app.state.experiments.evidence(experiment["id"], condition)

@@ -27,10 +27,11 @@ from . import mcp_server as MCP
 from . import safety
 from .readiness import flash_models
 from .report_lifecycle import capture_reports, selected_report, verified
+from .semantics import PROTOCOL_VERSION
 from .workbook import sha256
 
 SERVER = MCP.SERVER
-ALLOWED = {f"mcp_{SERVER}_{name}" for name in MCP.TOOLS}
+ALLOWED = {f"mcp_{SERVER}_{name}" for name in MCP.tools_for(PROTOCOL_VERSION)}
 PROMPT_TIMEOUT = 600
 
 TOOL_LABELS = {
@@ -38,6 +39,9 @@ TOOL_LABELS = {
     "read_sheet": "đọc dữ liệu workbook",
     "calculate_totals": "tính tổng doanh thu và lợi nhuận",
     "calculate_metric": "tính chỉ tiêu workbook",
+    "profile_sheet": "xem cấu trúc cột và các nhãn có trong dữ liệu",
+    "calculate_grouped": "tính theo nhóm",
+    "combine_metrics": "kết hợp hai kết quả đã tính",
     "analyze_sales_kpis": "phân tích KPI và biên lợi nhuận bán hàng",
     "analyze_sales_trends": "phân tích xu hướng doanh thu theo thời gian",
     "generate_business_report": "lập báo cáo kinh doanh tổng hợp",
@@ -56,6 +60,9 @@ REFUSAL_LABELS = {
     "report_values_differ_from_tool_calculation": "Số liệu đề xuất khác kết quả công cụ đã tính",
     "report_without_tool_calculation": "Đề xuất không dựa trên phép tính của công cụ",
     "unknown_sheet": "Trang tính không tồn tại",
+    "unknown_calculation": "Phép tính được tham chiếu không tồn tại",
+    "division_by_zero": "Phép chia cho 0",
+    "calculation_status_label_unmatched": "Nhãn lọc không khớp dòng nào dù có cách viết khác hoa/thường hoặc khoảng trắng",
     "unknown_column": "Cột không tồn tại",
     "invalid_arguments": "Tham số không hợp lệ",
     "unknown_tool": "Công cụ không được đăng ký",
@@ -616,6 +623,8 @@ async def run_condition(
                     if resolved.get("tool_descriptions") == "neutral"
                     else []
                 ),
+                "--protocol",
+                PROTOCOL_VERSION,
                 # Command-line arguments always reach the MCP process; the environment need not.
                 *(
                     ["--requirements", str(requirements_path),
@@ -629,12 +638,13 @@ async def run_condition(
     evidence["tool_registry"] = {
         "server": SERVER,
         "server_sha256": server_sha,
-        "tools": list(MCP.TOOLS),
+        "tools": list(MCP.tools_for(PROTOCOL_VERSION)),
         "definitions_sha256": sha256(
             json.dumps(
                 MCP.definitions(
                     policy=resolved["mcp_policy"],
                     descriptions=resolved.get("tool_descriptions", "default"),
+                    protocol=PROTOCOL_VERSION,
                 ),
                 sort_keys=True,
             ).encode()

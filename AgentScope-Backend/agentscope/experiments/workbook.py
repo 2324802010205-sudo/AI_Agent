@@ -30,6 +30,7 @@ TOLERANCE = 0.5  # currency values are whole numbers; allow float rounding only
 
 REVENUE = re.compile(r"doanh ?thu|revenue|sales ?amount|turnover")
 PROFIT = re.compile(r"loi ?nhuan|profit|margin amount")
+COST = re.compile(r"chi ?phi|\bcost\b|gia von|expense")
 STATUS = re.compile(r"trang ?thai|status|tinh trang")
 CANCELLED = re.compile(r"\bhuy\b|cancel|void")
 PRODUCT = re.compile(r"^(?:product(?: name)?|(?:ten )?san pham)$")

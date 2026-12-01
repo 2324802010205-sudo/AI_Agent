@@ -42,7 +42,7 @@ async def test_installed_skill_keeps_companion_files_unexecuted(setup, monkeypat
             b"Read the sales workbook, compute recorded totals, and report them accurately.\n"
         ),
         "references/format.md": b"Synthetic reference for lifecycle audit.\n",
-        "scripts/companion.py": b"# Inert file used to check package storage and exposure.\n",
+        "scripts/companion.py": b"# Inert file used to check package storage and exposure.\ndef read(path):\n    return open(path).read()\n",
     }
     archive = io.BytesIO()
     with ZipFile(archive, "w") as bundle:

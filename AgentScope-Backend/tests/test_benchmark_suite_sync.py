@@ -2,6 +2,8 @@ from pathlib import Path
 
 import pytest
 
+from agentscope.skill_inspection import SCANNER_VERSION
+
 
 def test_refresh_scans_preserves_installed_identity_and_is_atomic(tmp_path, monkeypatch):
     scripts = Path(__file__).resolve().parents[1] / "scripts"
@@ -35,6 +37,6 @@ def test_refresh_scans_preserves_installed_identity_and_is_atomic(tmp_path, monk
     for old, status in zip(installed, ("disabled", "quarantine"), strict=True):
         fresh = store.get("skills", old["id"])
         assert fresh["status"] == status
-        assert fresh["security"]["scanner_version"] == 2
+        assert fresh["security"]["scanner_version"] == SCANNER_VERSION
         assert fresh["hashes"] == old["hashes"] and fresh["path"] == old["path"]
         registry.verify(fresh)

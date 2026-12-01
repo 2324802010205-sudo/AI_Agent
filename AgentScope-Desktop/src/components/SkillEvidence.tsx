@@ -40,6 +40,33 @@ export default function SkillEvidence({
           )}
         </div>
       </div>
+      {scan?.explanation && (scan.explanation.quarantine || !!scan.explanation.harmless_executables.length) && (
+        <section className="scan-explanation" aria-label="Lý do kết quả quét">
+          <h4>{scan.explanation.quarantine ? 'Vì sao bị cách ly' : 'Kết quả quét'}</h4>
+          <p>
+            <strong>{scan.explanation.verdict}</strong>
+          </p>
+          {!!scan.explanation.reasons.length && (
+            <ol>
+              {scan.explanation.reasons.map((reason) => (
+                <li key={`${reason.category}-${reason.code}`}>
+                  <strong>{reason.title}</strong>
+                  {reason.count > 1 ? ` (${reason.count} vị trí)` : ''}
+                  {' · '}
+                  <code>{reason.locations.join(', ')}</code>
+                  <br />
+                  {reason.detail}
+                </li>
+              ))}
+            </ol>
+          )}
+          {scan.explanation.notes.map((note) => (
+            <p key={note} className="scan-note">
+              {note}
+            </p>
+          ))}
+        </section>
+      )}
       {!!scan?.findings.length && (
         <ul className="findings">
           {scan.findings.map((item, index) => (

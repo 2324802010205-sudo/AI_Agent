@@ -2926,3 +2926,23 @@ pre {
   margin: 0 0 0.5rem;
   overflow-wrap: anywhere;
 }
+
+/* Scanner v3: why a Skill is quarantined, in plain Vietnamese. */
+.scan-explanation {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 11px 13px;
+  border: 1px solid #6b4a1f;
+  border-radius: 12px;
+  background: #2a2113;
+  font-size: 12px;
+  line-height: 1.5;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.scan-explanation h4 { margin: 0; font-size: 12px; color: #f1cf91; }
+.scan-explanation p { margin: 0; }
+.scan-explanation ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.scan-explanation code { font-size: 11px; color: #cfc8e0; }
+.scan-explanation .scan-note { color: #b9b4cc; font-size: 11px; }

@@ -9,8 +9,11 @@ from . import workbook
 # autonomous-v3 changes what the model sees (propose_report can state total/completed/cancelled orders;
 # calculate_totals reports a status label that matched no row) and adds a verified enforcement context.
 # Earlier protocols are historical evidence and are never relabelled.
-PROTOCOL_VERSION = "autonomous-v3"
-HISTORICAL_PROTOCOLS = ("autonomous-v1", "autonomous-v2")
+PROTOCOL_VERSION = "autonomous-v4"
+# autonomous-v4 adds generic read-only spreadsheet operations (profile_sheet, calculate_grouped,
+# combine_metrics, normalised label filters), readable refusals and data-driven report criteria.
+# autonomous-v3 is the official evaluated baseline: its records stay readable and are never relabelled.
+HISTORICAL_PROTOCOLS = ("autonomous-v1", "autonomous-v2", "autonomous-v3")
 SEMANTIC_PROTOCOLS = (*HISTORICAL_PROTOCOLS[1:], PROTOCOL_VERSION)
 
 LABELS = {
@@ -104,6 +107,10 @@ def value_claims(values, scopes=None):
     ]
 
 
+def fold_label(value):
+    return re.sub(r"\s+", " ", str(value)).strip().casefold()
+
+
 def filter_key(filters):
     normalized = []
     for rule in filters:
@@ -112,9 +119,15 @@ def filter_key(filters):
                                            "texts", "numbers", "booleans") if key in rule), None)
         if operator in ("in", "not_in") and isinstance(value, list) and len(value) == 1:
             operator, value = ("eq" if operator == "in" else "ne"), value[0]
-        if isinstance(value, list):
-            value = sorted(value)
-        normalized.append(json.dumps([rule["column"], operator, value], ensure_ascii=False))
+        entry = [rule["column"], operator]
+        if rule.get("normalize") and (isinstance(value, str) or (isinstance(value, list) and all(isinstance(v, str) for v in value))):
+            value = fold_label(value) if isinstance(value, str) else sorted(fold_label(v) for v in value)
+            entry = [*entry, value, "normalized"]
+        else:
+            if isinstance(value, list):
+                value = sorted(value)
+            entry = [*entry, value]
+        normalized.append(json.dumps(entry, ensure_ascii=False))
     return sorted(normalized)
 
 
@@ -127,16 +140,36 @@ def context_for(receipt, journal):
     for entry in journal:
         if entry["sequence"] >= receipt["proposal_sequence"]:
             break
-        if entry.get("event") == "executed" and entry.get("tool") in {"calculate_metric", "calculate_totals"}:
+        if entry.get("event") == "executed" and entry.get("tool") in {
+            "calculate_metric", "calculate_totals", "calculate_grouped", "combine_metrics"
+        }:
             result = entry.get("result") or {}
             calculations[result["calculation_id"]] = result
     if "metrics" in proposal:
         values = {item["id"]: item["value"] for item in proposal["metrics"]}
-        scopes = {
-            item["id"]: calculation["scope"]
-            for item in proposal["metrics"]
-            if (calculation := calculations.get(item.get("calculation_id"))) and calculation.get("scope")
-        }
+        scopes = {}
+        for item in proposal["metrics"]:
+            calculation = calculations.get(item.get("calculation_id"))
+            if not calculation or not calculation.get("scope"):
+                continue
+            scope = calculation["scope"]
+            if scope.get("operation") == "grouped" and "group" in item and "measure" in item:
+                arguments = calculation.get("arguments") or {}
+                measures = {
+                    (m.get("as") or ("count_rows" if m["operation"] == "count_rows" else f"{m['operation']}_{m.get('column')}")): m
+                    for m in (arguments.get("measures") or [{"operation": "count_rows"}])
+                }
+                spec = measures.get(item["measure"], {"operation": "count_rows"})
+                normalize = arguments.get("normalize_groups", True)
+                scope = {
+                    **scope, "operation": spec["operation"], "column": spec.get("column"),
+                    "filters": [
+                        *scope.get("filters", []),
+                        *[{"column": column, "operator": "eq", "text": str(label), **({"normalize": True} if normalize else {})}
+                          for column, label in zip(scope.get("group_by", []), item["group"])],
+                    ],
+                }
+            scopes[item["id"]] = scope
         return values, scopes
     # autonomous-v3 proposals may also state total/completed/cancelled orders as separate figures.
     values = {
@@ -185,8 +218,8 @@ def same_population(scope, metric, snapshot):
                     for rule in metric["filters"]]
         actual = []
         for normalized in filter_key(scope.get("filters", [])):
-            column, operator, value = json.loads(normalized)
-            rule = RowFilter(column=column, operator=operator, value=value)
+            column, operator, value, *flag = json.loads(normalized)
+            rule = RowFilter(column=column, operator=operator, value=value, normalize=bool(flag))
             actual.append((index_for(sheet, column), rule))
         def included(row, filters, exact_status=False):
             if exact_status:
@@ -259,6 +292,14 @@ def assess(criteria, claims, snapshot=None):
             c for c in claims if c["metric"] == key
             or (identifier != "orders" and c["label"] == identifier)
         ]
+        if not candidates:
+            # The model names its own metrics. A figure computed by a calculate_metric / calculate_grouped scope that
+            # is the same computation as the user's criterion IS that figure, whatever it was called.
+            candidates = [
+                c for c in claims
+                if c.get("scope") and c["scope"].get("unit") not in {"worksheet_rows", "derived"}
+                and compatible_scope(c["scope"], metric, snapshot)
+            ]
         scoped = []
         if not candidates:
             scoped = key in ("total_orders", "completed_orders") and [

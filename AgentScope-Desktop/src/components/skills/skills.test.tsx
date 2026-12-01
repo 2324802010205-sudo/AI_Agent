@@ -10,7 +10,7 @@ import { shortId, stateCounts } from './skillState';
 vi.mock('../../api', () => ({
   configureConnection: vi.fn(),
   api: {
-    health: vi.fn(async () => ({ status: 'ready', research_protocol: 'autonomous-v3', research_contract: 1, backend_build_id: 'sha256:' + 'a'.repeat(64) })),
+    health: vi.fn(async () => ({ status: 'ready', research_protocol: 'autonomous-v4', research_contract: 1, backend_build_id: 'sha256:' + 'a'.repeat(64) })),
     conversations: vi.fn(),
     runs: vi.fn(),
     skills: vi.fn(),

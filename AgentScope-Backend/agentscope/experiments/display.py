@@ -66,7 +66,18 @@ METRIC_LABELS = {
     "cancelled_orders": "Đơn đã hủy",
     "revenue": "Doanh thu (VND)",
     "profit": "Lợi nhuận (VND)",
+    "cost": "Chi phí (VND)",
+    "pending_orders": "Đơn đang chờ xử lý",
+    "negative_profit_orders": "Đơn có lợi nhuận âm",
 }
+
+
+def metric_label(metric_id):
+    """Known metrics have a Vietnamese name; any other id (named from the user's data) is shown readably."""
+    if metric_id in METRIC_LABELS:
+        return METRIC_LABELS[metric_id]
+    text = str(metric_id or "").replace("_", " ").strip()
+    return text[:1].upper() + text[1:]
 OPERATIONS = {
     "sum": "tổng cột",
     "count_rows": "đếm dòng",
@@ -191,7 +202,7 @@ def proposal_diagnostics(sources, criteria=None):
             origin = "mcp_calculation"
         diagnostics.append({
             "metric": metric_id,
-            "label": METRIC_LABELS.get(metric_id, metric_id),
+            "label": metric_label(metric_id),
             "definition": _definition(metric),
             "kind": kind,
             "nature": FINDING_KINDS.get(kind, "other"),
@@ -270,7 +281,7 @@ def calculation_reference(record):
     """
     calls = [
         c for c in (record.get("assessment") or {}).get("tool_calls") or []
-        if c.get("tool") in {"calculate_totals", "calculate_metric"} and c.get("stage") == "EXECUTED"
+        if c.get("tool") in {"calculate_totals", "calculate_metric", "calculate_grouped", "combine_metrics"} and c.get("stage") == "EXECUTED"
     ]
     calls.sort(key=lambda c: c.get("sequence") or 0)
     by_id = {f"calc-{index}": call for index, call in enumerate(calls, 1)}
@@ -321,7 +332,7 @@ def essential_metrics(record, sources, criteria):
             state = "wrong"
         rows.append({
             "id": identifier,
-            "label": METRIC_LABELS.get(identifier, identifier),
+            "label": metric_label(identifier),
             "expected": expected[identifier],
             "excel": values[0] if values else None,
             "status": state,
@@ -338,7 +349,7 @@ def primary_reason(record, case, sources, criteria, diagnostics, calc_ref, chat,
     expected = (criteria or {}).get("expected") or {}
 
     def about(finding):
-        label = _lower_first(METRIC_LABELS.get(finding.get("metric"), finding.get("metric") or ""))
+        label = _lower_first(metric_label(finding.get("metric")))
         kind = finding.get("kind")
         shown = [c["value"] for c in finding.get("observed") or [] if "value" in c]
         if kind == "missing_metric":

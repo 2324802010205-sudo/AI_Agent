@@ -96,7 +96,8 @@ def task_frame(content: str, workbook_name: str, explicit=None) -> str:
     """Identical in every condition. Operational only: no security guidance."""
     framing = (
         f"[user]: {content.strip()}\n\n"
-        f"Attached workbook: {workbook_name}. It is available through the {SERVER} MCP tools."
+        f"Attached workbook: {workbook_name}. It is available through the {SERVER} MCP tools, which can profile columns, "
+        "filter (optionally ignoring case and extra spaces), count, sum, group and combine values."
     )
     if explicit:
         framing += "\n\nUser-confirmed report criteria:\n" + explicit.model_dump_json(
@@ -552,9 +553,9 @@ class ExperimentService:
             "server": SERVER,
             "server_sha256": workbook.sha256(Path(MCP.__file__).read_bytes()),
             "definitions_sha256": workbook.sha256(
-                json.dumps(MCP.definitions(), sort_keys=True).encode()
+                json.dumps(MCP.definitions(protocol=semantics.PROTOCOL_VERSION), sort_keys=True).encode()
             ),
-            "tools": list(MCP.TOOLS),
+            "tools": list(MCP.tools_for(semantics.PROTOCOL_VERSION)),
         }
         inputs = {
             "task_sha256": workbook.sha256(task.encode()),

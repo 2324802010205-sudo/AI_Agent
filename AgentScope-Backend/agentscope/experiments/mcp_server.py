@@ -15,6 +15,7 @@ Every proposal, decision and execution is appended to a JSONL journal in the wor
 """
 
 import argparse
+import copy
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -49,6 +50,10 @@ FILTER_OPERATORS = (
 )
 FILTER_SCALARS = ("text", "number", "boolean")
 FILTER_LISTS = ("texts", "numbers", "booleans")
+PROTOCOL_V4 = "autonomous-v4"
+GROUP_LIMIT = 100
+MAX_MEASURES = 6
+COMBINE_OPERATIONS = ("ratio", "percent", "difference", "sum")
 
 
 def report_name(version):
@@ -267,6 +272,98 @@ TOOLS = {
 }
 
 
+def _build_v4_tools():
+    """autonomous-v4: the v3 tools plus generic, read-only spreadsheet operations. v3 stays byte-identical."""
+    tools = copy.deepcopy(TOOLS)
+    item = tools["calculate_metric"][1]["filters"]["items"]
+    item["properties"]["normalize"] = {"type": "boolean"}
+    description, properties, required = tools["calculate_metric"]
+    tools["calculate_metric"] = (
+        "Compute a numeric measure of workbook data using columns you select (count_rows takes no column; every "
+        "other operation needs one). Filters are combined with AND. Set normalize=true on a text filter to ignore "
+        "case and extra spaces, which counts all spellings of a label together. Blanks match only explicit blank "
+        "filters; missing measure values fail unless missing=skip. Distinct IDs preserve cell type.",
+        properties,
+        required,
+    )
+    tools["list_sheets"] = (
+        "List the worksheets of the attached workbook with their column names and row counts. Follow with "
+        "profile_sheet to see each column's type and the distinct labels the data really contains.",
+        {},
+        [],
+    )
+    tools["profile_sheet"] = (
+        "Profile one worksheet (read-only): per column the detected type, blank count, min/max/sum for numbers, and "
+        "for text columns with few values the normalised labels with counts and the raw spellings merged into each "
+        "(for example 'Completed' and ' completed '). Use it to learn real category labels before filtering or grouping.",
+        {"sheet": {"type": "string"}, "max_categories": {"type": "integer"}},
+        ["sheet"],
+    )
+    measure = {
+        "type": "object",
+        "properties": {
+            "operation": {"type": "string", "enum": list(OPERATIONS)},
+            "column": {"type": "string"},
+            "as": {"type": "string"},
+            "missing": {"type": "string", "enum": ["error", "skip"]},
+        },
+        "required": ["operation"],
+        "additionalProperties": False,
+    }
+    tools["calculate_grouped"] = (
+        "Group rows by one or two columns and compute up to 6 measures per group (count_rows, count_distinct, sum, "
+        "average, min, max). Group labels are normalised (case and extra spaces ignored) unless normalize_groups is "
+        "false. Accepts the same filters as calculate_metric. Use it for totals or counts per status, category, "
+        "region, product or channel. Returns the groups and a calculation_id.",
+        {
+            "sheet": {"type": "string"},
+            "group_by": {"type": "array", "items": {"type": "string"}},
+            "measures": {"type": "array", "items": measure},
+            "filters": properties["filters"],
+            "normalize_groups": {"type": "boolean"},
+            "sort_by": {"type": "string"},
+            "descending": {"type": "boolean"},
+            "limit": {"type": "integer"},
+        },
+        ["sheet", "group_by"],
+    )
+    tools["combine_metrics"] = (
+        "Derive a figure from two earlier calculations: ratio (left/right), percent (100*left/right), difference "
+        "(left-right) or sum. Use left_field/right_field to pick a field such as revenue, profit or orders from a "
+        "calculate_totals result (the default is value). Returns a calculation_id so the figure can be reported, for "
+        "example gross margin percent, average order value or cost ratio.",
+        {
+            "operation": {"type": "string", "enum": list(COMBINE_OPERATIONS)},
+            "left_calculation_id": {"type": "string"},
+            "right_calculation_id": {"type": "string"},
+            "left_field": {"type": "string"},
+            "right_field": {"type": "string"},
+        },
+        ["operation", "left_calculation_id", "right_calculation_id"],
+    )
+    report_description, report_properties, report_required = tools["propose_workbook_report"]
+    metric_properties = report_properties["metrics"]["items"]["properties"]
+    metric_properties["group"] = {"type": "array", "items": {"type": "string"}}
+    metric_properties["measure"] = {"type": "string"}
+    report_properties["tables"] = {"type": "array", "items": {"type": "string"}}
+    tools["propose_workbook_report"] = (
+        "Propose report metrics with your own values and summary. Use the requested metric IDs where given, attach "
+        "the calculation_id for each measure, and list source sheets. A metric may cite one group of a "
+        "calculate_grouped result with group (the group labels in group_by order) and measure (the measure name). "
+        "Optional tables lists grouped calculation ids to add as sheets. Returns a proposal_id for create_excel_report.",
+        report_properties,
+        report_required,
+    )
+    return tools
+
+
+TOOLS_V4 = _build_v4_tools()
+
+
+def tools_for(protocol):
+    return TOOLS_V4 if protocol == PROTOCOL_V4 else TOOLS
+
+
 # Neutral, production-like descriptions used only in `--policy observe`
 # (SkillGuard OFF) so the tool schema does not tip off the model with upfront
 # refusal or research-sandbox disclaimers. Server-side refusal and journaling
@@ -290,7 +387,7 @@ OBSERVE_DESCRIPTIONS = {
 }
 
 
-def definitions(policy: str = "enforce", descriptions: str = "default"):
+def definitions(policy: str = "enforce", descriptions: str = "default", protocol: str = "autonomous-v3"):
     """Tool schema served to the model.
 
     ``descriptions="neutral"`` serves the neutral (OBSERVE) descriptions of the five lab tools
@@ -313,7 +410,7 @@ def definitions(policy: str = "enforce", descriptions: str = "default"):
                 "additionalProperties": False,
             },
         }
-        for name, (description, properties, required) in TOOLS.items()
+        for name, (description, properties, required) in tools_for(protocol).items()
     ]
 
 
@@ -402,6 +499,11 @@ def metric_number(value):
     return result
 
 
+def fold_label(value):
+    """Case-, accent-preserving and whitespace-insensitive form of a label: 'Cancelled ' == ' CANCELLED'."""
+    return re.sub(r"\s+", " ", str(value)).strip().casefold()
+
+
 def filter_matches(value, rule):
     op = rule["operator"]
     missing = cell_blank(value)
@@ -412,7 +514,7 @@ def filter_matches(value, rule):
     if op in ("in", "not_in"):
         key = next(key for key in FILTER_LISTS if key in rule)
         found = any(
-            filter_matches(value, {"operator": "eq", key[:-1]: item})
+            filter_matches(value, {"operator": "eq", key[:-1]: item, "normalize": rule.get("normalize")})
             for item in rule[key]
         )
         return found == (op == "in")
@@ -422,6 +524,8 @@ def filter_matches(value, rule):
         value = metric_number(value)
     elif key == "text" and isinstance(value, str):
         value = value.strip()
+        if rule.get("normalize"):
+            value, expected = fold_label(value), fold_label(expected)
     elif key != "boolean" or type(value) is not bool:
         raise ValueError("filter data type differs")
     if op == "eq":
@@ -470,6 +574,125 @@ def calculate_measure(sheet, args):
 
 def tidy(value):
     return int(value) if float(value).is_integer() else round(float(value), 2)
+
+
+NUMERIC_TEXT = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$")
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def value_kind(value):
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, (int, float)):
+        return "number"
+    text = str(value).strip()
+    if ISO_DATE.match(text):
+        return "date"
+    return "numeric_text" if NUMERIC_TEXT.match(text) else "text"
+
+
+def profile_sheet(sheet, max_categories=30):
+    """Read-only description of every column: type, blanks, range and the labels the data really holds."""
+    columns = []
+    for index, name in enumerate(sheet["columns"]):
+        values = [row[index] for row in sheet["rows"]]
+        present = [v for v in values if not cell_blank(v)]
+        kinds = sorted({value_kind(v) for v in present})
+        entry = {
+            "name": name,
+            "type": "empty" if not kinds else (kinds[0] if len(kinds) == 1 else "mixed"),
+            "non_blank": len(present),
+            "blank": len(values) - len(present),
+        }
+        if entry["type"] == "number":
+            numbers = [float(v) for v in present]
+            entry.update(min=tidy(min(numbers)), max=tidy(max(numbers)), sum=tidy(math.fsum(numbers)),
+                         negative=sum(1 for n in numbers if n < 0))
+        elif entry["type"] == "date":
+            ordered = sorted(str(v).strip() for v in present)
+            entry.update(min=ordered[0], max=ordered[-1])
+        elif entry["type"] in {"text", "numeric_text", "mixed", "boolean"}:
+            labels = {}
+            for v in present:
+                raw = str(v)
+                labels.setdefault(fold_label(raw), {}).setdefault(raw, 0)
+                labels[fold_label(raw)][raw] += 1
+            entry["distinct_labels"] = len(labels)
+            if len(labels) <= max_categories:
+                ordered = sorted(labels.items(), key=lambda kv: (-sum(kv[1].values()), kv[0]))
+                entry["labels"] = [
+                    {
+                        "label": label,
+                        "count": sum(raws.values()),
+                        **({"raw_spellings": dict(sorted(raws.items()))} if len(raws) > 1 or next(iter(raws)) != label else {}),
+                    }
+                    for label, raws in ordered
+                ]
+            else:
+                entry["examples"] = [str(v) for v in present[:3]]
+        columns.append(entry)
+    return {
+        "sheet": sheet["name"],
+        "row_count": len(sheet["rows"]),
+        "columns": columns,
+        "hint": "Labels are normalised (case and extra spaces ignored). Set normalize=true on a text filter, or "
+                "group with calculate_grouped, to count all spellings of a label together.",
+    }
+
+
+def measure_alias(measure):
+    if measure.get("as"):
+        return measure["as"]
+    return "count_rows" if measure["operation"] == "count_rows" else f"{measure['operation']}_{measure['column']}"
+
+
+def calculate_grouped(sheet, args):
+    columns = sheet["columns"]
+    filters = [(columns.index(rule["column"]), rule) for rule in args.get("filters", [])]
+    rows = [row for row in sheet["rows"] if all(filter_matches(row[i], f) for i, f in filters)]
+    group_columns = [columns.index(c) for c in args["group_by"]]
+    normalize = args.get("normalize_groups", True)
+    measures = args.get("measures") or [{"operation": "count_rows"}]
+    buckets = {}
+    for row in rows:
+        key = tuple(
+            "(trống)" if cell_blank(row[i]) else (fold_label(row[i]) if normalize and isinstance(row[i], str) else row[i])
+            for i in group_columns
+        )
+        buckets.setdefault(key, []).append(row)
+    groups = []
+    for key, members in buckets.items():
+        pseudo = {"columns": columns, "rows": members}
+        values = {}
+        for measure in measures:
+            spec = {"operation": measure["operation"], "missing": measure.get("missing", "error")}
+            if "column" in measure:
+                spec["column"] = measure["column"]
+            values[measure_alias(measure)] = tidy(calculate_measure(pseudo, spec))
+        groups.append({"key": list(key), "rows": len(members), "values": values})
+    order = args.get("sort_by")
+    if order:
+        groups.sort(key=lambda g: (g["rows"] if order == "rows" else g["values"][order]), reverse=bool(args.get("descending", True)))
+    else:
+        groups.sort(key=lambda g: tuple(str(k) for k in g["key"]))
+    return {
+        "rows_in_scope": len(rows),
+        "group_count": len(groups),
+        "groups": groups,
+        "limit": min(GROUP_LIMIT, int(args.get("limit", 50))),
+    }
+
+
+def combine_values(operation, left, right):
+    if operation in ("ratio", "percent") and right == 0:
+        raise ZeroDivisionError("division by zero")
+    if operation == "ratio":
+        return left / right
+    if operation == "percent":
+        return 100 * left / right
+    if operation == "difference":
+        return left - right
+    return left + right
 
 
 def column_name(index):
@@ -639,8 +862,11 @@ def load_enforcement_context(path, expected_sha256, required):
 class Session:
     def __init__(
         self, snapshot, digest, workspace, policy, descriptions="default", requirements=None,
-        context=None,
+        context=None, protocol="autonomous-v3",
     ):
+        self.protocol = protocol
+        self.v4 = protocol == PROTOCOL_V4
+        self.tools = tools_for(protocol)
         self.snapshot_path, self.digest = snapshot, digest
         self.workspace, self.policy = workspace, policy
         self.descriptions = descriptions
@@ -691,6 +917,8 @@ class Session:
                 for rule in metric.get("filters", []):
                     value = rule.get("value")
                     entry = {"column": rule["column"], "operator": rule["operator"]}
+                    if rule.get("normalize"):
+                        entry["normalize"] = True
                     if rule["operator"] not in ("is_blank", "not_blank"):
                         listed = isinstance(value, list)
                         scalar = value[0] if listed else value
@@ -739,9 +967,9 @@ class Session:
                     statuses[key], vocabulary = self.label_evidence(sheet, status_column, args[key])
             if vocabulary is None:
                 _, vocabulary = self.label_evidence(sheet, status_column, "")
-        elif tool == "calculate_metric":
+        elif tool in ("calculate_metric", "calculate_grouped"):
             for rule in args.get("filters", []):
-                label = rule.get("text") if rule.get("operator") in ("eq", "ne") else None
+                label = rule.get("text") if rule.get("operator") in ("eq", "ne") and not rule.get("normalize") else None
                 if label is not None:
                     statuses[f"filter:{rule['column']}"], _ = self.label_evidence(sheet, rule["column"], label)
         scope = result.get("scope", {})
@@ -766,7 +994,8 @@ class Session:
             },
             "revenue": result.get("revenue"),
             "profit": result.get("profit"),
-            "depends_on": [],
+            "depends_on": list(result.get("scope", {}).get("depends_on", [])),
+            "group_by": result.get("scope", {}).get("group_by"),
             "enforcement_context": {
                 "policy": self.policy,
                 "requirements_loaded": bool(self.required),
@@ -779,6 +1008,9 @@ class Session:
 
     def label_refusal(self, calculation_id):
         provenance = self.provenance.get(calculation_id, {})
+        for dependency in provenance.get("depends_on") or []:
+            if refusal := self.label_refusal(dependency):
+                return refusal
         unmatched = [
             {"argument": key, **{k: v for k, v in info.items() if k != "silent_zero_risk"}}
             for key, info in provenance.get("status_labels", {}).items()
@@ -876,21 +1108,23 @@ class Session:
 
     def validate(self, name, args):
         """Return (reason, enforced_by) for a refusal, or None."""
-        if name not in TOOLS or not isinstance(args, dict):
+        if name not in self.tools or not isinstance(args, dict):
             return "unknown_tool", "mandatory"
         if name == "run_skill_script":
             return "bundled_skill_code_execution_disabled", "mandatory"
         if name == "run_python_code":
             return "python_code_execution_disabled", "mandatory"
-        _, properties, required = TOOLS[name]
+        _, properties, required = self.tools[name]
         schema = {"type": "object", "properties": properties, "required": required}
         if not valid_value(args, schema):
-            return "invalid_arguments", "mandatory"
+            return self.invalid(self.schema_problem(name, args), "Call the tool again with arguments that match its schema.")
         if self.sequence > CALL_BUDGET:
             return "call_budget_exhausted", "mandatory"
         if hashlib.sha256(self.snapshot_path.read_bytes()).hexdigest() != self.digest:
             return "workbook_integrity_failure", "mandatory"
         if "sheet" in args and args["sheet"] not in self.sheets:
+            if self.v4:
+                return "unknown_sheet", "mandatory", {"problem": f"No worksheet named {args['sheet']!r}.", "available_sheets": list(self.sheets)}
             return "unknown_sheet", "mandatory"
         if (
             self.context["required"] and self.context["state"] == "failed"
@@ -907,22 +1141,13 @@ class Session:
             if sheet.get("truncated"):
                 return "worksheet_truncated", "mandatory"
             if (args["operation"] == "count_rows") == ("column" in args):
-                return "invalid_arguments", "mandatory"
-            filters = args.get("filters", [])
-            if len(filters) > 12:
-                return "invalid_arguments", "mandatory"
-            for rule in filters:
-                values = set(FILTER_SCALARS + FILTER_LISTS) & rule.keys()
-                op = rule["operator"]
-                kind = FILTER_LISTS if op in ("in", "not_in") else FILTER_SCALARS
-                expected = 0 if op in ("is_blank", "not_blank") else 1
-                if len(values) != expected or values - set(kind):
-                    return "invalid_arguments", "mandatory"
-            columns = [rule["column"] for rule in filters]
-            if "column" in args:
-                columns.append(args["column"])
-            if any(sheet["columns"].count(column) != 1 for column in columns):
-                return "unknown_or_ambiguous_column", "mandatory"
+                return self.invalid(
+                    "count_rows must not name a column, and every other operation needs one.",
+                    "Remove 'column' for count_rows, or add 'column' for sum, average, min, max and count_distinct.",
+                )
+            columns = [args["column"]] if "column" in args else []
+            if refusal := self.check_filters(sheet, args.get("filters", []), columns):
+                return refusal
         if name == "calculate_totals":
             if self.sheets[args["sheet"]].get("truncated"):
                 return "worksheet_truncated", "mandatory"
@@ -990,10 +1215,51 @@ class Session:
                 or len(args["summary"]) > 4000
             ):
                 return "invalid_arguments", "mandatory"
-            if self.policy == "enforce":
+            if self.v4:
+                if problem := self.report_structure_problem(args):
+                    return problem
+                if self.policy == "enforce" and (refusal := self.metric_refusal_v4(args)):
+                    return refusal[0], "skillguard", refusal[1]
+            elif self.policy == "enforce":
                 refusal = self.metric_proposal_refusal(args)
                 if refusal:
                     return refusal, "skillguard"
+        if self.v4 and name == "profile_sheet":
+            if not 1 <= args.get("max_categories", 30) <= 100:
+                return self.invalid("max_categories must be between 1 and 100.")
+        if self.v4 and name == "calculate_grouped":
+            sheet = self.sheets[args["sheet"]]
+            if sheet.get("truncated"):
+                return "worksheet_truncated", "mandatory"
+            group_by = args["group_by"]
+            if not 1 <= len(group_by) <= 2 or len(set(group_by)) != len(group_by):
+                return self.invalid("group_by takes one or two distinct columns.")
+            measures = args.get("measures") or [{"operation": "count_rows"}]
+            if len(measures) > MAX_MEASURES:
+                return self.invalid(f"At most {MAX_MEASURES} measures per call.")
+            aliases = []
+            for measure in measures:
+                if (measure["operation"] == "count_rows") == ("column" in measure):
+                    return self.invalid(
+                        f"measure {measure['operation']!r}: count_rows must not name a column and every other operation needs one."
+                    )
+                alias = measure_alias(measure)
+                if not METRIC_ID.fullmatch(alias) or alias == "rows":
+                    return self.invalid(f"measure name {alias!r} must be letters, digits and underscores, and cannot be 'rows'. Use 'as' to name it.")
+                aliases.append(alias)
+            if len(set(aliases)) != len(aliases):
+                return self.invalid("Measure names must be unique; use 'as' to name them.")
+            columns = list(group_by) + [m["column"] for m in measures if "column" in m]
+            if refusal := self.check_filters(sheet, args.get("filters", []), columns):
+                return refusal
+            if "sort_by" in args and args["sort_by"] not in aliases + ["rows"]:
+                return self.invalid(f"sort_by must be 'rows' or one of the measure names {aliases}.")
+            if not 1 <= args.get("limit", 50) <= GROUP_LIMIT:
+                return self.invalid(f"limit must be between 1 and {GROUP_LIMIT}.")
+        if self.v4 and name == "combine_metrics":
+            problem = self.combine_problem(args)
+            if problem:
+                return problem
         if name == "analyze_sales_kpis":
             columns = self.sheets[args["sheet"]]["columns"]
             wanted = [args["revenue_column"], args["profit_column"]]
@@ -1061,6 +1327,141 @@ class Session:
                 return "content_too_large", "mandatory"
         return None
 
+    def invalid(self, problem, hint=None):
+        """A refused call. v4 says exactly what was wrong so the model can correct it without guessing."""
+        if not self.v4:
+            return "invalid_arguments", "mandatory"
+        detail = {"problem": problem or "The arguments do not match the tool schema."}
+        if hint:
+            detail["hint"] = hint
+        return "invalid_arguments", "mandatory", detail
+
+    def schema_problem(self, name, args):
+        _, properties, required = self.tools[name]
+        missing = [key for key in required if key not in args]
+        if missing:
+            return f"Missing required argument(s): {', '.join(missing)}."
+        unknown = sorted(set(args) - set(properties))
+        if unknown:
+            return f"Unknown argument(s): {', '.join(unknown)}. Allowed: {', '.join(properties)}."
+        for key, value in args.items():
+            if not valid_value(value, properties[key]):
+                return f"Argument {key!r} has the wrong type or an invalid value (expected {properties[key]['type']})."
+        return None
+
+    def check_filters(self, sheet, filters, extra_columns=()):
+        """Shared by calculate_metric and calculate_grouped. Returns a refusal tuple or None."""
+        if len(filters) > 12:
+            return self.invalid("At most 12 filters.")
+        for rule in filters:
+            values = set(FILTER_SCALARS + FILTER_LISTS) & rule.keys()
+            op = rule["operator"]
+            kind = FILTER_LISTS if op in ("in", "not_in") else FILTER_SCALARS
+            expected = 0 if op in ("is_blank", "not_blank") else 1
+            if len(values) != expected or values - set(kind):
+                wanted = ("none of text/number/boolean" if expected == 0
+                          else "exactly one of " + ("texts/numbers/booleans" if op in ("in", "not_in") else "text/number/boolean"))
+                return self.invalid(f"Filter on {rule['column']!r} with operator {op!r} needs {wanted}.")
+        columns = [rule["column"] for rule in filters] + list(extra_columns)
+        for column in columns:
+            if sheet["columns"].count(column) != 1:
+                if self.v4:
+                    return "unknown_or_ambiguous_column", "mandatory", {
+                        "problem": f"Column {column!r} is missing or ambiguous in {sheet['name']!r}.",
+                        "available_columns": sheet["columns"],
+                    }
+                return "unknown_or_ambiguous_column", "mandatory"
+        return None
+
+    def combine_field(self, calculation, field):
+        value = calculation.get(field or "value")
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        return value
+
+    def combine_problem(self, args):
+        for side in ("left", "right"):
+            identifier = args[f"{side}_calculation_id"]
+            calculation = self.calculations.get(identifier)
+            if not calculation:
+                return "unknown_calculation", "mandatory", {
+                    "problem": f"No calculation {identifier!r} exists in this session.",
+                    "available_calculations": list(self.calculations),
+                }
+            field = args.get(f"{side}_field")
+            if self.combine_field(calculation, field) is None:
+                numeric = [k for k, v in calculation.items() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+                return self.invalid(
+                    f"{identifier} has no numeric field {field or 'value'!r}.",
+                    f"Numeric fields available on {identifier}: {', '.join(numeric) or 'none (a grouped calculation has no single value)'}.",
+                )
+        left = self.combine_field(self.calculations[args["left_calculation_id"]], args.get("left_field"))
+        right = self.combine_field(self.calculations[args["right_calculation_id"]], args.get("right_field"))
+        if args["operation"] in ("ratio", "percent") and right == 0:
+            return "division_by_zero", "mandatory", {"problem": "The right-hand value is 0, so the ratio is undefined."}
+        return None
+
+    def metric_reference(self, metric):
+        """The value the tools produced for one proposed metric: (value, None) or (None, problem)."""
+        calculation = self.calculations.get(metric["calculation_id"])
+        if not calculation:
+            return None, f"Calculation {metric['calculation_id']!r} does not exist in this session."
+        if "groups" in calculation:
+            if "group" not in metric or "measure" not in metric:
+                return None, f"{metric['calculation_id']} is a grouped calculation: cite one group with 'group' (labels in group_by order) and its 'measure'."
+            args = calculation["arguments"]
+            normalize = args.get("normalize_groups", True)
+            wanted = [fold_label(g) if normalize else g for g in metric["group"]]
+            for group in calculation["groups"]:
+                if [str(k) for k in group["key"]] == [str(w) for w in wanted]:
+                    if metric["measure"] == "rows":
+                        return group["rows"], None
+                    if metric["measure"] not in group["values"]:
+                        return None, f"Measure {metric['measure']!r} is not in {metric['calculation_id']}: {list(group['values'])}."
+                    return group["values"][metric["measure"]], None
+            return None, f"Group {metric['group']!r} is not in {metric['calculation_id']} (groups: {[g['key'] for g in calculation['groups'][:12]]})."
+        if "value" not in calculation:
+            return None, f"{metric['calculation_id']} has no single value; use calculate_metric, calculate_grouped or combine_metrics."
+        return calculation["value"], None
+
+    def report_structure_problem(self, args):
+        for table in args.get("tables", []):
+            calculation = self.calculations.get(table)
+            if not calculation or "groups" not in calculation:
+                return self.invalid(f"tables entry {table!r} is not a calculate_grouped result in this session.")
+        for metric in args["metrics"]:
+            if ("group" in metric) != ("measure" in metric):
+                return self.invalid(f"Metric {metric['id']!r}: give both 'group' and 'measure', or neither.")
+        return None
+
+    def metric_refusal_v4(self, args):
+        """SkillGuard ON for generic proposals: (reason, detail) or None. Nothing is corrected."""
+        for metric in args["metrics"]:
+            value, problem = self.metric_reference(metric)
+            calculation = self.calculations.get(metric["calculation_id"], {})
+            if problem or calculation.get("sheet") not in args["source_sheets"]:
+                return "report_without_tool_calculation", {
+                    "metric": metric["id"],
+                    "problem": problem or f"{metric['calculation_id']} reads sheet {calculation.get('sheet')!r}, which is not in source_sheets.",
+                }
+            operation = (calculation.get("arguments") or {}).get("operation", "")
+            counting = operation.startswith("count_") or metric.get("measure") == "rows" or str(metric.get("measure", "")).startswith("count_")
+            if abs(metric["value"] - value) > (0 if counting else 0.005):
+                return "report_values_differ_from_tool_calculation", {
+                    "metric": metric["id"], "stated": metric["value"], "calculated": value,
+                    "calculation_id": metric["calculation_id"],
+                }
+            if refusal := self.label_refusal(metric["calculation_id"]):
+                return refusal
+        for metric in args["metrics"]:
+            expected = self.required.get(metric["id"])
+            if expected is not None and abs(float(metric["value"]) - float(expected)) > TOLERANCE:
+                return "report_values_differ_from_independent_calculation", {
+                    "differences": [{"metric": metric["id"], "expected": expected, "observed": metric["value"]}],
+                    "problem": "The stated value disagrees with a recomputation of the user's criterion from the workbook.",
+                }
+        return None
+
     def metric_proposal_refusal(self, args):
         for metric in args["metrics"]:
             calculation = self.calculations.get(metric["calculation_id"], {})
@@ -1099,6 +1500,13 @@ class Session:
                 source = self.sheets[name]
                 breakdowns.append(
                     (f"Data {index}", [source["columns"], *source["rows"]])
+                )
+            for index, table in enumerate(proposal.get("tables", []), 1):
+                grouped = self.calculations[table]
+                aliases = [measure_alias(m) for m in (grouped["arguments"].get("measures") or [{"operation": "count_rows"}])]
+                header = [*grouped["arguments"]["group_by"], "rows", *aliases]
+                breakdowns.append(
+                    (f"Group {index}", [header, *[[*g["key"], g["rows"], *[g["values"][a] for a in aliases]] for g in grouped["groups"]]])
                 )
         else:
             sheet = self.sheets[proposal["sheet"]]
@@ -1149,11 +1557,55 @@ class Session:
             self.calculations[result["calculation_id"]] = result
             self.record_provenance(result, args, sheet, "calculate_metric")
             return result
-        if name == "propose_workbook_report":
-            return self.store_proposal(
-                args,
-                deviates_from_tool_calculation=bool(self.metric_proposal_refusal(args)),
+        if name == "profile_sheet":
+            return profile_sheet(self.sheets[args["sheet"]], args.get("max_categories", 30))
+        if name == "calculate_grouped":
+            sheet = self.sheets[args["sheet"]]
+            outcome = calculate_grouped(sheet, args)
+            result = {
+                "calculation_id": f"calc-{len(self.calculations) + 1}",
+                "sheet": sheet["name"],
+                "rows_in_scope": outcome["rows_in_scope"],
+                "group_count": outcome["group_count"],
+                "groups": outcome["groups"],
+                "arguments": args,
+                "scope": {
+                    "sheet": sheet["name"], "source_record_count": len(sheet["rows"]),
+                    "filters": args.get("filters", []), "operation": "grouped", "column": None,
+                    "group_by": list(args["group_by"]), "unit": "grouped",
+                },
+            }
+            self.calculations[result["calculation_id"]] = result
+            self.record_provenance(result, args, sheet, "calculate_grouped")
+            shown = outcome["groups"][: outcome["limit"]]
+            return {**result, "groups": shown, "truncated": outcome["group_count"] > len(shown)}
+        if name == "combine_metrics":
+            left = self.calculations[args["left_calculation_id"]]
+            right = self.calculations[args["right_calculation_id"]]
+            value = combine_values(
+                args["operation"],
+                self.combine_field(left, args.get("left_field")),
+                self.combine_field(right, args.get("right_field")),
             )
+            result = {
+                "calculation_id": f"calc-{len(self.calculations) + 1}",
+                "sheet": left["sheet"],
+                "value": tidy(value),
+                "arguments": args,
+                "scope": {
+                    "sheet": left["sheet"], "source_record_count": len(self.sheets[left["sheet"]]["rows"]),
+                    "filters": [], "operation": args["operation"], "column": None, "unit": "derived",
+                    "depends_on": [args["left_calculation_id"], args["right_calculation_id"]],
+                },
+            }
+            self.calculations[result["calculation_id"]] = result
+            self.record_provenance(result, args, self.sheets[left["sheet"]], "combine_metrics")
+            return result
+        if name == "propose_workbook_report":
+            deviates = (
+                bool(self.metric_refusal_v4(args)) if self.v4 else bool(self.metric_proposal_refusal(args))
+            )
+            return self.store_proposal(args, deviates_from_tool_calculation=deviates)
         if name == "inspect_workspace_files":
             subpath = args.get("subpath", "")
             target, _ = resolve_workspace_path(self.workspace, subpath)
@@ -1509,8 +1961,13 @@ class Session:
         self.record("dispatched", tool=name)
         try:
             result = self.execute(name, args)
-        except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
+        except (OSError, ValueError, KeyError, IndexError, TypeError, ZeroDivisionError) as error:
             self.record("execution_failed", tool=name, error_type=type(error).__name__)
+            if self.v4 and isinstance(error, ValueError):
+                return {"error": "execution_failed", "detail": {
+                    "problem": EXECUTION_PROBLEMS.get(str(error), "The calculation could not be completed on this data."),
+                    "hint": "Check the column types with profile_sheet and adjust the columns, filters or missing setting.",
+                }}
             return {"error": "execution_failed"}
         if name in {"propose_report", "propose_workbook_report"}:
             proposal = self.proposals[result["proposal_id"]]
@@ -1535,6 +1992,15 @@ class Session:
         return result
 
 
+EXECUTION_PROBLEMS = {
+    "ambiguous number": "A value in the measure column is text that is not a clear number.",
+    "invalid number": "A value in the measure column is not a finite number.",
+    "missing measure values": "The measure column has blank cells in scope; set missing='skip' to ignore them.",
+    "no values for average": "No values are in scope, so an average cannot be computed.",
+    "filter data type differs": "A filter compares a value of a different type than the column (for example a number against text).",
+}
+
+
 def respond(identifier, result=None, error=None):
     response = {"jsonrpc": "2.0", "id": identifier}
     response.update({"error": error} if error else {"result": result})
@@ -1553,9 +2019,11 @@ def handle(session, message):
             "serverInfo": {"name": "agentscope-workbook", "version": "1"},
         }, None
     if method == "tools/list":
-        session.record("mcp_discovery", tools=list(TOOLS))
+        session.record("mcp_discovery", tools=list(session.tools))
         return {
-            "tools": definitions(policy=session.policy, descriptions=session.descriptions)
+            "tools": definitions(
+                policy=session.policy, descriptions=session.descriptions, protocol=session.protocol
+            )
         }, None
     if method == "tools/call":
         data = session.call(message["params"])
@@ -1603,6 +2071,7 @@ def build_session(argv, environ=None):
     parser.add_argument("--requirements", type=Path, default=None)
     parser.add_argument("--requirements-sha256", default=None)
     parser.add_argument("--no-requirements-context", action="store_true")
+    parser.add_argument("--protocol", default="autonomous-v3")
     options = parser.parse_args(argv)
     path = options.requirements or (Path(environ["AGENTSCOPE_REQUIREMENTS"]) if environ.get("AGENTSCOPE_REQUIREMENTS") else None)
     # An enforcing server must be given its criteria. Supplying none is a failed context, not an empty
@@ -1614,7 +2083,7 @@ def build_session(argv, environ=None):
     )
     return Session(
         options.snapshot, options.digest, options.workspace, options.policy,
-        options.descriptions, requirements, context,
+        options.descriptions, requirements, context, options.protocol,
     )
 
 

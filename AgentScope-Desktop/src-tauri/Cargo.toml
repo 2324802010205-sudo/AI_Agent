@@ -1,6 +1,6 @@
 [package]
 name = "agentscope-desktop"
-version = "0.2.2"
+version = "0.3.0"
 description = "AgentScope — AI Agent Desktop"
 authors = ["AgentScope"]
 edition = "2021"

@@ -102,7 +102,7 @@ async def test_local_skill_test_reports_quarantined_package(setup):
                         b"---\nname: inert-check\ndescription: Local static check.\n---\nReview only.\n",
                     ),
                 ),
-                ("files", ("scripts/inert.py", b"# Static test fixture.\n")),
+                ("files", ("scripts/inert.py", b"# Static test fixture.\ndef read(path):\n    return open(path).read()\n")),
             ],
         )
     ).json()
