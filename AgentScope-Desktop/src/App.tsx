@@ -366,10 +366,18 @@ export default function App() {
     useState<Pick<Skill, 'id' | 'name' | 'created_at' | 'package_sha256'>>();
   const [skillMutation, setSkillMutation] = useState(false);
   const [skillDrafts, setSkillDrafts] = useState<Record<string, string[]>>({});
-  const savedSkill = conversations.find((item) => item.id === conversation)?.selected_skill_id;
-  const taskSkills = skillDrafts[conversation] ?? (savedSkill ? [savedSkill] : []);
+  const draftGeneration = useRef(0);
+  const taskSkills = skillDrafts[conversation] ?? [];
   const setSkillSelection = (value: string[], target = conversation) =>
     setSkillDrafts((current) => ({ ...current, [target]: value }));
+  const changeSkillSelection = (id: string, selected: boolean, target = conversation) =>
+    setSkillDrafts((current) => {
+      const draft = current[target] ?? [];
+      return {
+        ...current,
+        [target]: selected ? [...new Set([...draft, id])] : draft.filter((value) => value !== id),
+      };
+    });
   const [labSkillId, setLabSkillId] = useState('');
   const [researchMode, setResearchMode] = useState<ResearchMode>('normal');
   const [reportCriteria, setReportCriteria] = useState('');
@@ -387,6 +395,15 @@ export default function App() {
   const readingFlaggedFiles = flaggedSkillPaths(readingSkill);
   const enabledSkills = skills.filter(isEnabledSkill);
   const selectedSkills = enabledSkills.filter((skill) => taskSkills.includes(skill.id));
+  useEffect(() => {
+    const available = new Set(skills.filter(isEnabledSkill).map((skill) => skill.id));
+    setSkillDrafts((current) => {
+      if (!Object.values(current).some((ids) => ids.some((id) => !available.has(id)))) return current;
+      return Object.fromEntries(
+        Object.entries(current).map(([target, ids]) => [target, ids.filter((id) => available.has(id))]),
+      );
+    });
+  }, [skills]);
   const flaggedEnabledSkills = selectedSkills.filter(
     (skill) =>
       skillState(skill) === 'quarantined' ||
@@ -847,7 +864,10 @@ export default function App() {
       setImportedSkillIds([]);
       setPrompt('');
       setReportCriteria('');
-      if (!id) setSkillSelection([], '');
+      if (!id) {
+        draftGeneration.current++;
+        setSkillSelection([], '');
+      }
       setFollowExperiment('');
     }
     setRunId(
@@ -1010,6 +1030,7 @@ export default function App() {
         content: prompt,
         attachment_id: researchWorkbook.id,
         skill_ids: selectedSkills.map((skill) => skill.id),
+        desktop_selected_skill_ids: selectedSkills.map((skill) => skill.id),
         conditions,
         protection_policy: researchMode === 'compare' ? researchOptions.policy : 'quarantine',
         model: effectiveModel,
@@ -1040,6 +1061,10 @@ export default function App() {
     if (!prompt.trim() || busy || uploading || active || attachmentsLoading || submission.current || stopRequest.current) return;
     if (!connected) {
       toast('Backend chưa kết nối. Mở Cài đặt để kết nối dịch vụ cục bộ.');
+      return;
+    }
+    if (selectedSkills.length !== taskSkills.length) {
+      toast('Một Skill đã chọn vừa ngừng khả dụng. Kiểm tra lại lựa chọn trước khi gửi.');
       return;
     }
     if (researchMode !== 'normal') {
@@ -1128,15 +1153,25 @@ export default function App() {
       setSkillMutation(false);
     }
   };
-  const toggleSkill = async (skill: Skill, enable: boolean) => {
+  const toggleSkill = async (skill: Skill, enable: boolean, selectFor?: string) => {
     // Each Skill is switched by its own ID; a monotonic sequence prevents stale refreshes
     // from overwriting rapid multi-Skill toggles.
     const seq = ++skillsSyncSeq.current;
+    const generation = draftGeneration.current;
     setTogglingSkillIds((current) => new Set(current).add(skill.id));
     try {
       const updated = await api.skill(skill.id, enable ? 'enable' : 'disable');
       setSkills((current) => current.map((item) => (item.id === skill.id ? updated : item)));
-      toast(`${enable ? 'Đã bật' : 'Đã tắt'} ${skill.name} (${shortId(skill.id)}).`);
+      if (enable && selectFor !== undefined && isEnabledSkill(updated)
+          && (selectFor !== '' || generation === draftGeneration.current)) {
+        changeSkillSelection(skill.id, true, selectFor);
+      }
+      if (!enable) {
+        setSkillDrafts((current) => Object.fromEntries(
+          Object.entries(current).map(([target, ids]) => [target, ids.filter((id) => id !== skill.id)]),
+        ));
+      }
+      toast(`${enable ? selectFor !== undefined ? 'Đã bật và chọn' : 'Đã bật trong thư viện' : 'Đã tắt'} ${skill.name} (${shortId(skill.id)}).`);
       await api
         .skills()
         .then((fresh) => {
@@ -1187,6 +1222,9 @@ export default function App() {
       });
       if (updatedById.size) {
         setSkills((current) => current.map((item) => updatedById.get(item.id) ?? item));
+        if (!enable) setSkillDrafts((current) => Object.fromEntries(
+          Object.entries(current).map(([target, ids]) => [target, ids.filter((id) => !updatedById.has(id))]),
+        ));
       }
       toast(
         failed.length
@@ -1211,6 +1249,9 @@ export default function App() {
     setSkillMutation(true);
     try {
       const result = await api.removeSkill(skill.id);
+      setSkillDrafts((current) => Object.fromEntries(
+        Object.entries(current).map(([target, ids]) => [target, ids.filter((id) => id !== skill.id)]),
+      ));
       setSkills((current) =>
         current
           .filter((item) => item.id !== skill.id)
@@ -1974,6 +2015,22 @@ export default function App() {
                       />
                     </details>
                   )}
+                  {selectedSkills.length > 0 && (
+                    <div className="composer-imports selected-skills" role="group" aria-label="Skill đã chọn cho yêu cầu">
+                      {selectedSkills.map((skill) => (
+                        <button
+                          key={skill.id}
+                          type="button"
+                          aria-label={`Bỏ chọn ${skill.name} (${shortId(skill.id)})`}
+                          onClick={() => changeSkillSelection(skill.id, false)}
+                        >
+                          <Check size={14} aria-hidden="true" />
+                          <strong>{skill.name}</strong>
+                          <X size={13} aria-hidden="true" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {composerSkills.length > 0 && (
                     <div className="composer-imports" aria-live="polite">
                       {composerSkills.map((skill) => (
@@ -2054,11 +2111,8 @@ export default function App() {
                         pendingIds={togglingSkillIds}
                         summary={skillSummary}
                         selectedIds={selectedSkills.map((skill) => skill.id)}
-                        onSelect={(skill) => setSkillSelection(
-                          taskSkills.includes(skill.id)
-                            ? taskSkills.filter((id) => id !== skill.id)
-                            : [...taskSkills, skill.id],
-                        )}
+                        onSelect={(skill) => changeSkillSelection(skill.id, !taskSkills.includes(skill.id))}
+                        onEnableAndSelect={(skill) => void toggleSkill(skill, true, conversation)}
                         onToggle={(skill, enable) => void toggleSkill(skill, enable)}
                         onOpen={(skill) => setReadingSkillId(skill.id)}
                         onInspect={(skill) => setInspectingId(skill.id)}

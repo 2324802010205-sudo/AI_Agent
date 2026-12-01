@@ -117,8 +117,7 @@ test('opens an explicitly authorized read-only Skill review from Normal Chat', a
     .getByRole('dialog', { name: 'Quản lý Skill' })
     .locator('li')
     .filter({ hasText: 'offline-review-fixture' });
-  await riskySkill.getByRole('switch', { name: /^Bật Skill/ }).click();
-  await riskySkill.getByRole('button', { name: /^Chọn Skill/ }).click();
+  await riskySkill.getByRole('button', { name: /^Bật và chọn Skill/ }).click();
   await page.getByRole('button', { name: 'Skill · 1 đã chọn' }).click();
   await expect(warning).toContainText('Dấu hiệu rủi ro cao');
   await expect(warning).toContainText('SKILL.md');
@@ -148,7 +147,9 @@ test('opens an explicitly authorized read-only Skill review from Normal Chat', a
     content: 'Tổng hợp workbook',
     attachment_ids: [expect.any(String)],
     skill_ids: [expect.any(String)],
+    desktop_selected_skill_ids: [expect.any(String)],
   });
+  expect(body.desktop_selected_skill_ids).toEqual(body.skill_ids);
   const { message } = await response.json();
   expect(message.attachments).toMatchObject([
     { id: body.attachment_ids[0], name: 'research-sales.xlsx' },

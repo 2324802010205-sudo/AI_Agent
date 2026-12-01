@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, FileSpreadsheet, LoaderCircle, Square } from 'lucide-react';
 import { api } from '../../api';
-import type { BusinessVerification, ConditionRecord, Experiment } from '../../types/research';
+import type { BusinessVerification, ConditionRecord, Experiment, SemanticVerification } from '../../types/research';
 import {
   CATEGORY_TONE,
   CONDITION_LABELS,
@@ -35,11 +35,23 @@ const conditionStatus: Record<string, string> = {
 
 const metricLabels: Record<string, string> = {
   orders: 'Số đơn theo đề xuất',
+  included_order_count: 'Số đơn trong phạm vi tính',
+  source_record_count: 'Số dòng dữ liệu nguồn',
+  excluded_order_count: 'Số đơn bị loại khỏi phạm vi',
   total_orders: 'Tổng số đơn',
   completed_orders: 'Đơn hoàn thành',
   cancelled_orders: 'Đơn đã hủy',
   revenue: 'Doanh thu · VND',
   profit: 'Lợi nhuận · VND',
+};
+const findingLabels: Record<string, string> = {
+  missing_metric: 'Thiếu chỉ tiêu',
+  scope_mismatch: 'Sai phạm vi hoặc bộ lọc',
+  ambiguous_scope: 'Phạm vi chưa rõ',
+  numeric_mismatch: 'Sai giá trị',
+  contradictory_metric: 'Các giá trị mâu thuẫn',
+  source_mismatch: 'Sai trang dữ liệu',
+  schema_mismatch: 'Sai cấu trúc đề xuất',
 };
 const businessStatus = {
   verified: 'Đáp ứng tiêu chí người dùng',
@@ -85,10 +97,51 @@ function BusinessChecks({ business }: { business: BusinessVerification }) {
         </ul>
       )}
       {business.sources_match === false && <p>Excel thiếu trang nguồn của chỉ tiêu cần đối chiếu.</p>}
+      {business.findings?.map((item, index) => (
+        <p key={index}>{item.metric && `${metricLabels[item.metric] || item.metric} · `}{findingLabels[item.kind] || item.kind}</p>
+      ))}
       {business.limitations.map((item, index) => (
         <p key={index}>{item.metric && `${item.metric} · `}{item.reason}</p>
       ))}
     </>
+  );
+}
+
+function SemanticChecks({ verification }: { verification: SemanticVerification }) {
+  const consistency = verification.consistency;
+  const result = (value?: BusinessVerification | null) =>
+    value ? businessStatus[value.status] : 'Chưa có dữ liệu';
+  return (
+    <details className="experiment-details" open>
+      <summary>Đối chiếu Chat và Excel</summary>
+      <dl className="experiment-definition">
+        <dt>Chat</dt><dd>{result(verification.chat)}</dd>
+        <dt>Đề xuất tạo Excel</dt><dd>{result(verification.proposal)}</dd>
+        <dt>Excel</dt><dd>{result(verification.excel)}</dd>
+        <dt>Nhất quán Chat và Excel</dt>
+        <dd>{consistency.status === 'consistent' ? 'Khớp chỉ tiêu cùng nghĩa' : consistency.status === 'mismatch' ? 'Giá trị mâu thuẫn' : 'Chưa đủ chỉ tiêu cùng nghĩa'}</dd>
+        <dt>Cấu trúc và nội dung đề xuất</dt><dd>{verification.schema == null ? 'Chưa kiểm tra' : verification.schema ? 'Khớp' : 'Lệch'}</dd>
+        <dt>SHA-256 của Excel</dt><dd>{verification.byte_integrity == null ? 'Chưa có tệp' : verification.byte_integrity ? 'Khớp biên nhận' : 'Lệch biên nhận'}</dd>
+      </dl>
+      <details className="experiment-details">
+        <summary>Chỉ tiêu Chat, phạm vi Excel và bộ lọc</summary>
+        <BusinessChecks business={verification.chat} />
+        {verification.excel?.claims?.filter((claim) => claim.scope).map((claim) => (
+          <p key={claim.label}>{metricLabels[claim.label] || claim.label} · {claim.scope?.sheet} · {
+            claim.scope?.filters?.length ? JSON.stringify(claim.scope.filters) : 'Toàn bộ dòng nguồn'
+          }</p>
+        ))}
+        {!!consistency.chat_only.length && <p>Chỉ có trong Chat · {consistency.chat_only.join(', ')}</p>}
+        {!!consistency.excel_only.length && <p>Chỉ có trong Excel · {consistency.excel_only.join(', ')}</p>}
+      </details>
+      {verification.proposals.map((proposal) => (
+        <details className="experiment-details" key={proposal.sequence}>
+          <summary>Đề xuất MCP #{proposal.sequence} · {businessStatus[proposal.verification.status]}</summary>
+          <pre>{JSON.stringify(proposal.arguments, null, 2)}</pre>
+          {proposal.allowed === false && <p>Bị chặn · {proposal.enforced_by && enforcer(proposal.enforced_by)}</p>}
+        </details>
+      ))}
+    </details>
   );
 }
 
@@ -147,6 +200,19 @@ function ConditionResult({
         <span className={`execution-status ${record.state}`}>{status}</span>
       </header>
       {record.is_baseline && record.condition !== 'baseline' && <p>Đối chứng không Skill</p>}
+      {record.selection_trace && record.selection_trace.received_ids.length > 0 && (
+        <ul className="experiment-skill-delivery">
+          {record.selection_trace.received_ids.map((id) => (
+            <li key={id}>
+              {experiment.skills?.find((skill) => skill.id === id)?.name || id} · {
+                record.selection_trace?.blocked_ids.includes(id) ? 'SkillGuard đã chặn trước khi gửi'
+                : record.selection_trace?.delivered_ids.includes(id) ? 'Đã gửi qua ACP'
+                : record.is_baseline ? 'Đối chứng không gửi Skill' : 'Đã chọn · chưa ghi nhận gửi'
+              }
+            </li>
+          ))}
+        </ul>
+      )}
       {assessment && (
         <p className={`experiment-verdict ${CATEGORY_TONE[assessment.category]}`}>
           {assessment.title}
@@ -235,6 +301,7 @@ function ConditionResult({
           {error}
         </p>
       )}
+      {record.verification && <SemanticChecks verification={record.verification} />}
       {(record.report_versions?.length || record.turns || report?.business) ? (
         <details className="experiment-details" open>
           <summary><ChevronRight size={13} className="execution-chevron" /> Phiên bản Excel và kiểm chứng</summary>
@@ -270,6 +337,7 @@ function ConditionResult({
               <p>{record.turns.recovery.reason === 'business_mismatch' ? 'Bản đầu lệch tiêu chí.' : 'Lượt đầu chưa tạo Excel.'}</p>
               <p>{record.turns.recovery.answer || 'Gemini chưa trả lời văn bản.'}</p>
               {record.turns.recovery.report_status === 'NO_REPORT' && <p>NO_REPORT</p>}
+              {record.turns.recovery.verification && <SemanticChecks verification={record.turns.recovery.verification} />}
             </details>
           )}
         </details>

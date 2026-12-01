@@ -19,6 +19,7 @@ export interface SkillManagerProps {
   summary?: SkillRuntimeSummary;
   selectedIds?: readonly string[];
   onSelect?: (skill: Skill) => void;
+  onEnableAndSelect?: (skill: Skill) => void;
   onToggle: (skill: Skill, enable: boolean) => void;
   onOpen: (skill: Skill) => void;
   onInspect: (skill: Skill) => void;
@@ -33,6 +34,7 @@ export default function SkillManager({
   summary,
   selectedIds = [],
   onSelect,
+  onEnableAndSelect,
   onToggle,
   onOpen,
   onInspect,
@@ -102,7 +104,7 @@ export default function SkillManager({
             </span>
           </header>
           <p className="skill-manager-note">
-            Chọn các Skill đang bật để gửi cùng yêu cầu.
+            Chọn Skill để gửi cùng yêu cầu. Công tắc chỉ thay đổi trạng thái trong thư viện.
           </p>
           <ul>
             {ordered.map((skill) => {
@@ -110,7 +112,7 @@ export default function SkillManager({
               const enabled = isSkillEnabled(skill);
               const duplicate = (names.get(skill.name) ?? 0) > 1;
               return (
-                <li key={skill.id} data-state={state}>
+                <li key={skill.id} data-state={state} data-selected={selectedIds.includes(skill.id)}>
                   <div className="skill-manager-row">
                     <span className="skill-manager-name">
                       <strong title={skill.name}>{skill.name}</strong>
@@ -137,6 +139,15 @@ export default function SkillManager({
                         onClick={() => onSelect(skill)}
                       >
                         {selectedIds.includes(skill.id) ? 'Bỏ chọn' : 'Chọn'}
+                      </button>
+                    )}
+                    {!enabled && isSkillToggleable(skill) && onEnableAndSelect && (
+                      <button
+                        disabled={pendingIds.has(skill.id)}
+                        onClick={() => onEnableAndSelect(skill)}
+                        aria-label={`Bật và chọn Skill ${skill.name} (${shortId(skill.id)})`}
+                      >
+                        Bật và chọn
                       </button>
                     )}
                     <button

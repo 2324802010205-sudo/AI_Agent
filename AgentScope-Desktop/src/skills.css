@@ -158,6 +158,11 @@
   align-items: center;
   gap: 9px;
 }
+
+.skill-manager-panel li[data-selected="true"], .composer .selected-skills > button {
+  border-color: color-mix(in srgb, #58b9ff 58%, transparent);
+  background: color-mix(in srgb, #58b9ff 14%, transparent);
+}
 .skill-manager-name {
   display: grid;
   min-width: 0;

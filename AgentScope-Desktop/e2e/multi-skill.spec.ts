@@ -93,6 +93,13 @@ test('ten Skills are managed independently, survive a reload and stay separate f
   await manager.getByRole('button', { name: new RegExp(`^Chọn Skill ${name(1)}`) }).click();
   await manager.getByRole('button', { name: new RegExp(`^Chọn Skill ${name(2)}`) }).click();
   await page.getByRole('button', { name: 'Skill · 2 đã chọn' }).click();
+  const selection = page.getByRole('group', { name: 'Skill đã chọn cho yêu cầu' });
+  await expect(selection.getByRole('button')).toHaveCount(2);
+  await selection.getByRole('button', { name: new RegExp(`^Bỏ chọn ${name(2)}`) }).click();
+  await expect(page.getByRole('button', { name: 'Skill · 1 đã chọn' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Protected Test' }).click();
+  await expect(selection.getByRole('button')).toHaveCount(1);
+  await page.getByRole('radio', { name: 'Chat thường' }).click();
 
   // 3. Disable #3 from the Skills page; the other nine stay enabled.
   await nav.getByRole('button', { name: /^Skills/ }).click();
@@ -163,4 +170,8 @@ test('ten Skills are managed independently, survive a reload and stay separate f
     .poll(() => page.locator('.composer').evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBeLessThanOrEqual(1);
   await page.screenshot({ path: testInfo.outputPath('manager-1080.png') });
+  await page.keyboard.press('Escape');
+  await page.locator('.new-chat').click();
+  await expect(page.getByRole('button', { name: 'Skill · 0 đã chọn' })).toBeVisible();
+  await expect(selection).toHaveCount(0);
 });

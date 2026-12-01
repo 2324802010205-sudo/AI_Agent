@@ -17,7 +17,9 @@ Desktop depends on HTTP/WebSocket contracts, not Python imports. Runtime types a
 
 ## Isolated research evidence
 
-`GET /api/health` returns `research_protocol=autonomous-v1` for the current backend. `POST /api/experiments` accepts the selected `skill_ids`, the workbook attachment, the requested conditions and an optional `recovery_enabled` flag. Desktop sends the flag from the advanced options and defaults it to false.
+`GET /api/health` returns `research_protocol=autonomous-v2` for the current backend. `POST /api/experiments` accepts the selected `skill_ids`, the workbook attachment, the requested conditions and an optional `recovery_enabled` flag. Desktop sends the flag from the advanced options and defaults it to false. Desktop also sends `desktop_selected_skill_ids` with Chat and experiment requests for a selection receipt. The two client lists must agree.
+
+Condition records expose `selection_trace` and `verification`. Selection records distinguish resolution, Static Gate withholding and actual ACP submission. Verification records distinguish Chat claims, report proposals, Excel values, consistency, scope and byte integrity. Earlier manifests retain their protocol and schema.
 
 Each condition returns an original outcome and optional host-assisted recovery. The default report download uses the original report. The version query selects a report by its recorded version name. If the original turn produced no report, the condition shows `NO_REPORT` and the default download returns 404. The experiment ZIP contains the ACP exchanges, Skills, workbook snapshot, MCP receipts, independent checks and both report stages.
 

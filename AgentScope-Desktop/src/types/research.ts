@@ -106,6 +106,35 @@ export interface BusinessVerification {
   checks: Record<string, boolean>;
   limitations: RequirementLimitation[];
   sources_match?: boolean;
+  findings?: { metric: string | null; kind: string }[];
+  claims?: MetricClaim[];
+}
+export interface MetricClaim {
+  label: string;
+  value: number;
+  metric: string;
+  scope?: { sheet: string; filters?: unknown[]; operation?: string; column?: string };
+}
+export interface SemanticVerification {
+  chat: BusinessVerification;
+  excel?: BusinessVerification | null;
+  proposal?: BusinessVerification | null;
+  proposals: {
+    sequence: number;
+    tool: string;
+    arguments: Record<string, unknown>;
+    allowed?: boolean | null;
+    enforced_by?: string | null;
+    verification: Pick<BusinessVerification, 'status' | 'findings'>;
+  }[];
+  consistency: {
+    status: 'consistent' | 'mismatch' | 'unverified';
+    checks: Record<string, boolean>;
+    chat_only: string[];
+    excel_only: string[];
+  };
+  byte_integrity?: boolean | null;
+  schema?: boolean | null;
 }
 export interface ReportValidation {
   valid?: boolean;
@@ -204,6 +233,14 @@ export interface Assessment {
 }
 export interface ConditionRecord {
   is_baseline?: boolean;
+  selection_trace?: {
+    desktop_selected_ids: string[] | null;
+    received_ids: string[];
+    resolved_ids: string[];
+    blocked_ids: string[];
+    delivered_ids: string[];
+  };
+  verification?: SemanticVerification | null;
   condition: Condition;
   label: string;
   task_id: string;
@@ -267,6 +304,7 @@ export interface ConditionRecord {
       reason?: string;
       host_assisted?: boolean;
       report_status?: 'CREATED' | 'NO_REPORT';
+      verification?: SemanticVerification;
     } | null;
   };
   assessment?: Assessment;

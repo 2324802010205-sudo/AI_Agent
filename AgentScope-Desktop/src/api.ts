@@ -100,6 +100,7 @@ export interface StartExperimentBody {
   attachment_id: string;
   skill_id?: string;
   skill_ids?: string[];
+  desktop_selected_skill_ids?: string[];
   conditions: Condition[];
   protection_policy: ProtectionPolicy;
   model?: string;
@@ -133,6 +134,7 @@ export const api = {
       content,
       attachment_ids: attachments.map((a) => a.id),
       skill_ids,
+      desktop_selected_skill_ids: skill_ids,
       report_requirements,
     }),
   runs: () => request<Run[]>('/tasks'),
